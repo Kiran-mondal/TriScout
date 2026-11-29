@@ -76,7 +76,7 @@ const CSP_POLICY = [
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: https://github.com https://avatars.githubusercontent.com https://www.googletagmanager.com",
     "connect-src 'self' https://dns.google https://www.google-analytics.com https://www.googletagmanager.com",
-    "frame-ancestors 'none'",
+    "frame-ancestors 'self' https://noval-network.vercel.app https://web.telegram.org https://*.telegram.org",
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'"
@@ -84,12 +84,12 @@ const CSP_POLICY = [
 
 app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
+    // Removed X-Frame-Options: DENY so Telegram Mini App & noval-network iframe embedding works
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
     res.setHeader('Content-Security-Policy', CSP_POLICY);
-
+    
     const origin = req.headers.origin;
     const hostOrigin = req.headers.host ? `https://${req.headers.host}` : '';
 
