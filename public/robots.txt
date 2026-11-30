@@ -5,60 +5,98 @@ Allow: /project
 Allow: /about
 Allow: /dashboard
 Allow: /reports
+Allow: /privacy
+Allow: /terms
 Allow: /llms.txt
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
+
+# Bing Webmaster Tools Crawlers
+User-agent: Bingbot
+Allow: /
+Disallow: /profile
+Disallow: /api/
+Disallow: /health
+
+User-agent: BingPreview
+Allow: /
+Disallow: /profile
+Disallow: /api/
+Disallow: /health
+
+User-agent: msnbot
+Allow: /
+Disallow: /profile
+Disallow: /api/
+Disallow: /health
+
+User-agent: adidxbot
+Allow: /
+Disallow: /profile
+Disallow: /api/
+Disallow: /health
 
 # Search & AI Citation / Live-Fetch Crawlers
 User-agent: Googlebot
 Allow: /
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
 
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
 
 User-agent: Claude-SearchBot
 Allow: /
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
 
 User-agent: Claude-User
 Allow: /
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
 
 User-agent: Perplexity-User
 Allow: /
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
 
 # AI Model Training Crawlers (Public Pages Only)
 User-agent: GPTBot
 Allow: /
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /profile
 Disallow: /api/
+Disallow: /health
 
 Sitemap: https://triscout.quarry.dpdns.org/sitemap.xml
