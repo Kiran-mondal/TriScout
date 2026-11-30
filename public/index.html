@@ -66,13 +66,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
     
-    <meta property="og:title" content="TriScout — Defensive Cyber Reconnaissance Console" />
-    <meta property="og:description" content="On-demand ethical security scanner with real-time network topology simulation, HTTP header posture grading, and automated vulnerability reporting." />
-    <meta property="og:url" content="https://triscout.quarry.dpdns.org" />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://triscout.quarry.dpdns.org/logo.svg" />
-    <meta name="twitter:card" content="summary_large_image" />
-
     <style>
         :root {
             --bp-bg: #154078;
@@ -394,13 +387,15 @@
 
         <!-- Compact Top Header -->
         <div class="border-b border-[#bae0ff]/70 px-4 py-2 flex items-center justify-between text-[11px] uppercase bg-[#0d2a54]/95">
-            <div class="flex items-center gap-2.5">
+                        <div class="flex items-center gap-2.5">
                 <div class="w-7 h-7 rounded bg-[#e6f3ff] border border-[#39ff88] p-1 flex items-center justify-center shadow-[0_0_10px_rgba(124,224,255,0.4)]">
                     <img src="/logo.svg" alt="TriScout" class="w-full h-full object-contain" />
                 </div>
-                <span class="font-bold text-white tracking-wider text-xs sm:text-sm">TRISCOUT</span>
-                <span class="px-1.5 py-0.5 border border-[#39ff88]/60 text-[#39ff88] text-[9px] font-bold">v2.4 TAC-OPS</span>
-            </div>
+                <h1 class="m-0 flex items-center gap-2.5 font-bold text-white tracking-wider text-xs sm:text-sm">
+                    TRISCOUT
+                    <span class="px-1.5 py-0.5 border border-[#39ff88]/60 text-[#39ff88] text-[9px] font-bold">v2.4 TAC-OPS</span>
+                </h1>
+                        </div>
             <div class="flex items-center gap-3 text-[10px] text-[#bae0ff]">
                 <span id="mascot-state-badge" class="text-[#7ce0ff] font-bold">MOOD: CURIOUS WALK</span>
                 <span class="hidden sm:inline text-[#bae0ff]/60">|</span>
