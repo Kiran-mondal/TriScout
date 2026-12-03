@@ -1,30 +1,31 @@
 package handler
 
 import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
+	"os"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Kiran-mondal/triscout/internal/scanner"
 )
 
-type RequestPayload struct {
-	Target string `json:"target"`
-}
-
-type ScanResult struct {
-	Port    int    `json:"port"`
-	State   string `json:"state"`
-	Service string `json:"service"`
-}
-
-type HeaderCheck struct {
-	HeaderName string `json:"header_name"`
-	Status     string `json:"status"`
-	Details    string `json:"details"`
+var allowedOrigins = map[string]bool{
+	"https://triscout.quarry.dpdns.org": true,
+	"http://localhost:3000":             true,
+	"http://127.0.0.1:3000":             true,
 }
 
 var commonPorts = map[int]string{
@@ -36,107 +37,222 @@ var commonPorts = map[int]string{
 	5432: "PostgreSQL",
 }
 
-// cleanTarget extracts clean hostname from user input (removes https://, http://, and trailing slashes)
-func cleanTarget(rawTarget string) string {
-	rawTarget = strings.TrimSpace(rawTarget)
-	if !strings.HasPrefix(rawTarget, "http://") && !strings.HasPrefix(rawTarget, "https://") {
-		rawTarget = "http://" + rawTarget
+var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
+
+type jwtHeader struct {
+	Alg string `json:"alg"`
+}
+
+type jwtClaims struct {
+	User string `json:"user"`
+	Exp  int64  `json:"exp"`
+}
+
+type PortFinding struct {
+	Port    int    `json:"port"`
+	State   string `json:"state"`
+	Service string `json:"service"`
+}
+
+type apiResponse struct {
+	*scanner.ScanResult
+	ScannedTarget string        `json:"scanned_target"`
+	OpenPorts     []PortFinding `json:"open_ports"`
+}
+
+func verifyHS256JWT(authHeader string) (string, error) {
+	secret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
+	if len(secret) < 32 {
+		return "", errors.New("server auth misconfigured")
 	}
-	parsedUrl, err := url.Parse(rawTarget)
+	if !strings.HasPrefix(authHeader, "Bearer ") {
+		return "", errors.New("missing bearer token")
+	}
+	token := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return "", errors.New("malformed token")
+	}
+
+	hdrBytes, err := base64.RawURLEncoding.DecodeString(parts[0])
 	if err != nil {
-		return strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(rawTarget, "https://"), "http://"), "/")
+		return "", errors.New("invalid token header")
 	}
-	return parsedUrl.Hostname()
-}
-
-func scanPort(target string, port int, service string, results chan<- ScanResult, wg *sync.WaitGroup) {
-	defer wg.Done()
-	address := fmt.Sprintf("%s:%d", target, port)
-	conn, err := net.DialTimeout("tcp", address, 2*time.Second)
-	if err == nil {
-		conn.Close()
-		results <- ScanResult{Port: port, State: "open", Service: service}
+	var hdr jwtHeader
+	if err := json.Unmarshal(hdrBytes, &hdr); err != nil || hdr.Alg != "HS256" {
+		return "", errors.New("unsupported jwt algorithm")
 	}
-}
 
-func checkSecurityHeaders(hostname string) []HeaderCheck {
-	targetUrl := fmt.Sprintf("https://%s", hostname)
-	client := &http.Client{Timeout: 4 * time.Second}
-	
-	resp, err := client.Get(targetUrl)
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(parts[0] + "." + parts[1]))
+	expectedSig := mac.Sum(nil)
+
+	actualSig, err := base64.RawURLEncoding.DecodeString(parts[2])
+	if err != nil || !hmac.Equal(actualSig, expectedSig) {
+		return "", errors.New("invalid token signature")
+	}
+
+	payloadBytes, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err != nil {
-		targetUrl = fmt.Sprintf("http://%s", hostname)
-		resp, err = client.Get(targetUrl)
-		if err != nil {
-			return []HeaderCheck{{HeaderName: "Connection", Status: "Failed", Details: "Could not reach target for header analysis."}}
-		}
+		return "", errors.New("invalid token payload")
 	}
-	defer resp.Body.Close()
-
-	var checks []HeaderCheck
-
-	if resp.Header.Get("Strict-Transport-Security") != "" {
-		checks = append(checks, HeaderCheck{HeaderName: "HSTS", Status: "Secure", Details: "Enforces secure HTTPS connections."})
-	} else {
-		checks = append(checks, HeaderCheck{HeaderName: "HSTS", Status: "Missing", Details: "Vulnerable to protocol downgrade attacks."})
+	var claims jwtClaims
+	if err := json.Unmarshal(payloadBytes, &claims); err != nil || strings.TrimSpace(claims.User) == "" {
+		return "", errors.New("invalid claims")
 	}
-
-	if resp.Header.Get("Content-Security-Policy") != "" {
-		checks = append(checks, HeaderCheck{HeaderName: "CSP", Status: "Secure", Details: "Protects against Cross-Site Scripting (XSS)."})
-	} else {
-		checks = append(checks, HeaderCheck{HeaderName: "CSP", Status: "Missing", Details: "No XSS protection policy defined."})
+	if claims.Exp <= time.Now().Unix() {
+		return "", errors.New("token expired")
 	}
-
-	if resp.Header.Get("X-Frame-Options") != "" {
-		checks = append(checks, HeaderCheck{HeaderName: "X-Frame-Options", Status: "Secure", Details: "Protected against Clickjacking."})
-	} else {
-		checks = append(checks, HeaderCheck{HeaderName: "X-Frame-Options", Status: "Missing", Details: "Site can be embedded in malicious iframes."})
-	}
-
-	return checks
+	return claims.User, nil
 }
 
-func Handler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
+func isSafePublicIP(ipStr string) bool {
+	addr, err := netip.ParseAddr(strings.TrimSpace(ipStr))
+	if err != nil {
+		return false
 	}
-
-	var payload RequestPayload
-	err := json.NewDecoder(r.Body).Decode(&payload)
-	if err != nil || payload.Target == "" {
-		http.Error(w, "Missing or invalid target", http.StatusBadRequest)
-		return
+	ip := addr.Unmap()
+	if !ip.IsValid() || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
+		return false
 	}
+	return !cgnatPrefix.Contains(ip)
+}
 
-	hostname := cleanTarget(payload.Target)
+func scanCommonPorts(ctx context.Context, ipStr string) []PortFinding {
+	openPorts := make([]PortFinding, 0)
+	if !isSafePublicIP(ipStr) {
+		return openPorts
+	}
 
 	var wg sync.WaitGroup
-	resultsChan := make(chan ScanResult, len(commonPorts))
+	resultsChan := make(chan PortFinding, len(commonPorts))
+	dialer := &net.Dialer{Timeout: 1500 * time.Millisecond}
 
 	for port, service := range commonPorts {
 		wg.Add(1)
-		go scanPort(hostname, port, service, resultsChan, &wg)
+		go func(p int, svc string) {
+			defer wg.Done()
+			address := net.JoinHostPort(ipStr, strconv.Itoa(p))
+			conn, err := dialer.DialContext(ctx, "tcp", address)
+			if err == nil {
+				_ = conn.Close()
+				resultsChan <- PortFinding{Port: p, State: "open", Service: svc}
+			}
+		}(port, service)
 	}
 
 	wg.Wait()
 	close(resultsChan)
 
-	var openPorts []ScanResult
 	for res := range resultsChan {
 		openPorts = append(openPorts, res)
 	}
+	sort.Slice(openPorts, func(i, j int) bool {
+		return openPorts[i].Port < openPorts[j].Port
+	})
+	return openPorts
+}
 
-	headerResults := checkSecurityHeaders(hostname)
+func writeJSON(w http.ResponseWriter, status int, payload any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, private")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(payload)
+}
 
-	response := map[string]interface{}{
-		"status":           "success",
-		"scanned_target":   hostname,
-		"open_ports":       openPorts,
-		"security_headers": headerResults,
-		"message":          "Advanced Reconnaissance and Header check complete.",
+func Handler(w http.ResponseWriter, r *http.Request) {
+	origin := r.Header.Get("Origin")
+	hostOrigin := ""
+	if r.Host != "" {
+		hostOrigin = "https://" + r.Host
+	}
+	if origin != "" {
+		if allowedOrigins[origin] || origin == hostOrigin {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Vary", "Origin")
+			w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		} else {
+			writeJSON(w, http.StatusForbidden, map[string]any{
+				"success": false,
+				"error":   "Locked Origin Policy: Cross-origin request denied.",
+			})
+			return
+		}
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(response)
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{
+			"success": false,
+			"error":   "Method not allowed. Use POST.",
+		})
+		return
+	}
+
+	if _, err := verifyHS256JWT(r.Header.Get("Authorization")); err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{
+			"success": false,
+			"error":   "Access Denied: " + err.Error(),
+		})
+		return
+	}
+
+	var reqBody struct {
+		Target string `json:"target"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 8192)
+	if err := json.NewDecoder(r.Body).Decode(&reqBody); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"success": false,
+			"error":   "Invalid JSON payload",
+		})
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
+	defer cancel()
+
+	result, err := scanner.ScanTarget(ctx, reqBody.Target)
+	if err != nil {
+		status := http.StatusBadRequest
+		if strings.Contains(strings.ToLower(err.Error()), "ethical guardrail") {
+			status = http.StatusForbidden
+		}
+		writeJSON(w, status, map[string]any{
+			"success": false,
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	openPorts := make([]PortFinding, 0)
+	if len(result.DNS.IPs) > 0 {
+		portCtx, portCancel := context.WithTimeout(ctx, 2*time.Second)
+		openPorts = scanCommonPorts(portCtx, result.DNS.IPs[0])
+		portCancel()
+	}
+
+	if len(openPorts) > 0 {
+		labels := make([]string, 0, len(openPorts))
+		for _, p := range openPorts {
+			labels = append(labels, fmt.Sprintf("%d/%s", p.Port, p.Service))
+		}
+		result.Report += fmt.Sprintf("\n[i] Open Common Ports: %s", strings.Join(labels, ", "))
+	}
+
+	hostname := result.Target
+	if parsed, err := url.Parse(result.Target); err == nil && parsed.Hostname() != "" {
+		hostname = parsed.Hostname()
+	}
+
+	writeJSON(w, http.StatusOK, apiResponse{
+		ScanResult:    result,
+		ScannedTarget: hostname,
+		OpenPorts:     openPorts,
+	})
 }
