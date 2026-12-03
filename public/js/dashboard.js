@@ -1,5 +1,5 @@
 /* ============================================================================
-   TriScout v2.4 TAC-OPS Dashboard Controller
+   TriScout v2.4 TAC-OPS Dashboard Controller (Go Recon Engine Integrated)
    ============================================================================ */
 let currentScanData = null;
 let sessionScanCount = 0;
@@ -157,7 +157,7 @@ function appendTerm(type, msg) {
     const typeSpan = document.createElement('span');
     let color = 'text-[#39ff88]';
     if (type === '[VULN]' || type === '[ERROR]') color = 'text-[#ffb4ab]';
-    else if (type === '[RECON]' || type === '[DNS]') color = 'text-[#7ce0ff]';
+    else if (type === '[RECON]' || type === '[DNS]' || type === '[PORT]') color = 'text-[#7ce0ff]';
     typeSpan.className = 'font-bold ' + color;
     typeSpan.textContent = type + ' ';
 
@@ -186,7 +186,7 @@ async function resolveDNS(domain) {
 }
 
 function getRemediationAdvice(name) {
-    if (name.includes('HSTS')) return 'Add "Strict-Transport-Security: max-age=63072000; includeSubDomains; preload" to your web server response headers.';
+    if (name.includes('HSTS') || name.includes('TLS')) return 'Add "Strict-Transport-Security: max-age=63072000; includeSubDomains; preload" and renew TLS certificates before expiry.';
     if (name.includes('CSP')) return 'Configure a strict "Content-Security-Policy" header to mitigate XSS and unauthorized script execution.';
     if (name.includes('Isolation') || name.includes('X-Frame')) return 'Set "X-Frame-Options: DENY" or COOP/CORP headers to prevent iframe clickjacking.';
     if (name.includes('MIME')) return 'Add "X-Content-Type-Options: nosniff" to prevent browser MIME-type sniffing.';
@@ -230,17 +230,29 @@ async function executeTargetAssessment(customTarget) {
     await sleep(340);
 
     try {
-        const line3 = appendTerm('[RECON]', 'Probing HTTP security headers, DOM surface & source leaks...');
+        const line3 = appendTerm('[RECON]', 'Dispatching Go Recon Engine (HTTP headers, TLS cert, DNS/SPF/DMARC, ports & leaks)...');
         if (window.TriScoutMascot && line3) window.TriScoutMascot.inspectTerminalLine(line3);
 
-        const res = await fetchWithTimeout('/api/scan-headers', {
+        const authHeaders = {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+        };
+
+        let res = await fetchWithTimeout('/api/scanner', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + localStorage.getItem('token')
-            },
+            headers: authHeaders,
             body: JSON.stringify({ target: target })
         }, 15000);
+
+        // Safe fallback to Node.js scanner if Go endpoint is unavailable
+        if (res.status === 404 || res.status === 502 || res.status === 503) {
+            appendTerm('[INFO]', 'Go engine unavailable, falling back to Node.js scanner...');
+            res = await fetchWithTimeout('/api/scan-headers', {
+                method: 'POST',
+                headers: authHeaders,
+                body: JSON.stringify({ target: target })
+            }, 15000);
+        }
 
         const data = await res.json();
         const latency = Math.round(performance.now() - start);
@@ -256,16 +268,36 @@ async function executeTargetAssessment(customTarget) {
             return;
         }
 
+        // Display Go-exclusive telemetry
+        if (data.engine) {
+            appendTerm('[INFO]', 'Engine: ' + data.engine + ' (HTTP ' + (data.httpStatus || 200) + ')');
+        }
+        if (data.tls && data.tls.enabled) {
+            appendTerm('[PASS]', 'TLS: ' + data.tls.version + ' | Issuer: ' + (data.tls.issuer || 'Unknown') + ' | Expires in ' + data.tls.daysLeft + ' day(s)');
+        }
+        if (data.dns) {
+            appendTerm('[DNS]', 'Email Auth: SPF=' + (data.dns.hasSpf ? 'YES' : 'NO') + ', DMARC=' + (data.dns.hasDmarc ? 'YES' : 'NO'));
+        }
+        if (Array.isArray(data.open_ports) && data.open_ports.length > 0) {
+            const portSummary = data.open_ports.map(p => p.port + '/' + p.service).join(', ');
+            appendTerm('[PORT]', 'Open Common Ports: ' + portSummary);
+        }
+
         sessionScanCount++;
         const score = typeof data.score === 'number' ? data.score : 50;
         const checks = Array.isArray(data.checks) ? data.checks : [];
+        const resolvedIp = (data.dns && Array.isArray(data.dns.ips) && data.dns.ips[0]) || dns.ip;
 
         currentScanData = {
             target: target,
-            host: dns.host,
-            ip: dns.ip,
+            host: data.scanned_target || dns.host,
+            ip: resolvedIp,
+            engine: data.engine || 'triscout-node/2.4',
             score: score,
             checks: checks,
+            tls: data.tls || null,
+            dns: data.dns || null,
+            openPorts: Array.isArray(data.open_ports) ? data.open_ports : [],
             report: data.report,
             latency: latency,
             timestamp: new Date().toLocaleString()
@@ -274,6 +306,10 @@ async function executeTargetAssessment(customTarget) {
         localStorage.setItem('triscout_target', target);
         localStorage.setItem('triscout_report', data.report);
         saveScanHistory(currentScanData);
+
+        if (data.engine && String(data.engine).startsWith('triscout-go')) {
+            persistScanHistoryToDb(currentScanData);
+        }
 
         const reportLines = String(data.report || '').split('\n').filter(l => l.trim());
         for (let i = 0; i < reportLines.length; i++) {
@@ -341,7 +377,6 @@ function updateAllDashboardWidgets(scan) {
     setText('scans-executed-count', sessionScanCount + ' scan(s) in session');
     setText('scan-latency-text', 'Latency: ' + scan.latency + ' ms');
 
-    // Sync Dynamic Tree Topology strictly to scanned target's present components
     setText('hud-ping-badge', 'PING: ' + scan.latency + ' ms');
     setText('topo-banner-tag', '[SYNCED TREE // ' + scan.host.toUpperCase() + ']');
     setText('topo-banner-desc', 'Showing only active controls, assets & exposures actually detected on ' + scan.host + '.');
@@ -427,6 +462,23 @@ function saveScanHistory(scan) {
         localStorage.setItem('triscout_scan_history', JSON.stringify(list));
         renderScanHistory();
     } catch (e) {}
+}
+
+function persistScanHistoryToDb(scan) {
+    const token = localStorage.getItem('token');
+    if (!token || !scan || !scan.target || !scan.report) return;
+    fetchWithTimeout('/api/scan-history', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({
+            target: scan.target,
+            score: scan.score,
+            report: scan.report
+        })
+    }, 8000).catch(() => {});
 }
 
 function renderScanHistory(overrideList) {
@@ -528,7 +580,7 @@ function handleTerminalCommand(e) {
         if (domInp) domInp.value = t;
         executeTargetAssessment(t);
     } else if (lower === 'status') {
-        appendTerm('[INFO]', currentScanData ? ('Active Target: ' + currentScanData.host + ' | Score: ' + currentScanData.score + '/100') : 'Idle. No target scanned yet.');
+        appendTerm('[INFO]', currentScanData ? ('Active Target: ' + currentScanData.host + ' | Engine: ' + currentScanData.engine + ' | Score: ' + currentScanData.score + '/100') : 'Idle. No target scanned yet.');
     } else if (lower === 'export json') {
         exportScanReport('json');
     } else if (lower === 'clear') {
@@ -603,7 +655,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         })
         .catch(() => {});
-   const savedReport = localStorage.getItem('triscout_report');
+
+    const savedReport = localStorage.getItem('triscout_report');
     const savedTarget = localStorage.getItem('triscout_target');
     if (savedReport && savedTarget) {
         const preview = document.getElementById('reportPreview');
