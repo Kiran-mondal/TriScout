@@ -303,14 +303,6 @@ async function executeTargetAssessment(customTarget) {
             timestamp: new Date().toLocaleString()
         };
 
-        localStorage.setItem('triscout_target', target);
-        localStorage.setItem('triscout_report', data.report);
-        saveScanHistory(currentScanData);
-
-        if (data.engine && String(data.engine).startsWith('triscout-go')) {
-            persistScanHistoryToDb(currentScanData);
-        }
-
         const reportLines = String(data.report || '').split('\n').filter(l => l.trim());
         for (let i = 0; i < reportLines.length; i++) {
             const line = reportLines[i];
@@ -320,6 +312,43 @@ async function executeTargetAssessment(customTarget) {
                 window.TriScoutMascot.inspectTerminalLine(lineEl);
             }
             await sleep(200);
+        }
+
+        // === নতুন Python অ্যানালাইসিস শুরু (/api/processor) ===
+        try {
+            appendTerm('[RECON]', 'Running Python Risk Intelligence & OWASP mapping...');
+            const pyRes = await fetchWithTimeout('/api/processor', {
+                method: 'POST',
+                headers: authHeaders,
+                body: JSON.stringify({
+                    target: currentScanData.target,
+                    score: currentScanData.score,
+                    checks: currentScanData.checks,
+                    tls: currentScanData.tls,
+                    dns: currentScanData.dns,
+                    open_ports: currentScanData.openPorts
+                })
+            }, 8000);
+            if (pyRes.ok) {
+                const pyData = await pyRes.json();
+                if (pyData && pyData.success) {
+                    currentScanData.analysis = pyData;
+                    currentScanData.report += '\n\n' + pyData.summaryReport;
+                    appendTerm('[INFO]', 'Python Risk Grade: ' + pyData.grade + ' (' + pyData.riskLevel + ') | OWASP Findings: ' + pyData.totalFindings);
+                    (pyData.prioritizedFixes || []).slice(0, 3).forEach(f => {
+                        appendTerm('[VULN]', '[' + f.priority + '] ' + f.control + ' (' + f.owasp + ') -> ' + f.action);
+                    });
+                }
+            }
+        } catch (pyErr) {}
+        // === নতুন Python অ্যানালাইসিস শেষ ===
+
+        localStorage.setItem('triscout_target', target);
+        localStorage.setItem('triscout_report', currentScanData.report);
+        saveScanHistory(currentScanData);
+
+        if (data.engine && String(data.engine).startsWith('triscout-go')) {
+            persistScanHistoryToDb(currentScanData);
         }
 
         const finalLine = appendTerm('[READY]', 'Scan finished in ' + latency + 'ms. Score: ' + score + '/100.');
@@ -345,8 +374,8 @@ async function executeTargetAssessment(customTarget) {
         }
         setText('term-stream-badge', 'READY');
     }
-}
-
+       }
+       
 function updateAllDashboardWidgets(scan) {
     const checks = scan.checks || [];
     const crit = checks.filter(c => c.status === 'CRITICAL').length;
