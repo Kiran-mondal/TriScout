@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/Kiran-mondal/triscout/internal/scanner"
+	"github.com/Kiran-mondal/triscout/pkg/scanner"
 )
 
 func main() {
