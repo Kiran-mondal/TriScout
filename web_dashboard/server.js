@@ -1476,7 +1476,7 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
 });
 
 // ============================================================================
-// 9. RLS-Protected Scan History
+// 9. RLS-Protected Scan History (Read + Persist Go Engine Scans)
 // ============================================================================
 app.get('/api/scan-history', requireHTTPAuth, async (req, res) => {
     try {
@@ -1495,6 +1495,42 @@ app.get('/api/scan-history', requireHTTPAuth, async (req, res) => {
     } catch (err) {
         logFlow('ERROR', 'SCAN_HISTORY_LOAD_FAILED', { message: err.message });
         res.status(500).json({ success: false, error: 'Failed to load protected scan history.' });
+    }
+});
+
+app.post('/api/scan-history', requireHTTPAuth, async (req, res) => {
+    const username = cleanInput(req.user.user, 100);
+
+    const rate = checkRateLimit(scanBuckets, `hist:${username}`, 15, 60000);
+    if (!rate.allowed) {
+        return res.status(429).json({
+            success: false,
+            error: `History save rate limit exceeded. Wait ${rate.waitSec}s.`
+        });
+    }
+
+    const target = cleanInput(req.body.target, 512);
+    const report = cleanInput(req.body.report, 25000);
+    const rawScore = Number(req.body.score);
+    const score = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 0;
+
+    if (!target || !report) {
+        return res.status(400).json({ success: false, error: 'Target and report are required.' });
+    }
+
+    try {
+        await ensureDatabaseIndexesAndCleanup();
+        await runRlsBatch(username, () => [
+            sql`
+                INSERT INTO scan_logs (owner_username, target_url, score, report)
+                VALUES (${username}, ${target}, ${score}, ${report})
+            `
+        ]);
+        logFlow('INFO', 'GO_SCAN_HISTORY_SAVED', { operator: username, target, score });
+        res.status(201).json({ success: true });
+    } catch (err) {
+        logFlow('ERROR', 'SCAN_HISTORY_SAVE_FAILED', { operator: username, message: err.message });
+        res.status(500).json({ success: false, error: 'Failed to save scan log.' });
     }
 });
 
