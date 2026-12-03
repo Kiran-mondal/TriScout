@@ -2,24 +2,42 @@ const nodemailer = require('nodemailer');
 const { getEnv } = require('../middleware/auth.js');
 
 const TRANSIENT_SMTP_CODES = new Set(['ETIMEDOUT', 'ESOCKET', 'ECONNECTION', 'ECONNRESET', 'EDNS']);
+const SINGLE_EMAIL_REGEX = /^[^\s@,;<>()[\]\\]+@[^\s@,;<>()[\]\\]+\.[^\s@,;<>()[\]\\]{2,}$/;
+const CONTROL_CHAR_REGEX = /[\r\n\0]/;
+const MAX_EMAIL_BODY_BYTES = 200 * 1024;
+
+function sanitizeHeaderValue(value, maxLen = 200) {
+    if (typeof value !== 'string') return '';
+    return value.replace(/[\r\n\0]+/g, ' ').trim().slice(0, maxLen);
+}
+
+function isValidSingleEmail(value) {
+    if (typeof value !== 'string') return false;
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.length > 254 || CONTROL_CHAR_REGEX.test(trimmed)) return false;
+    return SINGLE_EMAIL_REGEX.test(trimmed);
+}
 
 function normalizeSmtpConfig(envGetter = getEnv) {
-    const user = (envGetter('SMTP_USER') || envGetter('GMAIL_USER') || '').trim();
-    // Strip all whitespace from 16-char Google App Passwords ("abcd efgh ijkl mnop")
-    const rawPass = envGetter('SMTP_PASS') || envGetter('GMAIL_PASS') || '';
-    const pass = rawPass.replace(/\s+/g, '');
-    const host = (envGetter('SMTP_HOST') || 'smtp.gmail.com').trim();
+    const host = sanitizeHeaderValue(envGetter('SMTP_HOST') || '', 253);
+    const user = sanitizeHeaderValue(envGetter('SMTP_USER') || '', 254);
+    const rawPass = envGetter('SMTP_PASS') || '';
+    const pass = typeof rawPass === 'string' ? rawPass.trim() : '';
+    const from = sanitizeHeaderValue(envGetter('SMTP_FROM') || user, 254);
     const customPort = Number(envGetter('SMTP_PORT'));
-    const from = (envGetter('SMTP_FROM') || user).trim();
+
+    const hasValidPort = Number.isInteger(customPort) && customPort > 0 && customPort <= 65535;
+    const hasValidHost = Boolean(host) && !/\s/.test(host);
 
     return {
-        configured: Boolean(user && pass),
+        configured: Boolean(hasValidHost && user && pass && isValidSingleEmail(from)),
         host,
         user,
         pass,
         from,
-        primaryPort: Number.isInteger(customPort) && customPort > 0 ? customPort : 465,
-        fallbackPort: Number.isInteger(customPort) && customPort > 0 ? null : 587
+        // Brevo defaults to 587 (STARTTLS) with 465 (implicit TLS) fallback
+        primaryPort: hasValidPort ? customPort : 587,
+        fallbackPort: hasValidPort ? null : 465
     };
 }
 
@@ -33,25 +51,30 @@ function classifySmtpError(err) {
             category: 'MISSING_CREDENTIALS',
             code: code || 'ENOAUTH',
             retryable: false,
-            userMessage: 'Email service is not configured on the server (missing GMAIL_USER / GMAIL_PASS).'
+            userMessage: 'Email delivery service is temporarily unavailable. Please try again later.'
         };
     }
 
-    if (code === 'EAUTH' || responseCode === 535 || responseCode === 534 || /Username and Password not accepted|Invalid login/i.test(msg)) {
+    if (
+        code === 'EAUTH' ||
+        responseCode === 535 ||
+        responseCode === 534 ||
+        /Username and Password not accepted|Invalid login|Authentication failed/i.test(msg)
+    ) {
         return {
             category: 'AUTH_FAILED',
             code: 'EAUTH',
             retryable: false,
-            userMessage: 'Gmail SMTP rejected credentials. Use a 16-character Google App Password (with 2-Step Verification enabled), not your regular Gmail password.'
+            userMessage: 'Email delivery service is temporarily unavailable. Please try again later.'
         };
     }
 
-    if (code === 'ETIMEDOUT' || code === 'ESOCKET' || code === 'ECONNECTION' || code === 'EDNS') {
+    if (TRANSIENT_SMTP_CODES.has(code)) {
         return {
             category: 'NETWORK_ERROR',
             code,
             retryable: true,
-            userMessage: 'Could not reach SMTP server (connection timeout or blocked port). Please retry in a moment.'
+            userMessage: 'Email delivery timed out. Please retry in a moment.'
         };
     }
 
@@ -60,7 +83,7 @@ function classifySmtpError(err) {
             category: 'RECIPIENT_REJECTED',
             code: String(responseCode),
             retryable: false,
-            userMessage: 'Recipient email address was rejected by the mail server.'
+            userMessage: 'Recipient email address could not accept messages.'
         };
     }
 
@@ -68,7 +91,7 @@ function classifySmtpError(err) {
         category: 'SMTP_ERROR',
         code: code || 'UNKNOWN',
         retryable: false,
-        userMessage: 'Failed to send verification email. Check server SMTP logs.'
+        userMessage: 'Failed to deliver email. Please try again shortly.'
     };
 }
 
@@ -79,6 +102,10 @@ function createSmtpTransport(cfg, port, factory = nodemailer.createTransport) {
         port,
         secure: isImplicitTls,
         requireTLS: !isImplicitTls,
+        tls: {
+            minVersion: 'TLSv1.2',
+            rejectUnauthorized: true
+        },
         connectionTimeout: 7000,
         greetingTimeout: 7000,
         socketTimeout: 10000,
@@ -105,14 +132,42 @@ async function sendTriScoutEmail({ to, subject, text, html }, deps = {}) {
         const info = classifySmtpError({ code: 'MISSING_CREDENTIALS' });
         const err = new Error(info.userMessage);
         Object.assign(err, info);
-        logger('ERROR', 'SMTP_CONFIG_MISSING', { hasUser: Boolean(cfg.user), hasPass: Boolean(cfg.pass) });
+        logger('ERROR', 'SMTP_CONFIG_MISSING', {
+            hasHost: Boolean(cfg.host),
+            hasUser: Boolean(cfg.user),
+            hasPass: Boolean(cfg.pass),
+            hasValidFrom: isValidSingleEmail(cfg.from)
+        });
         throw err;
     }
 
-    if (!to || !subject || (!text && !html)) {
-        const err = new Error('Email recipient, subject, and body are required.');
+    if (!isValidSingleEmail(to)) {
+        const err = new Error('Invalid recipient email address.');
+        err.category = 'INVALID_PAYLOAD';
+        err.code = 'INVALID_RECIPIENT';
+        err.retryable = false;
+        err.userMessage = err.message;
+        throw err;
+    }
+
+    const safeTo = to.trim();
+    const safeSubject = sanitizeHeaderValue(subject, 200);
+    const safeText = typeof text === 'string' ? text : '';
+    const safeHtml = typeof html === 'string' ? html : '';
+
+    if (!safeSubject || (!safeText && !safeHtml)) {
+        const err = new Error('Email subject and body are required.');
         err.category = 'INVALID_PAYLOAD';
         err.code = 'INVALID_PAYLOAD';
+        err.retryable = false;
+        err.userMessage = err.message;
+        throw err;
+    }
+
+    if (Buffer.byteLength(safeText, 'utf8') + Buffer.byteLength(safeHtml, 'utf8') > MAX_EMAIL_BODY_BYTES) {
+        const err = new Error('Email payload exceeds maximum allowed size.');
+        err.category = 'INVALID_PAYLOAD';
+        err.code = 'PAYLOAD_TOO_LARGE';
         err.retryable = false;
         err.userMessage = err.message;
         throw err;
@@ -127,16 +182,24 @@ async function sendTriScoutEmail({ to, subject, text, html }, deps = {}) {
         try {
             const info = await transport.sendMail({
                 from: `"TriScout TAC-OPS" <${cfg.from}>`,
-                to,
-                subject,
-                text,
-                ...(html ? { html } : {})
+                to: safeTo,
+                subject: safeSubject,
+                text: safeText || undefined,
+                ...(safeHtml ? { html: safeHtml } : {}),
+                headers: {
+                    'X-Auto-Response-Suppress': 'All'
+                }
             });
             if (typeof transport.close === 'function') transport.close();
-            return { ok: true, messageId: info && info.messageId ? info.messageId : null, portUsed: port };
+            return {
+                ok: true,
+                messageId: info && info.messageId ? info.messageId : null,
+                portUsed: port
+            };
         } catch (rawErr) {
             if (typeof transport.close === 'function') transport.close();
             const classified = classifySmtpError(rawErr);
+            // Log only safe operational telemetry (never credentials, recipient, subject, or OTP body)
             logger('ERROR', 'SMTP_SEND_ATTEMPT_FAILED', {
                 host: cfg.host,
                 port,
@@ -162,4 +225,4 @@ module.exports = {
     isMailerConfigured,
     sendTriScoutEmail
 };
-                            
+            
