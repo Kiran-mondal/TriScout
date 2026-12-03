@@ -11,11 +11,12 @@ const dns = require('dns');
 const http = require('http');
 const https = require('https');
 
-const { requireHTTPAuth, JWT_SECRET, getEnv } = require('./middleware/auth.js');
+const { requireHTTPAuth, signAuthToken, JWT_SECRET, getEnv } = require('./middleware/auth.js');
 const { isMailerConfigured, sendTriScoutEmail } = require('./lib/mailer.js');
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 const DATABASE_URL = getEnv('DATABASE_URL');
 const GITHUB_CLIENT_ID = getEnv('GITHUB_CLIENT_ID');
@@ -40,7 +41,8 @@ const formRegex = /<form\b/gi;
 const insecureFormRegex = /<form[^>]+action=["']http:\/\/[^"']+["']/i;
 const unsafeInlineRegex = /\bon(?:error|load|mouseover|focus)\s*=\s*["'][^"']*javascript:/i;
 const usernameRegex = /^[a-zA-Z0-9_-]{3,30}$/;
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const emailRegex = /^[^\s@,;<>()[\]\\]+@[^\s@,;<>()[\]\\]+\.[^\s@,;<>()[\]\\]{2,}$/;
+const otpRegex = /^\d{6}$/;
 
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
@@ -52,6 +54,83 @@ function logFlow(level, event, meta = {}) {
 function cleanInput(val, maxLen = 2048) {
     if (typeof val !== 'string') return '';
     return val.replace(/[\x00-\x1F\x7F]/g, '').trim().slice(0, maxLen);
+}
+
+function escapeHtml(val) {
+    return String(val || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function safeEqualStrings(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string') return false;
+    const hashA = crypto.createHash('sha256').update(a).digest();
+    const hashB = crypto.createHash('sha256').update(b).digest();
+    return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function getClientIp(req) {
+    const raw = req.ip || (req.socket && req.socket.remoteAddress) || 'unknown';
+    return String(raw).slice(0, 64);
+}
+
+function parseCookies(req) {
+    const header = req.headers && req.headers.cookie;
+    const out = {};
+    if (typeof header !== 'string' || !header) return out;
+    header.split(';').forEach((pair) => {
+        const idx = pair.indexOf('=');
+        if (idx === -1) return;
+        const k = pair.slice(0, idx).trim();
+        const v = pair.slice(idx + 1).trim();
+        if (k) {
+            try {
+                out[k] = decodeURIComponent(v);
+            } catch (e) {
+                out[k] = v;
+            }
+        }
+    });
+    return out;
+}
+
+function buildOtpEmailHtml(username, title, otp) {
+    const safeUser = escapeHtml(username || 'Operator');
+    const safeTitle = escapeHtml(title);
+    const safeOtp = escapeHtml(otp);
+    return `<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:24px;background:#091e3d;font-family:monospace,Arial,sans-serif;color:#e6f3ff;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#113466;border:1px solid #bae0ff;">
+    <tr>
+      <td style="padding:18px 22px;background:#0d2850;border-bottom:1px solid #39ff88;">
+        <strong style="color:#ffffff;font-size:16px;letter-spacing:1px;">TRISCOUT</strong>
+        <span style="margin-left:8px;padding:2px 6px;border:1px solid #39ff88;color:#39ff88;font-size:11px;">v2.4 TAC-OPS</span>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 22px;">
+        <p style="margin:0 0 12px;color:#7ce0ff;font-size:12px;text-transform:uppercase;">${safeTitle}</p>
+        <p style="margin:0 0 16px;font-size:14px;color:#e6f3ff;">Hello Operator <strong>${safeUser}</strong>,</p>
+        <p style="margin:0 0 18px;font-size:13px;color:#bae0ff;">Use the one-time verification code below to continue:</p>
+        <div style="margin:0 0 18px;padding:16px;text-align:center;background:#091e3d;border:1px solid #39ff88;font-size:28px;font-weight:bold;letter-spacing:8px;color:#39ff88;">
+          ${safeOtp}
+        </div>
+        <p style="margin:0 0 8px;font-size:12px;color:#bae0ff;">This code expires in <strong>10 minutes</strong> and allows at most <strong>5 attempts</strong>.</p>
+        <p style="margin:0;font-size:11px;color:#ffb4ab;">Never share this code with anyone. If you did not request it, you can safely ignore this message.</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 22px;background:#0d2850;border-top:1px solid #1c539e;font-size:11px;color:#bae0ff;">
+        TriScout TAC-OPS • <a href="https://triscout.quarry.dpdns.org" style="color:#7ce0ff;text-decoration:none;">triscout.quarry.dpdns.org</a>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 }
 
 // ============================================================================
@@ -84,12 +163,16 @@ const CSP_POLICY = [
 
 app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    // Removed X-Frame-Options: DENY so Telegram Mini App & noval-network iframe embedding works
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
     res.setHeader('Content-Security-Policy', CSP_POLICY);
-    
+
+    if (req.path.startsWith('/api/')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+        res.setHeader('Pragma', 'no-cache');
+    }
+
     const origin = req.headers.origin;
     const hostOrigin = req.headers.host ? `https://${req.headers.host}` : '';
 
@@ -127,11 +210,11 @@ const ROUTE_MARKDOWN_MAP = {
     '/': `# TriScout v2.4 TAC-OPS — Ethical Passive Reconnaissance & Security Posture Console\n\nOn-demand passive cybersecurity reconnaissance dashboard and CLI tool for auditing HTTP security headers, DNS topology, and source leaks.\n\n- **Console URL:** https://triscout.quarry.dpdns.org/\n- **CLI Package:** \`npx @kiran-mondal/triscout\`\n- **Authentication:** Operator Sign-In with 2FA Email OTP or GitHub OAuth\n- **Security Controls:** Neon PostgreSQL Row-Level Security (RLS), Token Bucket rate limiting, and SSRF guardrails\n`,
     '/login': `# TriScout Operator Sign-In\n\nAuthenticate via operator credentials (with 2FA Email OTP) or GitHub OAuth at https://triscout.quarry.dpdns.org/.\n`,
     '/dashboard': `# TriScout Command Center & Passive Recon Scanner HUD\n\nInteractive synchronized target tree topology HUD and on-demand 12-point passive security scanner.\n\n- Evaluates HSTS, CSP, X-Frame-Options, MIME sniffing, cookie flags, CORS, and source/credential leaks.\n- Live Console: https://triscout.quarry.dpdns.org/dashboard\n`,
-    '/reports': `# TriScout Security Reports & Export\n\nGenerate security posture grades (0-100) and export findings as PDF, JSON, CSV, or email via SMTP relay.\n\n- URL: https://triscout.quarry.dpdns.org/reports\n`,
+    '/reports': `# TriScout Security Reports & Export\n\nGenerate security posture grades (0-100) and export findings as PDF, JSON, CSV, or email via transactional SMTP relay.\n\n- URL: https://triscout.quarry.dpdns.org/reports\n`,
     '/cli': `# TriScout CLI Edition\n\nRun passive security header and leak checks directly from your terminal or CI/CD pipeline:\n\n\`\`\`bash\nnpm install -g @kiran-mondal/triscout\ntriscout example.com\n\`\`\`\n`,
     '/about': `# TriScout System Architecture\n\n- **Engine Build:** TriScout v2.4 TAC-OPS (On-Demand Zero-Preload)\n- **Core Stack:** Node.js, Express, Axios, Neon Serverless PostgreSQL (RLS)\n- **Capabilities:** HTTP Header Audit, Source Leak Regex, Google DoH DNS, SSRF Guardrail\n- **Maintainer:** Kiran Mondal (https://github.com/Kiran-mondal)\n`,
     '/project': `# Kiran Mondal — Projects & Portfolio\n\n- **TriScout:** https://triscout.quarry.dpdns.org\n- **Password Guard:** https://passwordguard.quarry.dpdns.org\n- **ZenDrift:** https://zendrift.quarry.dpdns.org\n- **Omlang:** https://omlang.quarry.dpdns.org\n- **Chaturanga:** https://chaturanga.quarry.dpdns.org\n- **Pachisi:** https://pachisi.quarry.dpdns.org\n`,
-    '/privacy': `# TriScout Privacy Policy\n\n- **Data Collected:** Operator username, email address, salted scrypt password hash, and authorized target scan logs.\n- **Isolation:** Multi-tenant Neon PostgreSQL Row-Level Security (RLS) isolates each operator's records.\n- **Third-Party Services:** Gmail SMTP relay (for OTP and user-requested reports), GitHub OAuth (optional sign-in), Google DoH DNS, and Google Tag Manager.\n- **Data Deletion:** Operators can permanently delete their account and all associated scan logs anytime via Account & System -> Delete Account Data (\`POST /api/account/delete\`).\n`,
+    '/privacy': `# TriScout Privacy Policy\n\n- **Data Collected:** Operator username, email address, salted scrypt password hash, and authorized target scan logs.\n- **Isolation:** Multi-tenant Neon PostgreSQL Row-Level Security (RLS) isolates each operator's records.\n- **Third-Party Services:** Transactional SMTP relay (for OTP and user-requested reports), GitHub OAuth (optional sign-in), Google DoH DNS, and Google Tag Manager.\n- **Data Deletion:** Operators can permanently delete their account and all associated scan logs anytime via Account & System -> Delete Account Data (\`POST /api/account/delete\`).\n`,
     '/terms': `# TriScout Terms of Responsible Use\n\n- TriScout is provided strictly for legitimate defensive security research, auditing, and educational purposes.\n- You may only scan domains and systems that you own or have explicit written authorization to assess.\n- Scanning private, internal, or loopback infrastructure is prohibited.\n`
 };
 
@@ -144,20 +227,22 @@ function wantsMarkdown(req) {
 }
 
 function renderLegalHtml(title, heading, items) {
-    const listHtml = items.map(i => `<li class="mb-2"><strong class="text-[#39ff88]">${i.label}:</strong> ${i.text}</li>`).join('');
+    const listHtml = items
+        .map((i) => `<li class="mb-2"><strong class="text-[#39ff88]">${escapeHtml(i.label)}:</strong> ${escapeHtml(i.text)}</li>`)
+        .join('');
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${title} — TriScout</title>
+  <title>${escapeHtml(title)} — TriScout</title>
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-[#0d2850] text-[#e6f3ff] font-mono min-h-screen flex items-center justify-center p-4">
   <main class="max-w-2xl w-full bg-[#113466] border border-[#bae0ff]/60 p-6 sm:p-8 rounded-sm shadow-2xl">
     <div class="flex items-center justify-between border-b border-[#bae0ff]/40 pb-3 mb-4">
-      <h1 class="text-lg sm:text-xl font-bold text-white uppercase">${heading}</h1>
+      <h1 class="text-lg sm:text-xl font-bold text-white uppercase">${escapeHtml(heading)}</h1>
       <a href="/" class="text-xs text-[#39ff88] hover:underline">&larr; Back to TriScout</a>
     </div>
     <ul class="text-xs sm:text-sm leading-relaxed text-[#bae0ff] list-disc pl-5">${listHtml}</ul>
@@ -203,7 +288,7 @@ app.get('/privacy', (req, res) => {
     res.status(200).send(renderLegalHtml('Privacy Policy', 'TriScout Privacy Policy', [
         { label: 'Data Collected', text: 'Operator username, email address, salted scrypt password hash, and authorized scan logs.' },
         { label: 'Database Isolation', text: 'Multi-tenant Neon PostgreSQL Row-Level Security (RLS) isolates every user account.' },
-        { label: 'Email & OAuth', text: 'Gmail SMTP delivers 2FA OTPs and requested scan reports; GitHub OAuth is optional.' },
+        { label: 'Email & OAuth', text: 'Transactional SMTP delivers 2FA OTPs and requested scan reports; GitHub OAuth is optional.' },
         { label: 'Account Deletion', text: 'Permanently delete your account and scan logs anytime from Account & System -> Delete Account Data.' }
     ]));
 });
@@ -274,41 +359,50 @@ app.get(['/health', '/api/health'], async (req, res) => {
 });
 
 // ============================================================================
-// 2. Token Bucket & OTP Rate Limiter
+// 2. Bounded Token Bucket Rate Limiters (OTP, Auth, Scan, Email Report)
 // ============================================================================
+const MAX_BUCKET_KEYS = 5000;
 const tokenBuckets = new Map();
-const CAPACITY = 5;
-const REFILL_RATE_MS = 60000;
+const authVerifyBuckets = new Map();
+const reportBuckets = new Map();
+const scanBuckets = new Map();
 
-function checkTokenBucket(key) {
+function checkRateLimit(store, key, capacity, windowMs) {
     const now = Date.now();
-    const cleanKey = String(key || 'anon').toLowerCase();
+    const cleanKey = String(key || 'anon').toLowerCase().slice(0, 128);
 
-    let bucket = tokenBuckets.get(cleanKey);
-    if (!bucket) {
-        bucket = { tokens: CAPACITY, lastRefill: now };
-    } else {
-        const elapsed = now - bucket.lastRefill;
-        if (elapsed > REFILL_RATE_MS) {
-            bucket.tokens = CAPACITY;
-            bucket.lastRefill = now;
-        }
+    if (store.size >= MAX_BUCKET_KEYS && !store.has(cleanKey)) {
+        store.clear();
+    }
+
+    let bucket = store.get(cleanKey);
+    if (!bucket || (now - bucket.lastRefill) > windowMs) {
+        bucket = { tokens: capacity, lastRefill: now };
     }
 
     if (bucket.tokens <= 0) {
-        tokenBuckets.set(cleanKey, bucket);
-        return { allowed: false, waitSec: Math.ceil((REFILL_RATE_MS - (now - bucket.lastRefill)) / 1000) };
+        store.set(cleanKey, bucket);
+        return {
+            allowed: false,
+            waitSec: Math.max(1, Math.ceil((windowMs - (now - bucket.lastRefill)) / 1000))
+        };
     }
 
     bucket.tokens -= 1;
-    tokenBuckets.set(cleanKey, bucket);
+    store.set(cleanKey, bucket);
     return { allowed: true, remaining: bucket.tokens };
 }
 
+function checkTokenBucket(key) {
+    return checkRateLimit(tokenBuckets, key, 5, 60000);
+}
+
 // ============================================================================
-// 3. Database Tables & Atomic Neon HTTPS Row-Level Security (RLS)
+// 3. Database Tables, Atomic RLS & Cryptographic OTP Helpers
 // ============================================================================
+const MAX_OTP_ATTEMPTS = 5;
 let isDbInitialized = false;
+
 async function ensureUsersTable() {
     if (isDbInitialized) return;
 
@@ -333,11 +427,14 @@ async function ensureUsersTable() {
             email VARCHAR(255) PRIMARY KEY,
             username VARCHAR(255),
             password_hash TEXT,
-            otp_code VARCHAR(10) NOT NULL,
+            otp_code VARCHAR(64) NOT NULL,
             purpose VARCHAR(30) NOT NULL,
+            attempts INTEGER DEFAULT 0,
             expires_at TIMESTAMP NOT NULL
         )
     `;
+    await sql`ALTER TABLE auth_otps ALTER COLUMN otp_code TYPE VARCHAR(64)`;
+    await sql`ALTER TABLE auth_otps ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0`;
 
     await sql`
         CREATE TABLE IF NOT EXISTS scan_logs (
@@ -384,7 +481,6 @@ async function ensureUsersTable() {
     isDbInitialized = true;
 }
 
-// Atomic HTTPS Transaction Batch: binds set_config(..., true) to the exact same transaction
 async function runRlsBatch(username, buildQueries) {
     const safeUser = String(username || '').replace(/[^a-zA-Z0-9_@.-]/g, '');
     const results = await sql.transaction([
@@ -414,16 +510,116 @@ async function verifyPassword(password, storedHash) {
 }
 
 function generateOTP() {
-    return String(crypto.randomInt(100000, 999999));
+    // Upper bound is exclusive in crypto.randomInt, so 1000000 covers 100000..999999
+    return String(crypto.randomInt(100000, 1000000));
+}
+
+function hashOtp(email, purpose, otp) {
+    return crypto
+        .createHmac('sha256', JWT_SECRET)
+        .update(`${String(email).toLowerCase()}:${purpose}:${otp}`)
+        .digest('hex');
+}
+
+function verifyOtpHash(email, purpose, inputOtp, storedHash) {
+    if (typeof storedHash !== 'string' || !otpRegex.test(inputOtp)) return false;
+    if (!/^[a-f0-9]{64}$/i.test(storedHash)) return false;
+    const expected = Buffer.from(hashOtp(email, purpose, inputOtp), 'hex');
+    const actual = Buffer.from(storedHash, 'hex');
+    if (expected.length !== actual.length) return false;
+    return crypto.timingSafeEqual(expected, actual);
+}
+
+// Verifies hashed OTP with attempt cap + atomic single-use claim (prevents replay race conditions)
+async function verifyAndClaimOtp(email, purpose, inputOtp) {
+    if (!otpRegex.test(inputOtp)) {
+        return { ok: false, error: 'Please enter a valid 6-digit verification code.' };
+    }
+
+    const [records] = await runRlsBatch('__SYSTEM_AUTH__', () => [
+        sql`
+            SELECT email, username, password_hash, otp_code, purpose, attempts
+            FROM auth_otps
+            WHERE LOWER(email) = LOWER(${email}) AND purpose = ${purpose} AND expires_at > NOW()
+            LIMIT 1
+        `
+    ]);
+
+    if (records.length === 0) {
+        return { ok: false, error: 'Invalid or expired verification code.' };
+    }
+
+    const rec = records[0];
+    if (!verifyOtpHash(email, purpose, inputOtp, rec.otp_code)) {
+        const nextAttempts = Number(rec.attempts || 0) + 1;
+        await runRlsBatch('__SYSTEM_AUTH__', () => [
+            nextAttempts >= MAX_OTP_ATTEMPTS
+                ? sql`DELETE FROM auth_otps WHERE LOWER(email) = LOWER(${email})`
+                : sql`UPDATE auth_otps SET attempts = ${nextAttempts} WHERE LOWER(email) = LOWER(${email})`
+        ]);
+        return {
+            ok: false,
+            error: nextAttempts >= MAX_OTP_ATTEMPTS
+                ? 'Too many failed attempts. Please request a new verification code.'
+                : 'Invalid or expired verification code.'
+        };
+    }
+
+    // Atomic single-use claim: only one concurrent request can claim the matched OTP row
+    const [claimed] = await runRlsBatch('__SYSTEM_AUTH__', () => [
+        sql`
+            DELETE FROM auth_otps
+            WHERE LOWER(email) = LOWER(${email})
+              AND purpose = ${purpose}
+              AND otp_code = ${rec.otp_code}
+              AND expires_at > NOW()
+            RETURNING email, username, password_hash
+        `
+    ]);
+
+    if (!claimed || claimed.length === 0) {
+        return { ok: false, error: 'Invalid or expired verification code.' };
+    }
+
+    return { ok: true, record: claimed[0] };
+}
+
+function createResetContextToken(emailOrNull) {
+    const signed = jwt.sign(
+        { purpose: 'reset_ctx', sub: emailOrNull || null },
+        JWT_SECRET,
+        { algorithm: 'HS256', expiresIn: '15m', jwtid: crypto.randomUUID() }
+    );
+    return `rctx:${signed}`;
+}
+
+function resolveResetEmail(rawInput) {
+    if (typeof rawInput !== 'string') return null;
+    const trimmed = rawInput.trim();
+    if (trimmed.startsWith('rctx:')) {
+        try {
+            const decoded = jwt.verify(trimmed.slice(5), JWT_SECRET, {
+                algorithms: ['HS256'],
+                maxAge: '15m'
+            });
+            if (decoded && decoded.purpose === 'reset_ctx' && typeof decoded.sub === 'string' && emailRegex.test(decoded.sub)) {
+                return decoded.sub.toLowerCase();
+            }
+            return null;
+        } catch (err) {
+            return null;
+        }
+    }
+    return emailRegex.test(trimmed) ? trimmed.toLowerCase() : null;
 }
 
 // ============================================================================
 // 4. Registration & OTP Verification
 // ============================================================================
 app.post('/api/auth/register-request', async (req, res) => {
-    const username = (req.body.username || '').trim();
-    const email = (req.body.email || '').trim().toLowerCase();
-    const password = req.body.password || '';
+    const username = cleanInput(req.body.username, 30);
+    const email = cleanInput(req.body.email, 254).toLowerCase();
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
 
     if (!username || !email || !password) {
         return res.status(400).json({ success: false, error: 'Username, Email, and Passkey are required.' });
@@ -434,8 +630,8 @@ app.post('/api/auth/register-request', async (req, res) => {
     if (!emailRegex.test(email)) {
         return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
     }
-    if (password.length < 6) {
-        return res.status(400).json({ success: false, error: 'Passkey must be at least 6 characters long.' });
+    if (password.length < 6 || password.length > 128) {
+        return res.status(400).json({ success: false, error: 'Passkey must be between 6 and 128 characters long.' });
     }
     if (ADMIN_USER && username.toLowerCase() === ADMIN_USER.toLowerCase()) {
         return res.status(409).json({ success: false, error: 'This username is reserved. Please choose a different name.' });
@@ -445,22 +641,30 @@ app.post('/api/auth/register-request', async (req, res) => {
         logFlow('ERROR', 'REGISTER_OTP_SMTP_UNCONFIGURED', {});
         return res.status(503).json({
             success: false,
-            error: 'Email service is not configured on the server (missing GMAIL_USER / GMAIL_PASS).'
+            error: 'Email delivery service is temporarily unavailable. Please try again later.'
         });
     }
 
-    const bucketCheck = checkTokenBucket(email);
+    const ipCheck = checkRateLimit(authVerifyBuckets, `reg_ip:${getClientIp(req)}`, 10, 60000);
+    if (!ipCheck.allowed) {
+        return res.status(429).json({
+            success: false,
+            error: `Too many requests. Please wait ${ipCheck.waitSec}s before trying again.`
+        });
+                      }
+
+         const bucketCheck = checkTokenBucket(email);
     if (!bucketCheck.allowed) {
         return res.status(429).json({
             success: false,
-            error: `Token bucket empty! Rate limit exceeded. Please wait ${bucketCheck.waitSec}s before requesting another OTP.`
+            error: `Rate limit exceeded. Please wait ${bucketCheck.waitSec}s before requesting another OTP.`
         });
     }
 
     const otp = generateOTP();
+    const otpHash = hashOtp(email, 'register', otp);
     const passHash = hashPassword(password);
 
-    // Phase 1: Isolated DB check & atomic RLS OTP write
     try {
         await ensureUsersTable();
         const [existingUser] = await runRlsBatch('__SYSTEM_AUTH__', () => [
@@ -480,13 +684,14 @@ app.post('/api/auth/register-request', async (req, res) => {
 
         await runRlsBatch('__SYSTEM_AUTH__', () => [
             sql`
-                INSERT INTO auth_otps (email, username, password_hash, otp_code, purpose, expires_at)
-                VALUES (${email}, ${username}, ${passHash}, ${otp}, 'register', NOW() + INTERVAL '10 minutes')
+                INSERT INTO auth_otps (email, username, password_hash, otp_code, purpose, attempts, expires_at)
+                VALUES (${email}, ${username}, ${passHash}, ${otpHash}, 'register', 0, NOW() + INTERVAL '10 minutes')
                 ON CONFLICT (email) DO UPDATE
                 SET username = EXCLUDED.username,
                     password_hash = EXCLUDED.password_hash,
                     otp_code = EXCLUDED.otp_code,
                     purpose = 'register',
+                    attempts = 0,
                     expires_at = NOW() + INTERVAL '10 minutes'
             `
         ]);
@@ -495,16 +700,17 @@ app.post('/api/auth/register-request', async (req, res) => {
         return res.status(500).json({ success: false, error: 'Database error while preparing verification code.' });
     }
 
-    // Phase 2: Isolated SMTP dispatch (with cleanup on failure)
     try {
         await sendTriScoutEmail({
             to: email,
-            subject: `[TriScout] Sign-Up Verification Code: ${otp}`,
-            text: `Hello Operator ${username},\n\nYour TriScout v2.4 TAC-OPS registration verification code is: ${otp}\n\nThis code will expire in 10 minutes.`
+            subject: '[TriScout] Sign-Up Verification Code',
+            text: `Hello Operator ${username},\n\nYour TriScout v2.4 TAC-OPS registration verification code is: ${otp}\n\nThis code will expire in 10 minutes. Never share this code with anyone.`,
+            html: buildOtpEmailHtml(username, 'Registration Verification', otp)
         }, { logger: logFlow });
 
         return res.json({
             success: true,
+            status: 'sent',
             message: `Verification code sent to ${email} (Tokens remaining: ${bucketCheck.remaining}/5)`
         });
     } catch (mailErr) {
@@ -518,54 +724,54 @@ app.post('/api/auth/register-request', async (req, res) => {
 
         return res.status(502).json({
             success: false,
-            error: mailErr.userMessage || 'Failed to send verification email. Check SMTP settings.'
+            error: mailErr.userMessage || 'Failed to send verification email.'
         });
     }
 });
 
 app.post('/api/auth/register-verify', async (req, res) => {
-    const email = (req.body.email || '').trim().toLowerCase();
-    const otp = (req.body.otp || '').trim();
+    const email = cleanInput(req.body.email, 254).toLowerCase();
+    const otp = cleanInput(req.body.otp, 10);
 
-    if (!email || !otp) {
+    if (!emailRegex.test(email) || !otp) {
         return res.status(400).json({ success: false, error: 'Email and 6-digit verification code are required.' });
+    }
+
+    const rate = checkRateLimit(authVerifyBuckets, `regv:${getClientIp(req)}:${email}`, 8, 60000);
+    if (!rate.allowed) {
+        return res.status(429).json({
+            success: false,
+            error: `Too many verification attempts. Wait ${rate.waitSec}s.`
+        });
     }
 
     try {
         await ensureUsersTable();
-        const [records] = await runRlsBatch('__SYSTEM_AUTH__', () => [
-            sql`
-                SELECT * FROM auth_otps
-                WHERE LOWER(email) = LOWER(${email}) AND purpose = 'register' AND expires_at > NOW()
-                LIMIT 1
-            `
-        ]);
-
-        if (records.length === 0 || records[0].otp_code !== otp) {
-            return res.status(400).json({ success: false, error: 'Invalid or expired verification code.' });
+        const check = await verifyAndClaimOtp(email, 'register', otp);
+        if (!check.ok) {
+            return res.status(400).json({ success: false, error: check.error });
         }
 
-        const pending = records[0];
+        const pending = check.record;
         const [nameTaken] = await runRlsBatch('__SYSTEM_AUTH__', () => [
-            sql`SELECT id FROM users WHERE LOWER(username) = LOWER(${pending.username}) LIMIT 1`
+            sql`SELECT id FROM users WHERE LOWER(username) = LOWER(${pending.username}) OR LOWER(email) = LOWER(${pending.email}) LIMIT 1`
         ]);
         if (nameTaken.length > 0) {
-            return res.status(409).json({ success: false, error: 'Username was just taken. Please register with a new username.' });
+            return res.status(409).json({ success: false, error: 'Username or email was just taken. Please register again.' });
         }
 
         await runRlsBatch('__SYSTEM_AUTH__', () => [
             sql`
                 INSERT INTO users (username, email, password_hash, provider, is_verified, last_login)
                 VALUES (${pending.username}, ${pending.email}, ${pending.password_hash}, 'registered', TRUE, NOW())
-            `,
-            sql`DELETE FROM auth_otps WHERE LOWER(email) = LOWER(${email})`
+            `
         ]);
 
-        const token = jwt.sign(
-            { user: pending.username, email: pending.email, provider: 'registered' },
-            JWT_SECRET,
-            { expiresIn: '2h', algorithm: 'HS256' }
-        );
+        const token = signAuthToken({
+            user: pending.username,
+            email: pending.email,
+            provider: 'registered'
+        });
         return res.json({ success: true, token });
     } catch (err) {
         logFlow('ERROR', 'REGISTER_VERIFY_FAILED', { code: err.code || null, message: err.message });
@@ -574,19 +780,27 @@ app.post('/api/auth/register-verify', async (req, res) => {
 });
 
 // ============================================================================
-// 5. Sign-In & 2FA OTP
+// 5. Sign-In & 2FA OTP (Hardened against OAuth Account Takeover)
 // ============================================================================
 app.post('/api/auth/login', async (req, res) => {
-    const username = (req.body.username || '').trim();
-    const password = req.body.password || '';
-    const providedEmail = (req.body.email || '').trim().toLowerCase();
+    const username = cleanInput(req.body.username, 254);
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    const providedEmail = cleanInput(req.body.email, 254).toLowerCase();
 
     if (!username || !password) {
         return res.status(400).json({ success: false, error: 'Username and passkey are required.' });
     }
 
-    if (ADMIN_USER && ADMIN_PASS && username === ADMIN_USER && password === ADMIN_PASS) {
-        const token = jwt.sign({ user: ADMIN_USER, provider: 'local' }, JWT_SECRET, { expiresIn: '2h', algorithm: 'HS256' });
+    const loginRate = checkRateLimit(authVerifyBuckets, `login:${getClientIp(req)}:${username.toLowerCase()}`, 10, 60000);
+    if (!loginRate.allowed) {
+        return res.status(429).json({
+            success: false,
+            error: `Too many login attempts. Please wait ${loginRate.waitSec}s.`
+        });
+    }
+
+    if (ADMIN_USER && ADMIN_PASS && safeEqualStrings(username, ADMIN_USER) && safeEqualStrings(password, ADMIN_PASS)) {
+        const token = signAuthToken({ user: ADMIN_USER, provider: 'local' });
         return res.json({ success: true, token });
     }
 
@@ -607,20 +821,22 @@ app.post('/api/auth/login', async (req, res) => {
         ]);
 
         if (rows.length === 0) {
-            return res.status(401).json({ success: false, error: 'Account not found. Please create an account first.' });
+            return res.status(401).json({ success: false, error: 'ACCESS DENIED: Invalid credentials.' });
         }
 
         userRecord = rows[0];
-        if (userRecord.password_hash) {
-            const isValid = await verifyPassword(password, userRecord.password_hash);
-            if (!isValid) {
-                return res.status(401).json({ success: false, error: 'ACCESS DENIED: Incorrect passkey.' });
-            }
-        } else {
-            const newHash = hashPassword(password);
-            await runRlsBatch('__SYSTEM_AUTH__', () => [
-                sql`UPDATE users SET password_hash = ${newHash} WHERE username = ${userRecord.username}`
-            ]);
+
+        // Prevent hijacking GitHub OAuth or passwordless accounts via password login
+        if (userRecord.provider === 'github' || !userRecord.password_hash) {
+            return res.status(403).json({
+                success: false,
+                error: 'This account uses GitHub OAuth. Please sign in with "Continue with GitHub".'
+            });
+        }
+
+        const isValid = await verifyPassword(password, userRecord.password_hash);
+        if (!isValid) {
+            return res.status(401).json({ success: false, error: 'ACCESS DENIED: Invalid credentials.' });
         }
 
         targetEmail = userRecord.email || providedEmail;
@@ -628,15 +844,27 @@ app.post('/api/auth/login', async (req, res) => {
             return res.json({
                 success: false,
                 needsEmail: true,
-                error: 'Your existing database account has no email linked. Please enter your email below to receive a sign-in OTP.'
+                error: 'Your existing account has no email linked. Please enter your email below to receive a sign-in OTP.'
             });
+        }
+
+        if (!userRecord.email) {
+            if (!emailRegex.test(providedEmail)) {
+                return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
+            }
+            const [emailUsed] = await runRlsBatch('__SYSTEM_AUTH__', () => [
+                sql`SELECT id FROM users WHERE LOWER(email) = LOWER(${providedEmail}) LIMIT 1`
+            ]);
+            if (emailUsed.length > 0) {
+                return res.status(409).json({ success: false, error: 'This email address is already linked to another account.' });
+            }
         }
 
         if (!isMailerConfigured()) {
             logFlow('ERROR', 'LOGIN_OTP_SMTP_UNCONFIGURED', {});
             return res.status(503).json({
                 success: false,
-                error: 'Email service is not configured on the server (missing GMAIL_USER / GMAIL_PASS).'
+                error: 'Email delivery service is temporarily unavailable. Please try again later.'
             });
         }
 
@@ -644,22 +872,25 @@ app.post('/api/auth/login', async (req, res) => {
         if (!bucketCheck.allowed) {
             return res.status(429).json({
                 success: false,
-                error: `Token bucket empty! Rate limit exceeded. Please wait ${bucketCheck.waitSec}s.`
+                error: `Rate limit exceeded. Please wait ${bucketCheck.waitSec}s.`
             });
         }
 
         otp = generateOTP();
+        const otpHash = hashOtp(targetEmail, 'login', otp);
+
         await runRlsBatch('__SYSTEM_AUTH__', () => [
             ...(!userRecord.email && providedEmail
                 ? [sql`UPDATE users SET email = ${providedEmail} WHERE username = ${userRecord.username}`]
                 : []),
             sql`
-                INSERT INTO auth_otps (email, username, otp_code, purpose, expires_at)
-                VALUES (${targetEmail}, ${userRecord.username}, ${otp}, 'login', NOW() + INTERVAL '10 minutes')
+                INSERT INTO auth_otps (email, username, otp_code, purpose, attempts, expires_at)
+                VALUES (${targetEmail}, ${userRecord.username}, ${otpHash}, 'login', 0, NOW() + INTERVAL '10 minutes')
                 ON CONFLICT (email) DO UPDATE
                 SET username = EXCLUDED.username,
                     otp_code = EXCLUDED.otp_code,
                     purpose = 'login',
+                    attempts = 0,
                     expires_at = NOW() + INTERVAL '10 minutes'
             `
         ]);
@@ -671,12 +902,14 @@ app.post('/api/auth/login', async (req, res) => {
     try {
         await sendTriScoutEmail({
             to: targetEmail,
-            subject: `[TriScout] Sign-In Verification Code: ${otp}`,
-            text: `Hello Operator ${userRecord.username},\n\nYour TriScout 2FA Sign-In OTP code is: ${otp}\n\nThis code expires in 10 minutes.`
+            subject: '[TriScout] Sign-In Verification Code',
+            text: `Hello Operator ${userRecord.username},\n\nYour TriScout 2FA Sign-In OTP code is: ${otp}\n\nThis code expires in 10 minutes. Never share this code with anyone.`,
+            html: buildOtpEmailHtml(userRecord.username, '2FA Sign-In Verification', otp)
         }, { logger: logFlow });
 
         return res.json({
             success: true,
+            status: 'sent',
             requireOtp: true,
             email: targetEmail,
             message: `Sign-In OTP sent to ${targetEmail} (Tokens remaining: ${bucketCheck.remaining}/5)`
@@ -698,31 +931,32 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 app.post('/api/auth/login-verify', async (req, res) => {
-    const email = (req.body.email || '').trim().toLowerCase();
-    const otp = (req.body.otp || '').trim();
+    const email = cleanInput(req.body.email, 254).toLowerCase();
+    const otp = cleanInput(req.body.otp, 10);
 
-    if (!email || !otp) {
+    if (!emailRegex.test(email) || !otp) {
         return res.status(400).json({ success: false, error: 'Email and 6-digit OTP code are required.' });
+    }
+
+    const rate = checkRateLimit(authVerifyBuckets, `loginv:${getClientIp(req)}:${email}`, 8, 60000);
+    if (!rate.allowed) {
+        return res.status(429).json({
+            success: false,
+            error: `Too many verification attempts. Wait ${rate.waitSec}s.`
+        });
     }
 
     try {
         await ensureUsersTable();
-        const [records] = await runRlsBatch('__SYSTEM_AUTH__', () => [
-            sql`
-                SELECT * FROM auth_otps
-                WHERE LOWER(email) = LOWER(${email}) AND purpose = 'login' AND expires_at > NOW()
-                LIMIT 1
-            `
-        ]);
-
-        if (records.length === 0 || records[0].otp_code !== otp) {
-            return res.status(400).json({ success: false, error: 'Invalid or expired Sign-In OTP code.' });
+        const check = await verifyAndClaimOtp(email, 'login', otp);
+        if (!check.ok) {
+            return res.status(400).json({ success: false, error: check.error });
         }
 
         const [userRows] = await runRlsBatch('__SYSTEM_AUTH__', () => [
             sql`
                 SELECT username, email, avatar_url, provider FROM users
-                WHERE LOWER(username) = LOWER(${records[0].username}) OR LOWER(email) = LOWER(${email})
+                WHERE LOWER(username) = LOWER(${check.record.username}) OR LOWER(email) = LOWER(${email})
                 LIMIT 1
             `
         ]);
@@ -733,15 +967,15 @@ app.post('/api/auth/login-verify', async (req, res) => {
 
         const u = userRows[0];
         await runRlsBatch('__SYSTEM_AUTH__', () => [
-            sql`UPDATE users SET last_login = NOW(), is_verified = TRUE WHERE username = ${u.username}`,
-            sql`DELETE FROM auth_otps WHERE LOWER(email) = LOWER(${email})`
+            sql`UPDATE users SET last_login = NOW(), is_verified = TRUE WHERE username = ${u.username}`
         ]);
 
-        const token = jwt.sign(
-            { user: u.username, email: u.email || email, avatar: u.avatar_url, provider: u.provider || 'registered' },
-            JWT_SECRET,
-            { expiresIn: '2h', algorithm: 'HS256' }
-        );
+        const token = signAuthToken({
+            user: u.username,
+            email: u.email || email,
+            avatar: u.avatar_url,
+            provider: u.provider || 'registered'
+        });
         return res.json({ success: true, token });
     } catch (err) {
         logFlow('ERROR', 'LOGIN_VERIFY_FAILED', { code: err.code || null, message: err.message });
@@ -750,10 +984,10 @@ app.post('/api/auth/login-verify', async (req, res) => {
 });
 
 // ============================================================================
-// 6. Forgot & Reset Passkey
+// 6. Forgot & Reset Passkey (Zero Email Leakage + Anti-Enumeration)
 // ============================================================================
 app.post('/api/auth/forgot-password', async (req, res) => {
-    const identifier = (req.body.identifier || '').trim();
+    const identifier = cleanInput(req.body.identifier, 254);
     if (!identifier) {
         return res.status(400).json({ success: false, error: 'Please enter your registered Email or Username.' });
     }
@@ -762,7 +996,15 @@ app.post('/api/auth/forgot-password', async (req, res) => {
         logFlow('ERROR', 'RESET_OTP_SMTP_UNCONFIGURED', {});
         return res.status(503).json({
             success: false,
-            error: 'Email service is not configured on the server (missing GMAIL_USER / GMAIL_PASS).'
+            error: 'Email delivery service is temporarily unavailable. Please try again later.'
+        });
+    }
+
+    const ipRate = checkRateLimit(authVerifyBuckets, `forgot_ip:${getClientIp(req)}`, 8, 60000);
+    if (!ipRate.allowed) {
+        return res.status(429).json({
+            success: false,
+            error: `Rate limit exceeded. Please wait ${ipRate.waitSec}s.`
         });
     }
 
@@ -780,8 +1022,14 @@ app.post('/api/auth/forgot-password', async (req, res) => {
             `
         ]);
 
-        if (rows.length === 0 || !rows[0].email) {
-            return res.status(404).json({ success: false, error: 'No registered email found for that account.' });
+        // Prevent account enumeration and private email leakage
+        if (rows.length === 0 || !rows[0].email || rows[0].provider === 'github') {
+            return res.json({
+                success: true,
+                status: 'sent',
+                email: createResetContextToken(null),
+                message: 'If a matching password account exists, a 6-digit reset code has been sent.'
+            });
         }
 
         user = rows[0];
@@ -789,18 +1037,22 @@ app.post('/api/auth/forgot-password', async (req, res) => {
         if (!bucketCheck.allowed) {
             return res.status(429).json({
                 success: false,
-                error: `Token bucket empty! Rate limit exceeded. Please wait ${bucketCheck.waitSec}s.`
+                error: `Rate limit exceeded. Please wait ${bucketCheck.waitSec}s.`
             });
         }
 
         otp = generateOTP();
+        const otpHash = hashOtp(user.email, 'reset', otp);
+
         await runRlsBatch('__SYSTEM_AUTH__', () => [
             sql`
-                INSERT INTO auth_otps (email, username, otp_code, purpose, expires_at)
-                VALUES (${user.email}, ${user.username}, ${otp}, 'reset', NOW() + INTERVAL '10 minutes')
+                INSERT INTO auth_otps (email, username, otp_code, purpose, attempts, expires_at)
+                VALUES (${user.email}, ${user.username}, ${otpHash}, 'reset', 0, NOW() + INTERVAL '10 minutes')
                 ON CONFLICT (email) DO UPDATE
-                SET otp_code = EXCLUDED.otp_code,
+                SET username = EXCLUDED.username,
+                    otp_code = EXCLUDED.otp_code,
                     purpose = 'reset',
+                    attempts = 0,
                     expires_at = NOW() + INTERVAL '10 minutes'
             `
         ]);
@@ -812,14 +1064,16 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     try {
         await sendTriScoutEmail({
             to: user.email,
-            subject: `[TriScout] Password Reset Code: ${otp}`,
-            text: `Hello Operator ${user.username},\n\nYour password reset verification code is: ${otp}\n\nThis code expires in 10 minutes.`
+            subject: '[TriScout] Password Reset Code',
+            text: `Hello Operator ${user.username},\n\nYour TriScout password reset verification code is: ${otp}\n\nThis code expires in 10 minutes. Never share this code with anyone.`,
+            html: buildOtpEmailHtml(user.username, 'Passkey Reset Verification', otp)
         }, { logger: logFlow });
 
         return res.json({
             success: true,
-            email: user.email,
-            message: `Password reset code sent (Tokens remaining: ${bucketCheck.remaining}/5).`
+            status: 'sent',
+            email: createResetContextToken(user.email),
+            message: 'If a matching password account exists, a 6-digit reset code has been sent.'
         });
     } catch (mailErr) {
         try {
@@ -838,35 +1092,39 @@ app.post('/api/auth/forgot-password', async (req, res) => {
 });
 
 app.post('/api/auth/reset-password', async (req, res) => {
-    const email = (req.body.email || '').trim().toLowerCase();
-    const otp = (req.body.otp || '').trim();
-    const newPassword = req.body.newPassword || '';
+    const resolvedEmail = resolveResetEmail(req.body.email);
+    const otp = cleanInput(req.body.otp, 10);
+    const newPassword = typeof req.body.newPassword === 'string' ? req.body.newPassword : '';
 
-    if (!email || !otp || !newPassword) {
+    if (!otp || !newPassword) {
         return res.status(400).json({ success: false, error: 'All fields are required.' });
     }
-    if (newPassword.length < 6) {
-        return res.status(400).json({ success: false, error: 'New passkey must be at least 6 characters.' });
+    if (newPassword.length < 6 || newPassword.length > 128) {
+        return res.status(400).json({ success: false, error: 'New passkey must be between 6 and 128 characters.' });
+    }
+
+    const rate = checkRateLimit(authVerifyBuckets, `resetv:${getClientIp(req)}`, 8, 60000);
+    if (!rate.allowed) {
+        return res.status(429).json({
+            success: false,
+            error: `Too many reset attempts. Please wait ${rate.waitSec}s.`
+        });
+    }
+
+    if (!resolvedEmail) {
+        return res.status(400).json({ success: false, error: 'Invalid or expired reset code.' });
     }
 
     try {
         await ensureUsersTable();
-        const [records] = await runRlsBatch('__SYSTEM_AUTH__', () => [
-            sql`
-                SELECT * FROM auth_otps
-                WHERE LOWER(email) = LOWER(${email}) AND purpose = 'reset' AND expires_at > NOW()
-                LIMIT 1
-            `
-        ]);
-
-        if (records.length === 0 || records[0].otp_code !== otp) {
-            return res.status(400).json({ success: false, error: 'Invalid or expired reset code.' });
+        const check = await verifyAndClaimOtp(resolvedEmail, 'reset', otp);
+        if (!check.ok) {
+            return res.status(400).json({ success: false, error: check.error });
         }
 
         const newHash = hashPassword(newPassword);
         await runRlsBatch('__SYSTEM_AUTH__', () => [
-            sql`UPDATE users SET password_hash = ${newHash} WHERE LOWER(email) = LOWER(${email})`,
-            sql`DELETE FROM auth_otps WHERE LOWER(email) = LOWER(${email})`
+            sql`UPDATE users SET password_hash = ${newHash} WHERE LOWER(email) = LOWER(${resolvedEmail}) AND provider <> 'github'`
         ]);
 
         return res.json({ success: true, message: 'Passkey updated successfully! You can now sign in.' });
@@ -877,12 +1135,18 @@ app.post('/api/auth/reset-password', async (req, res) => {
 });
 
 app.post('/login', async (req, res) => {
-    const { username, password } = req.body;
-    if (ADMIN_USER && ADMIN_PASS && username === ADMIN_USER && password === ADMIN_PASS) {
-        const token = jwt.sign({ user: ADMIN_USER, provider: 'local' }, JWT_SECRET, { expiresIn: '2h', algorithm: 'HS256' });
+    res.setHeader('Cache-Control', 'no-store');
+    const rate = checkRateLimit(authVerifyBuckets, `legacy_login:${getClientIp(req)}`, 8, 60000);
+    if (!rate.allowed) {
+        return res.status(429).send('<script>alert("Too many login attempts. Please try again later."); window.location.href="/";</script>');
+    }
+    const username = cleanInput(req.body.username, 254);
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    if (ADMIN_USER && ADMIN_PASS && safeEqualStrings(username, ADMIN_USER) && safeEqualStrings(password, ADMIN_PASS)) {
+        const token = signAuthToken({ user: ADMIN_USER, provider: 'local' });
         return res.send(`<script>localStorage.setItem('token', ${JSON.stringify(token)}); sessionStorage.setItem('active_session', '1'); window.location.href = '/dashboard';</script>`);
     }
-    res.status(401).send(`<script>alert("ACCESS DENIED: Invalid credentials."); window.location.href="/";</script>`);
+    res.status(401).send('<script>alert("ACCESS DENIED: Invalid credentials."); window.location.href="/";</script>');
 });
 
 // Database Indexes & Expired OTP Cleanup
@@ -902,7 +1166,7 @@ async function ensureDatabaseIndexesAndCleanup() {
 }
 
 // ============================================================================
-// 7. Dashboard & Public Views (HTML or Negotiated Markdown)
+// 7. Dashboard & Public Views (HTML with Dynamic Canonical or Negotiated Markdown)
 // ============================================================================
 app.get(['/dashboard', '/reports', '/cli', '/about', '/project', '/profile'], (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -916,49 +1180,57 @@ app.get(['/dashboard', '/reports', '/cli', '/about', '/project', '/profile'], (r
         return res.status(200).send(md);
     }
 
+    const routeUrl = `https://triscout.quarry.dpdns.org${req.path}`;
+    const htmlWithCanonical = DASHBOARD_HTML_CONTENT.replaceAll(
+        'https://triscout.quarry.dpdns.org/dashboard',
+        routeUrl
+    );
+
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.status(200).send(DASHBOARD_HTML_CONTENT);
+    res.status(200).send(htmlWithCanonical);
 });
 
 // ============================================================================
-// 8. Passive Target Scanner Engine
+// 8. Passive Target Scanner Engine (Hardened SSRF Guardrails)
 // ============================================================================
 const scanCache = new Map();
 const CACHE_TTL = 60 * 1000;
 const MAX_CACHE_SIZE = 1000;
 
-const scanBuckets = new Map();
-const SCAN_CAPACITY = 10;
-const SCAN_REFILL_MS = 60000;
-
 function checkScanRateLimit(userKey) {
-    const now = Date.now();
-    const key = String(userKey || 'anon').toLowerCase();
-    let bucket = scanBuckets.get(key);
-    if (!bucket || (now - bucket.lastRefill) > SCAN_REFILL_MS) {
-        bucket = { tokens: SCAN_CAPACITY, lastRefill: now };
-    }
-    if (bucket.tokens <= 0) {
-        scanBuckets.set(key, bucket);
-        const waitSec = Math.ceil((SCAN_REFILL_MS - (now - bucket.lastRefill)) / 1000);
-        return { allowed: false, waitSec };
-    }
-    bucket.tokens -= 1;
-    scanBuckets.set(key, bucket);
-    return { allowed: true, remaining: bucket.tokens };
+    return checkRateLimit(scanBuckets, userKey, 10, 60000);
 }
 
 const isPrivateIp = (ipStr) => {
-    let cleanIp = ipStr.toLowerCase().replace(/^\[|\]$/g, '');
+    let cleanIp = String(ipStr || '').toLowerCase().replace(/^\[|\]$/g, '');
     if (cleanIp.startsWith('::ffff:')) {
         cleanIp = cleanIp.substring(7);
     }
-    if (cleanIp === '::1' || cleanIp === '0.0.0.0' || cleanIp === '::' || cleanIp.startsWith('127.') || cleanIp.startsWith('10.') || cleanIp.startsWith('192.168.') || cleanIp.startsWith('169.254.')) return true;
+    if (
+        cleanIp === '::1' ||
+        cleanIp === '::' ||
+        cleanIp === '0.0.0.0' ||
+        cleanIp.startsWith('0.') ||
+        cleanIp.startsWith('127.') ||
+        cleanIp.startsWith('10.') ||
+        cleanIp.startsWith('192.168.') ||
+        cleanIp.startsWith('169.254.')
+    ) {
+        return true;
+    }
     if (cleanIp.startsWith('172.')) {
         const secondOctet = parseInt(cleanIp.split('.')[1], 10);
         if (secondOctet >= 16 && secondOctet <= 31) return true;
     }
-    return cleanIp.startsWith('fc') || cleanIp.startsWith('fd') || cleanIp.startsWith('fe8');
+    if (cleanIp.startsWith('100.')) {
+        const secondOctet = parseInt(cleanIp.split('.')[1], 10);
+        if (secondOctet >= 64 && secondOctet <= 127) return true;
+    }
+    return (
+        cleanIp.startsWith('fc') ||
+        cleanIp.startsWith('fd') ||
+        /^fe[89ab]/i.test(cleanIp)
+    );
 };
 
 const safeLookup = (hostname, options, callback) => {
@@ -966,11 +1238,10 @@ const safeLookup = (hostname, options, callback) => {
         if (err) return callback(err);
 
         const addresses = Array.isArray(address) ? address : [{ address, family }];
-
         for (const addrObj of addresses) {
             const ipStr = addrObj.address;
             if (ipStr && isPrivateIp(ipStr)) {
-                return callback(new Error(`DNS Rebinding attack detected: ${hostname} resolved to private IP ${ipStr}`));
+                return callback(new Error(`DNS Rebinding blocked: ${hostname} resolved to private IP`));
             }
         }
 
@@ -984,7 +1255,7 @@ const safeHttpsAgent = new https.Agent({ lookup: safeLookup });
 function maskLeakedSecrets(rawHtml) {
     const matches = rawHtml.match(secretRegex);
     if (!matches || matches.length === 0) return { found: false, count: 0, maskedSamples: [] };
-    const maskedSamples = matches.slice(0, 3).map(k => {
+    const maskedSamples = matches.slice(0, 3).map((k) => {
         if (k.length <= 10) return '***REDACTED_KEY***';
         return `${k.slice(0, 4)}...[REDACTED]...${k.slice(-3)}`;
     });
@@ -1010,9 +1281,8 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
         const cached = scanCache.get(target);
         if (Date.now() - cached.timestamp < CACHE_TTL) {
             return res.json({ success: true, report: cached.report, score: cached.score, checks: cached.checks, _bolt_cached: true });
-        } else {
-            scanCache.delete(target);
         }
+        scanCache.delete(target);
     }
 
     try {
@@ -1021,10 +1291,8 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             return res.status(400).json({ success: false, error: 'Only HTTP and HTTPS protocols are permitted.' });
         }
         const hostname = parsedUrl.hostname;
-        const lookupResult = await require('dns').promises.lookup(hostname);
-        const ip = lookupResult.address;
-
-        if (isPrivateIp(ip)) {
+        const resolved = await dns.promises.lookup(hostname, { all: true });
+        if (!resolved || resolved.length === 0 || resolved.some((r) => isPrivateIp(r.address))) {
             return res.status(403).json({ success: false, error: 'Ethical Guardrail: Scanning internal or private network resources is strictly prohibited.' });
         }
     } catch (e) {
@@ -1061,7 +1329,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
         let score = 100;
         const checks = [];
 
-        // 1. Safe Error & Rollback Leak Check
         if (htmlBody.includes('Stack trace:') || errorLeakRegex.test(htmlBody)) {
             report += `[!] Safe Error & Rollback: CRITICAL (Raw Stack Trace or DB Rollback Error Exposed!)\n`;
             score -= 20;
@@ -1071,7 +1338,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             checks.push({ name: 'Safe Error & Rollback', status: 'SECURE', category: 'Error Leak', impact: '0 pts', detail: 'Target safely handles errors without leaking stack traces or DB rollback states.' });
         }
 
-        // 2. No Leaked Key Check
         const keyAudit = maskLeakedSecrets(htmlBody);
         if (keyAudit.found) {
             report += `[!] No Leaked Keys: CRITICAL (${keyAudit.count} Exposed API Key(s) detected: ${keyAudit.maskedSamples.join(', ')})\n`;
@@ -1082,7 +1348,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             checks.push({ name: 'No Leaked Keys', status: 'SECURE', category: 'Credentials', impact: '0 pts', detail: 'No exposed API keys or secret tokens found in target page source.' });
         }
 
-        // 3. Locked Origin Check (CORS)
         const acao = headers['access-control-allow-origin'];
         if (acao === '*' || acao === 'https://unauthorized-origin-probe.example') {
             report += `[!] Locked Origin (CORS): WARNING (Wildcard or unlocked Origin: ${acao})\n`;
@@ -1093,7 +1358,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             checks.push({ name: 'Locked Origin (CORS)', status: 'SECURE', category: 'Origin Policy', impact: '0 pts', detail: 'Target restricts cross-origin access to trusted domains only.' });
         }
 
-        // 4. Data Isolation & Cross-Origin Isolation Check
         if (headers['cross-origin-opener-policy'] || headers['cross-origin-resource-policy'] || headers['x-frame-options']) {
             report += `[+] Data Isolation: SECURE (Cross-origin/Frame isolation enforced)\n`;
             checks.push({ name: 'Data Isolation', status: 'SECURE', category: 'Isolation', impact: '0 pts', detail: 'Target enforces browser context and frame data isolation.' });
@@ -1103,7 +1367,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             checks.push({ name: 'Data Isolation', status: 'MISSING', category: 'Isolation', impact: '-10 pts', detail: 'Missing X-Frame-Options and Cross-Origin isolation headers.' });
         }
 
-        // 5. Clean Input & Form Transport Check
         const unsafeInlineEvents = unsafeInlineRegex.test(htmlBody);
         if (insecureForms || unsafeInlineEvents) {
             report += `[!] Clean Input & Forms: CRITICAL (Unencrypted HTTP form or unsafe inline input handler!)\n`;
@@ -1114,7 +1377,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             checks.push({ name: 'Clean Input & Forms', status: 'SECURE', category: 'Input Sanitization', impact: '0 pts', detail: `Audited ${formCount} form(s); input transport and DOM handlers are clean.` });
         }
 
-        // 6. Rate Limit Check
         if (headers['x-ratelimit-limit'] || headers['retry-after'] || headers['ratelimit-limit'] || headers['cf-ray']) {
             report += `[+] Rate Limiting: SECURE (Traffic rate limiting / WAF active)\n`;
             checks.push({ name: 'Rate Limiting', status: 'SECURE', category: 'Traffic Defense', impact: '0 pts', detail: 'Target enforces rate-limiting headers or edge WAF protection.' });
@@ -1124,11 +1386,10 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             checks.push({ name: 'Rate Limiting', status: 'NOTICE', category: 'Traffic Defense', impact: '-5 pts', detail: 'No explicit rate-limit headers exposed on public response.' });
         }
 
-        // 7. Session / Link Expiry & Cookie Flags Check
         const rawCookies = headers['set-cookie'];
         if (Array.isArray(rawCookies) && rawCookies.length > 0) {
-            const missingSecurity = rawCookies.some(c => !/httponly/i.test(c) || !/secure/i.test(c));
-            const missingExpiry = rawCookies.some(c => !/(?:max-age|expires)=/i.test(c));
+            const missingSecurity = rawCookies.some((c) => !/httponly/i.test(c) || !/secure/i.test(c));
+            const missingExpiry = rawCookies.some((c) => !/(?:max-age|expires)=/i.test(c));
             if (missingSecurity || missingExpiry) {
                 report += `[!] Link & Session Expiry: WARNING (Cookies missing HttpOnly/Secure or Expiration limit)\n`;
                 score -= 10;
@@ -1142,7 +1403,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             checks.push({ name: 'Link & Session Expiry', status: 'SECURE', category: 'Session Lifecycle', impact: '0 pts', detail: 'Target is stateless on initial load with no insecure persistent cookies.' });
         }
 
-        // 8. Log Flowing & Debug Exposure Check
         if (debugLogLeakRegex.test(htmlBody) || headers['x-debug-token'] || headers['x-debug-token-link']) {
             report += `[!] Log Flowing Hygiene: WARNING (Debug logs, profiler headers, or .map files exposed)\n`;
             score -= 5;
@@ -1152,7 +1412,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             checks.push({ name: 'Log Flowing Hygiene', status: 'SECURE', category: 'Telemetry', impact: '0 pts', detail: 'No debug console streams or source map leaks found in production HTML.' });
         }
 
-        // 9. Server Index & Fingerprint Check
         if (headers['x-powered-by']) {
             report += `[!] Server Index & Fingerprint: WARNING (Tech Stack Exposed: ${cleanInput(String(headers['x-powered-by']), 50)})\n`;
             score -= 10;
@@ -1164,7 +1423,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
 
         report += `\n--- DEFENSIVE HTTP SECURITY HEADERS ---\n`;
 
-        // 10. HSTS Policy
         if (headers['strict-transport-security']) {
             report += `[+] HSTS (Strict-Transport-Security): SECURE\n`;
             checks.push({ name: 'HSTS Policy', status: 'SECURE', category: 'SSL/TLS', impact: '0 pts', detail: 'Enforces encrypted HTTPS connections against downgrade attacks.' });
@@ -1174,7 +1432,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             checks.push({ name: 'HSTS Policy', status: 'MISSING', category: 'SSL/TLS', impact: '-10 pts', detail: 'Missing Strict-Transport-Security header.' });
         }
 
-        // 11. Content-Security-Policy (CSP)
         if (headers['content-security-policy']) {
             report += `[+] CSP (Content-Security-Policy): SECURE\n`;
             checks.push({ name: 'CSP Header', status: 'SECURE', category: 'XSS Defense', impact: '0 pts', detail: 'Content-Security-Policy is active to mitigate XSS injection.' });
@@ -1184,7 +1441,6 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             checks.push({ name: 'CSP Header', status: 'MISSING', category: 'XSS Defense', impact: '-10 pts', detail: 'No Content-Security-Policy defined against script injection.' });
         }
 
-        // 12. MIME Sniffing
         if (headers['x-content-type-options']) {
             report += `[+] X-Content-Type-Options: SECURE (nosniff)\n`;
             checks.push({ name: 'MIME Sniffing', status: 'SECURE', category: 'Headers', impact: '0 pts', detail: 'Prevents browser MIME-type sniffing (nosniff).' });
@@ -1243,9 +1499,18 @@ app.get('/api/scan-history', requireHTTPAuth, async (req, res) => {
 });
 
 // ============================================================================
-// 10. Email Report Relay
+// 10. Email Report Relay (Rate-Limited)
 // ============================================================================
 app.post('/api/send-report', requireHTTPAuth, async (req, res) => {
+    const operator = cleanInput(req.user.user, 100);
+    const rate = checkRateLimit(reportBuckets, `report:${operator}`, 5, 60000);
+    if (!rate.allowed) {
+        return res.status(429).json({
+            success: false,
+            error: `Report email rate limit exceeded. Wait ${rate.waitSec}s.`
+        });
+    }
+
     const target = cleanInput(req.body.target, 512);
     const reportData = cleanInput(req.body.reportData, 25000);
     const emailTo = cleanInput(req.body.emailTo, 254);
@@ -1255,7 +1520,7 @@ app.post('/api/send-report', requireHTTPAuth, async (req, res) => {
     try {
         await sendTriScoutEmail({
             to: emailTo,
-            subject: `[ALERT] TriScout Security Assessment: ${target}`,
+            subject: `[TriScout] Security Assessment Report: ${target}`,
             text: `TriScout Defensive Cyber Security System\n\nTarget Analyzed: ${target}\n\n${reportData}\n\n--------------------\nConfidential Report Generated by TriScout.`
         }, { logger: logFlow });
         return res.json({ success: true, message: 'Email sent successfully' });
@@ -1268,8 +1533,11 @@ app.post('/api/send-report', requireHTTPAuth, async (req, res) => {
 });
 
 // ============================================================================
-// 11. GitHub OAuth (Bounded Timeouts + Safe Token Serialization)
+// 11. GitHub OAuth (CSRF State Cookie + Bounded Timeouts + Safe Token Serialization)
 // ============================================================================
+const OAUTH_STATE_COOKIE = 'triscout_oauth_state';
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+
 function getSafeOAuthRedirectUri(req) {
     const rawHost = String(req.headers.host || '').toLowerCase();
     const isAllowed = ALLOWED_OAUTH_HOSTS.has(rawHost) || rawHost.endsWith('.vercel.app');
@@ -1278,23 +1546,95 @@ function getSafeOAuthRedirectUri(req) {
     return `${proto}://${safeHost}/api/auth/github/callback`;
 }
 
+function createOAuthState() {
+    const nonce = crypto.randomBytes(16).toString('hex');
+    const ts = String(Date.now());
+    const sig = crypto.createHmac('sha256', JWT_SECRET).update(`${nonce}.${ts}`).digest('hex');
+    return `${nonce}.${ts}.${sig}`;
+}
+
+function verifyOAuthState(queryState, cookieState) {
+    if (typeof queryState !== 'string' || typeof cookieState !== 'string') return false;
+    if (!safeEqualStrings(queryState, cookieState)) return false;
+
+    const parts = queryState.split('.');
+    if (parts.length !== 3) return false;
+    const [nonce, tsStr, sig] = parts;
+    const ts = Number(tsStr);
+    if (!nonce || !Number.isFinite(ts) || Date.now() - ts > OAUTH_STATE_TTL_MS || Date.now() < ts - 60000) {
+        return false;
+    }
+
+    const expectedSig = crypto.createHmac('sha256', JWT_SECRET).update(`${nonce}.${tsStr}`).digest('hex');
+    return safeEqualStrings(sig, expectedSig);
+}
+
 app.get('/api/auth/github', (req, res) => {
+    if (!GITHUB_CLIENT_ID || !GITHUB_CLIENT_SECRET) {
+        logFlow('ERROR', 'GITHUB_OAUTH_UNCONFIGURED', {});
+        return res.status(503).send('<h3 style="color:red; text-align:center;">[!] GITHUB OAUTH IS NOT CONFIGURED ON SERVER. <a href="/">BACK</a></h3>');
+    }
+
     const redirectUri = getSafeOAuthRedirectUri(req);
-    res.redirect(`https://github.com/login/oauth/authorize?client_id=${GITHUB_CLIENT_ID}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=read:user`);
+    const isHttps = redirectUri.startsWith('https://');
+    const state = createOAuthState();
+
+    const cookieFlags = [
+        `${OAUTH_STATE_COOKIE}=${encodeURIComponent(state)}`,
+        'HttpOnly',
+        'SameSite=Lax',
+        'Path=/api/auth/github',
+        'Max-Age=600',
+        ...(isHttps ? ['Secure'] : [])
+    ].join('; ');
+
+    res.setHeader('Set-Cookie', cookieFlags);
+    res.redirect(
+        `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(GITHUB_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=read:user&state=${encodeURIComponent(state)}`
+    );
 });
 
 app.get('/api/auth/github/callback', async (req, res) => {
-    const { code } = req.query;
+    const redirectUri = getSafeOAuthRedirectUri(req);
+    const isHttps = redirectUri.startsWith('https://');
+
+    // Always clear one-time OAuth state cookie
+    res.setHeader(
+        'Set-Cookie',
+        `${OAUTH_STATE_COOKIE}=; HttpOnly; SameSite=Lax; Path=/api/auth/github; Max-Age=0${isHttps ? '; Secure' : ''}`
+    );
+
+    const { code, state, error: oauthError } = req.query;
+    if (oauthError) {
+        logFlow('WARN', 'GITHUB_OAUTH_DENIED', { oauthError: String(oauthError).slice(0, 64) });
+        return res.status(400).send(`<h3 style="color:red; text-align:center;">[!] GITHUB SIGN-IN CANCELLED (${escapeHtml(oauthError)}). <a href="/">RETRY</a></h3>`);
+    }
+
+    const cookies = parseCookies(req);
+    if (!verifyOAuthState(String(state || ''), cookies[OAUTH_STATE_COOKIE])) {
+        logFlow('WARN', 'GITHUB_OAUTH_INVALID_STATE', {});
+        return res.status(403).send('<h3 style="color:red; text-align:center;">[!] INVALID OR EXPIRED OAUTH STATE. <a href="/">RETRY</a></h3>');
+    }
+
     if (!code || typeof code !== 'string') return res.status(400).send('No code provided');
+
     try {
         const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ client_id: GITHUB_CLIENT_ID, client_secret: GITHUB_CLIENT_SECRET, code }),
+            body: JSON.stringify({
+                client_id: GITHUB_CLIENT_ID,
+                client_secret: GITHUB_CLIENT_SECRET,
+                code,
+                redirect_uri: redirectUri
+            }),
             signal: AbortSignal.timeout(8000)
         });
         const tokenData = await tokenResponse.json();
         if (!tokenData.access_token) {
+            logFlow('ERROR', 'GITHUB_TOKEN_EXCHANGE_FAILED', {
+                error: tokenData.error || null
+            });
             return res.status(401).send('<h3 style="color:red; text-align:center;">[!] GITHUB TOKEN EXCHANGE FAILED. <a href="/">RETRY</a></h3>');
         }
 
@@ -1317,11 +1657,11 @@ app.get('/api/auth/github/callback', async (req, res) => {
             `
         ]);
 
-        const token = jwt.sign(
-            { user: userData.login, avatar: userData.avatar_url, provider: 'github' },
-            JWT_SECRET,
-            { expiresIn: '2h', algorithm: 'HS256' }
-        );
+        const token = signAuthToken({
+            user: userData.login,
+            avatar: userData.avatar_url,
+            provider: 'github'
+        });
         res.send(`<script>localStorage.setItem('token', ${JSON.stringify(token)}); sessionStorage.setItem('active_session', '1'); window.location.href = '/dashboard';</script>`);
     } catch (error) {
         logFlow('ERROR', 'GITHUB_OAUTH_CALLBACK_FAILED', { message: error.message });
@@ -1353,7 +1693,7 @@ app.post('/api/account/delete', requireHTTPAuth, async (req, res) => {
 });
 
 // ============================================================================
-// 13. Friendly 404 & Global Error Middleware (Checks 39 & 40)
+// 13. Friendly 404 & Global Error Middleware
 // ============================================================================
 app.use((req, res) => {
     if (req.path.startsWith('/api/')) {
