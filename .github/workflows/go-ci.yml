@@ -1,0 +1,52 @@
+name: TriScout Go CI & CLI Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "go.mod"
+      - "api/**/*.go"
+      - "internal/**/*.go"
+      - "cmd/**/*.go"
+      - "go_scanner/**/*.go"
+      - ".github/workflows/go-ci.yml"
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Vet Go packages
+        run: go vet ./...
+
+      - name: Run Go unit tests
+        run: go test -v -race ./...
+
+      - name: Build Port Scanner & Recon CLI binaries
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o dist/triscout-portscan-linux-amd64 ./go_scanner
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o dist/triscout-portscan-linux-arm64 ./go_scanner
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/triscout-portscan-windows-amd64.exe ./go_scanner
+          if [ -d "./cmd/triscout" ]; then
+            CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o dist/triscout-cli-linux-amd64 ./cmd/triscout
+            CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o dist/triscout-cli-linux-arm64 ./cmd/triscout
+            CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/triscout-cli-windows-amd64.exe ./cmd/triscout
+          fi
+
+      - name: Upload compiled Go binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: triscout-go-binaries
+          path: dist/*
+          retention-days: 14
+          
