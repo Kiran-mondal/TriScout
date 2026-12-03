@@ -30,7 +30,7 @@
       "dest": "/api/processor.py"
     },
     {
-      "src": "/(style\\.css|logo\\.svg|sitemap\\.xml|robots\\.txt|llms\\.txt|css/.*|js/.*)",
+      "src": "/(style\\.css|logo\\.svg|og-image\\.png|sitemap\\.xml|robots\\.txt|llms\\.txt|css/.*|js/.*)",
       "headers": {
         "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
         "X-Content-Type-Options": "nosniff"
@@ -43,7 +43,6 @@
         "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
         "Vary": "Accept",
         "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
         "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload"
       },
