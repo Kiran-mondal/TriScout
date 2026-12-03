@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Kiran-mondal/triscout/internal/scanner"
+	"github.com/Kiran-mondal/triscout/pkg/scanner"
 )
 
 var allowedOrigins = map[string]bool{
