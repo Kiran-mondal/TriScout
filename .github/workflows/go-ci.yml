@@ -6,7 +6,7 @@ on:
     paths:
       - "go.mod"
       - "api/**/*.go"
-      - "internal/**/*.go"
+      - "pkg/**/*.go"
       - "cmd/**/*.go"
       - "go_scanner/**/*.go"
       - ".github/workflows/go-ci.yml"
