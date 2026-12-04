@@ -1,20 +1,32 @@
 /* ============================================================================
-   TriScout Synchronized Collapsible Tree Topology Engine
-   - Strictly data-driven: shows ONLY components actually present on target site
-   - Clean Left-to-Right Tree Layout with clickable parent dots
-   - Smooth SVG stroke-dashoffset line-drawing animation when opening branches
-   - Simple interactive Demo Tree before first scan
+   TriScout v2.4 Synchronized Blueprint SVG Tree Topology Engine
+   - Rich SVG HUD Node Cards with inline vector icons (no empty void)
+   - Technical CAD Blueprint backdrop (dual grid, radar rings, reticle ticks)
+   - Animated SVG data-flow pulses along active Bezier connectors
+   - Full Hybrid Sync: Go (TLS, DNS/SPF/DMARC, Open Ports), Python (Grade/OWASP) & Node
    ============================================================================ */
 (function () {
     const SVG_NS = 'http://www.w3.org/2000/svg';
 
     const STATUS_STYLES = {
-        root:    { stroke: '#39ff88', fill: '#174786', text: '#ffffff', glow: '#39ff88' },
-        folder:  { stroke: '#7ce0ff', fill: '#113466', text: '#e6f3ff', glow: '#7ce0ff' },
-        secure:  { stroke: '#39ff88', fill: '#0b2f24', text: '#39ff88', glow: '#39ff88' },
-        info:    { stroke: '#bae0ff', fill: '#113466', text: '#e6f3ff', glow: '#7ce0ff' },
-        warning: { stroke: '#fcd34d', fill: '#451a03', text: '#fcd34d', glow: '#fcd34d' },
-        critical:{ stroke: '#ffb4ab', fill: '#450a0a', text: '#ffb4ab', glow: '#ffb4ab' }
+        root:     { stroke: '#39ff88', fill: '#10315f', accent: '#39ff88', text: '#39ff88', glow: '#39ff88' },
+        folder:   { stroke: '#7ce0ff', fill: '#0e2b54', accent: '#7ce0ff', text: '#bae0ff', glow: '#7ce0ff' },
+        secure:   { stroke: '#39ff88', fill: '#0a2a24', accent: '#39ff88', text: '#86efac', glow: '#39ff88' },
+        info:     { stroke: '#7ce0ff', fill: '#0e2b54', accent: '#7ce0ff', text: '#bae0ff', glow: '#7ce0ff' },
+        warning:  { stroke: '#fcd34d', fill: '#331c08', accent: '#fcd34d', text: '#fde68a', glow: '#fcd34d' },
+        critical: { stroke: '#ffb4ab', fill: '#3b0d14', accent: '#ff6b6b', text: '#ffb4ab', glow: '#ff6b6b' }
+    };
+
+    // Crisp 16x16 inline SVG vector icon paths (centered on 0..16 viewBox)
+    const ICON_PATHS = {
+        target:  'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm0 2.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z',
+        network: 'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM2.5 8h11M8 1.5c1.9 1.9 2.6 4.1 2.6 6.5S9.9 12.6 8 14.5C6.1 12.6 5.4 10.4 5.4 8S6.1 3.4 8 1.5Z',
+        lock:    'M4.5 7V5.2a3.5 3.5 0 1 1 7 0V7M3.5 7h9a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z',
+        shield:  'M8 1.5 2.8 3.6v4.1c0 3.2 2.2 5.9 5.2 6.8 3-.9 5.2-3.6 5.2-6.8V3.6L8 1.5Z',
+        port:    'M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Zm2.3 3 2.2 1.8-2.2 1.8M8.2 10h3',
+        dom:     'M5.5 4.2 2 8l3.5 3.8M10.5 4.2 14 8l-3.5 3.8M9 3.5 7 12.5',
+        alert:   'M8 2 1.8 13h12.4L8 2Zm0 4.2v3.3M8 11.4v.4',
+        grade:   'M8 1.8 9.9 5.6l4.2.6-3 3 .7 4.2L8 11.4l-3.8 2 .7-4.2-3-3 4.2-.6L8 1.8Z'
     };
 
     let treeRoot = null;
@@ -31,69 +43,98 @@
         return el;
     }
 
-    // Minimal, easy-to-understand Demo Tree shown before any real scan
+    function truncateText(str, maxLen) {
+        const s = String(str || '').trim();
+        return s.length > maxLen ? s.slice(0, maxLen - 1) + '…' : s;
+    }
+
+    function prefersReducedMotion() {
+        return typeof window !== 'undefined' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    // Balanced, visually engaging Demo Tree shown before the first live scan
     function buildDemoTree() {
         isDemoMode = true;
         return {
             id: 'root-demo',
             label: 'target.demo',
-            sublabel: 'Click dot to expand',
+            sublabel: 'Go + Py Ready',
+            icon: 'target',
             status: 'root',
-            detail: 'Demo preview tree. Run a real website scan in Target Scanner to replace this with live components detected on your target.',
+            detail: 'Interactive topology preview. Run a real scan in Target Scanner to sync live Go (TLS, DNS, Ports) and Python (OWASP Grade) telemetry.',
             expanded: true,
             children: [
                 {
                     id: 'demo-net',
-                    label: 'Network & DNS',
-                    sublabel: '2 items',
+                    label: 'Network & TLS',
+                    sublabel: '3 live probes',
+                    icon: 'network',
                     status: 'folder',
-                    detail: 'Shows resolved IPv4 and HTTP response status once a real target is scanned.',
+                    detail: 'Maps resolved IPv4, live HTTP status, and X.509 TLS certificate expiry via Go.',
                     expanded: true,
                     children: [
-                        { id: 'demo-ip', label: 'IPv4 Address', sublabel: 'Google DoH', status: 'info', detail: 'Resolved public IPv4 address of the scanned host.' },
-                        { id: 'demo-http', label: 'HTTP Response', sublabel: 'Status Code', status: 'secure', detail: 'Observed live HTTP status code from passive probe.' }
+                        { id: 'demo-ip', label: 'IPv4 & Email Auth', sublabel: 'DNS / SPF / DMARC', icon: 'network', status: 'info', detail: 'Concurrent DNS lookup for public IPv4, SPF, and DMARC records.' },
+                        { id: 'demo-tls', label: 'TLS 1.3 Certificate', sublabel: 'X.509 Expiry Check', icon: 'lock', status: 'secure', detail: 'Inspects negotiated TLS protocol version, issuer, and remaining validity days.' },
+                        { id: 'demo-http', label: 'HTTP Edge Probe', sublabel: 'Status & Latency', icon: 'network', status: 'secure', detail: 'Measures passive HTTP status code and edge response latency.' }
                     ]
                 },
                 {
                     id: 'demo-hdr',
-                    label: 'Active Headers',
-                    sublabel: 'Click to open',
+                    label: 'Security Headers',
+                    sublabel: '3 controls',
+                    icon: 'shield',
                     status: 'folder',
-                    detail: 'Only HTTP security headers actually present on the scanned site will appear here.',
-                    expanded: false,
+                    detail: 'Displays only security headers verified as active on the scanned website.',
+                    expanded: true,
                     children: [
-                        { id: 'demo-hsts', label: 'HSTS', sublabel: 'Present', status: 'secure', detail: 'Displayed only when Strict-Transport-Security is active on target.' },
-                        { id: 'demo-csp', label: 'CSP', sublabel: 'Present', status: 'secure', detail: 'Displayed only when Content-Security-Policy is active on target.' },
-                        { id: 'demo-mime', label: 'X-Content-Type', sublabel: 'nosniff', status: 'secure', detail: 'Displayed only when X-Content-Type-Options is present.' }
+                        { id: 'demo-hsts', label: 'HSTS Policy', sublabel: 'HTTPS Strict', icon: 'shield', status: 'secure', detail: 'Displayed when Strict-Transport-Security is enforced.' },
+                        { id: 'demo-csp', label: 'CSP Defense', sublabel: 'XSS Policy', icon: 'shield', status: 'secure', detail: 'Displayed when Content-Security-Policy is present.' },
+                        { id: 'demo-mime', label: 'MIME nosniff', sublabel: 'Content-Type', icon: 'shield', status: 'secure', detail: 'Displayed when X-Content-Type-Options: nosniff is active.' }
                     ]
                 },
                 {
-                    id: 'demo-dom',
-                    label: 'DOM & Assets',
-                    sublabel: 'Click to open',
+                    id: 'demo-ports',
+                    label: 'Open Ports',
+                    sublabel: 'Go TCP Probe',
+                    icon: 'port',
                     status: 'folder',
-                    detail: 'Displays detected scripts, forms, and page surface elements found on target.',
+                    detail: 'Lists common public ports (21, 22, 80, 443, 3306, 5432) detected by the Go engine.',
                     expanded: false,
                     children: [
-                        { id: 'demo-js', label: 'Script Tags', sublabel: 'JS Surface', status: 'info', detail: 'Count of <script> elements present in scraped HTML.' },
-                        { id: 'demo-form', label: 'Form Nodes', sublabel: 'Input Surface', status: 'info', detail: 'Count of <form> elements detected on the target page.' }
+                        { id: 'demo-p80', label: '80 / HTTP', sublabel: 'Web Transport', icon: 'port', status: 'info', detail: 'Standard HTTP listener detected during safe public port check.' },
+                        { id: 'demo-p443', label: '443 / HTTPS', sublabel: 'Encrypted Web', icon: 'lock', status: 'secure', detail: 'Standard HTTPS TLS port open for secure web traffic.' }
+                    ]
+                },
+                {
+                    id: 'demo-risk',
+                    label: 'Risk & OWASP',
+                    sublabel: 'Python Engine',
+                    icon: 'grade',
+                    status: 'folder',
+                    detail: 'Summarizes Python risk tier, security grade (A+ to F), and OWASP Top 10 priority fixes.',
+                    expanded: false,
+                    children: [
+                        { id: 'demo-grade', label: 'Posture Grade', sublabel: 'A+ to F Tier', icon: 'grade', status: 'secure', detail: 'Calculated by /api/processor from controls, TLS health, and exposed ports.' }
                     ]
                 }
             ]
         };
     }
 
-    // Build synchronized tree STRICTLY from elements physically present in scan data
+    // Build synchronized tree strictly from live Go + Python + Node scan telemetry
     function buildTreeFromScan(scan) {
         isDemoMode = false;
         const checks = Array.isArray(scan.checks) ? scan.checks : [];
         const report = String(scan.report || '');
 
-        const statusMatch = report.match(/HTTP Status\s+(\d{3})/i);
-        const domMatch = report.match(/DOM Surface:\s+(\d+)\s+Script\(s\),\s+(\d+)\s+Form\(s\)/i);
-        const titleMatch = report.match(/Scraped Page Title:\s+([^\n]+)/i);
+        // Compatible with both Go engine and Node.js fallback report formats
+        const statusMatch = report.match(/(?:HTTP Status\s+|HTTP\s+)(\d{3})/i);
+        const domMatch = report.match(/(?:DOM Surface:|DOM:)\s+(\d+)\s+Script\(s\),\s+(\d+)\s+Form\(s\)/i);
+        const titleMatch = report.match(/(?:Scraped Page Title:|Page Title:)\s+([^\n|]+)/i);
 
-        const httpStatus = statusMatch ? statusMatch[1] : null;
+        const httpStatus = scan.httpStatus || (statusMatch ? statusMatch[1] : null);
         const scriptCount = domMatch ? parseInt(domMatch[1], 10) : 0;
         const formCount = domMatch ? parseInt(domMatch[2], 10) : 0;
         const pageTitle = titleMatch ? titleMatch[1].trim() : null;
@@ -101,15 +142,16 @@
         const findCheck = (needle) => checks.find(c => String(c.name || '').toLowerCase().includes(needle));
         const branches = [];
 
-        // 1. Network & Transport (Only include real resolved/returned attributes)
+        // 1. Network, DNS & TLS (Go + Node telemetry)
         const netChildren = [];
         if (scan.ip && scan.ip !== 'Resolved via Backend') {
             netChildren.push({
                 id: 'net-ip',
                 label: scan.ip,
                 sublabel: 'Resolved IPv4',
+                icon: 'network',
                 status: 'info',
-                detail: `Public IPv4 address ${scan.ip} resolved for ${scan.host} via Google DoH.`
+                detail: `Public IPv4 address ${scan.ip} resolved for ${scan.host}.`
             });
         }
         if (httpStatus) {
@@ -117,8 +159,33 @@
                 id: 'net-http',
                 label: `HTTP ${httpStatus}`,
                 sublabel: `${scan.latency} ms`,
+                icon: 'network',
                 status: Number(httpStatus) < 400 ? 'secure' : 'warning',
-                detail: `Target responded with HTTP status ${httpStatus} in ${scan.latency} ms.`
+                detail: `Target responded with HTTP ${httpStatus} in ${scan.latency} ms.`
+            });
+        }
+        if (scan.tls && scan.tls.enabled) {
+            const days = typeof scan.tls.daysLeft === 'number' ? scan.tls.daysLeft : null;
+            const tlsStatus = days !== null && days <= 7 ? 'critical' : (days !== null && days <= 21 ? 'warning' : 'secure');
+            netChildren.push({
+                id: 'net-tls',
+                label: scan.tls.version || 'TLS Active',
+                sublabel: days !== null ? `${days}d cert left` : (scan.tls.issuer || 'Verified'),
+                icon: 'lock',
+                status: tlsStatus,
+                detail: `Negotiated ${scan.tls.version || 'TLS'} | Issuer: ${scan.tls.issuer || 'Unknown'} | Expires in ${days !== null ? days + ' day(s)' : 'N/A'}.`
+            });
+        }
+        if (scan.dns && (typeof scan.dns.hasSpf === 'boolean' || typeof scan.dns.hasDmarc === 'boolean')) {
+            const both = scan.dns.hasSpf && scan.dns.hasDmarc;
+            const none = !scan.dns.hasSpf && !scan.dns.hasDmarc;
+            netChildren.push({
+                id: 'net-mail',
+                label: 'SPF / DMARC',
+                sublabel: `SPF:${scan.dns.hasSpf ? 'ON' : 'NO'} • DMARC:${scan.dns.hasDmarc ? 'ON' : 'NO'}`,
+                icon: 'shield',
+                status: both ? 'secure' : (none ? 'warning' : 'info'),
+                detail: `Email spoofing records on ${scan.host}: SPF=${scan.dns.hasSpf ? 'Present' : 'Missing'}, DMARC=${scan.dns.hasDmarc ? 'Present' : 'Missing'}.`
             });
         }
         const rateCheck = findCheck('rate limiting');
@@ -126,7 +193,8 @@
             netChildren.push({
                 id: 'net-waf',
                 label: 'WAF / Rate Limit',
-                sublabel: 'Active',
+                sublabel: 'Edge Active',
+                icon: 'shield',
                 status: 'secure',
                 detail: rateCheck.detail
             });
@@ -134,16 +202,46 @@
         if (netChildren.length > 0) {
             branches.push({
                 id: 'branch-net',
-                label: 'Network & Edge',
-                sublabel: `${netChildren.length} detected`,
+                label: 'Network & TLS',
+                sublabel: `${netChildren.length} verified`,
+                icon: 'network',
                 status: 'folder',
-                detail: `Live network and edge telemetry detected on ${scan.host}.`,
+                detail: `Live network, DNS, and TLS telemetry detected on ${scan.host}.`,
                 expanded: true,
                 children: netChildren
             });
         }
 
-        // 2. Active Security Headers (ONLY headers actually PRESENT on the target site)
+        // 2. Open Common Ports (Go TCP Probe)
+        const openPorts = Array.isArray(scan.openPorts) ? scan.openPorts : [];
+        if (openPorts.length > 0) {
+            const sensitiveCritical = new Set([3306, 5432]);
+            const sensitiveWarn = new Set([21, 22]);
+            const portChildren = openPorts.map(p => {
+                const st = sensitiveCritical.has(p.port) ? 'critical' : (sensitiveWarn.has(p.port) ? 'warning' : (p.port === 443 ? 'secure' : 'info'));
+                return {
+                    id: `port-${p.port}`,
+                    label: `Port ${p.port} / ${p.service || 'TCP'}`,
+                    sublabel: st === 'critical' ? 'Exposed DB!' : (st === 'warning' ? 'Review Access' : 'Open'),
+                    icon: p.port === 443 ? 'lock' : 'port',
+                    status: st,
+                    detail: `Public TCP port ${p.port} (${p.service || 'TCP'}) responded as open on ${scan.ip}.`
+                };
+            });
+            const hasRiskyPort = portChildren.some(p => p.status === 'critical' || p.status === 'warning');
+            branches.push({
+                id: 'branch-ports',
+                label: 'Open Ports',
+                sublabel: `${portChildren.length} open`,
+                icon: 'port',
+                status: hasRiskyPort ? 'warning' : 'folder',
+                detail: `Common public TCP ports discovered by Go scanner on ${scan.host}.`,
+                expanded: true,
+                children: portChildren
+            });
+        }
+
+        // 3. Active Security Headers
         const activeHeaders = [];
         const headerMappings = [
             { needle: 'hsts', id: 'hdr-hsts', label: 'HSTS Policy', sub: 'HTTPS Strict' },
@@ -159,6 +257,7 @@
                     id: hm.id,
                     label: hm.label,
                     sublabel: hm.sub,
+                    icon: 'shield',
                     status: 'secure',
                     detail: c.detail
                 });
@@ -169,20 +268,22 @@
                 id: 'branch-headers',
                 label: 'Active Headers',
                 sublabel: `${activeHeaders.length} present`,
+                icon: 'shield',
                 status: 'folder',
-                detail: `Security headers verified as present in ${scan.host}'s HTTP response. Absent headers are omitted from the tree.`,
+                detail: `Security headers verified as present in ${scan.host}'s HTTP response.`,
                 expanded: true,
                 children: activeHeaders
             });
         }
 
-        // 3. DOM & Surface Assets (ONLY present scripts, forms, cookies, title)
+        // 4. DOM & Surface Assets
         const domChildren = [];
         if (pageTitle && pageTitle !== 'Untitled Document') {
             domChildren.push({
                 id: 'dom-title',
-                label: pageTitle.length > 18 ? pageTitle.slice(0, 17) + '…' : pageTitle,
+                label: truncateText(pageTitle, 20),
                 sublabel: 'HTML <title>',
+                icon: 'dom',
                 status: 'info',
                 detail: `Document title parsed from HTML: "${pageTitle}".`
             });
@@ -191,7 +292,8 @@
             domChildren.push({
                 id: 'dom-scripts',
                 label: `${scriptCount} Script(s)`,
-                sublabel: '<script> tags',
+                sublabel: '<script> surface',
+                icon: 'dom',
                 status: 'info',
                 detail: `Detected ${scriptCount} <script> element(s) in the public HTML surface.`
             });
@@ -201,17 +303,19 @@
             domChildren.push({
                 id: 'dom-forms',
                 label: `${formCount} Form(s)`,
-                sublabel: '<form> tags',
+                sublabel: '<form> surface',
+                icon: 'dom',
                 status: formCheck && formCheck.status === 'CRITICAL' ? 'critical' : 'info',
                 detail: formCheck ? formCheck.detail : `Detected ${formCount} <form> element(s) on the page.`
             });
         }
-        const cookieCheck = findCheck('session expiry');
+        const cookieCheck = findCheck('cookie') || findCheck('session');
         if (cookieCheck && !String(cookieCheck.detail || '').toLowerCase().includes('stateless')) {
             domChildren.push({
                 id: 'dom-cookies',
                 label: 'Set-Cookie',
                 sublabel: cookieCheck.status === 'SECURE' ? 'Hardened' : 'Weak Flags',
+                icon: 'lock',
                 status: cookieCheck.status === 'SECURE' ? 'secure' : 'warning',
                 detail: cookieCheck.detail
             });
@@ -220,7 +324,8 @@
             branches.push({
                 id: 'branch-dom',
                 label: 'DOM & Surface',
-                sublabel: `${domChildren.length} found`,
+                sublabel: `${domChildren.length} detected`,
+                icon: 'dom',
                 status: 'folder',
                 detail: `Public HTML elements and session cookies detected on ${scan.host}.`,
                 expanded: false,
@@ -228,56 +333,78 @@
             });
         }
 
-        // 4. Detected Risks / Leaks (ONLY if the target actually leaked/exposed something)
+        // 5. Python Risk Intelligence & Active Exposures
         const riskChildren = [];
+        if (scan.analysis && scan.analysis.success) {
+            const grade = scan.analysis.grade || '--';
+            const tier = scan.analysis.riskLevel || 'INFO';
+            const gradeStatus = (grade === 'A+' || grade === 'A' || grade === 'B') ? 'secure' : (grade === 'C' ? 'warning' : 'critical');
+            riskChildren.push({
+                id: 'py-grade',
+                label: `Grade ${grade} (${tier})`,
+                sublabel: `${scan.analysis.totalFindings || 0} OWASP item(s)`,
+                icon: 'grade',
+                status: gradeStatus,
+                detail: `Python Risk Engine graded ${scan.host} as ${grade} (${tier}) with ${scan.analysis.totalFindings || 0} prioritized remediation item(s).`
+            });
+        }
         const leakCheck = findCheck('leaked keys');
         if (leakCheck && leakCheck.status === 'CRITICAL') {
-            riskChildren.push({ id: 'risk-keys', label: 'Exposed Keys', sublabel: 'CRITICAL', status: 'critical', detail: leakCheck.detail });
+            riskChildren.push({ id: 'risk-keys', label: 'Exposed Keys', sublabel: 'CRITICAL', icon: 'alert', status: 'critical', detail: leakCheck.detail });
         }
         const errCheck = findCheck('safe error');
         if (errCheck && errCheck.status === 'CRITICAL') {
-            riskChildren.push({ id: 'risk-err', label: 'Stack / SQL Leak', sublabel: 'CRITICAL', status: 'critical', detail: errCheck.detail });
+            riskChildren.push({ id: 'risk-err', label: 'Stack / SQL Leak', sublabel: 'CRITICAL', icon: 'alert', status: 'critical', detail: errCheck.detail });
         }
         const fpCheck = findCheck('fingerprint');
         if (fpCheck && fpCheck.status === 'WARNING') {
-            riskChildren.push({ id: 'risk-fp', label: 'X-Powered-By', sublabel: 'Exposed', status: 'warning', detail: fpCheck.detail });
+            riskChildren.push({ id: 'risk-fp', label: 'X-Powered-By', sublabel: 'Exposed', icon: 'alert', status: 'warning', detail: fpCheck.detail });
         }
         const dbgCheck = findCheck('log flowing');
         if (dbgCheck && dbgCheck.status === 'WARNING') {
-            riskChildren.push({ id: 'risk-dbg', label: 'Debug / .map', sublabel: 'Exposed', status: 'warning', detail: dbgCheck.detail });
+            riskChildren.push({ id: 'risk-dbg', label: 'Debug / .map', sublabel: 'Exposed', icon: 'alert', status: 'warning', detail: dbgCheck.detail });
         }
         const corsCheck = findCheck('cors');
         if (corsCheck && corsCheck.status === 'WARNING') {
-            riskChildren.push({ id: 'risk-cors', label: 'Open CORS', sublabel: 'Wildcard', status: 'warning', detail: corsCheck.detail });
+            riskChildren.push({ id: 'risk-cors', label: 'Open CORS', sublabel: 'Wildcard', icon: 'alert', status: 'warning', detail: corsCheck.detail });
         }
         if (riskChildren.length > 0) {
+            const hasAlert = riskChildren.some(r => r.status === 'critical' || r.status === 'warning');
             branches.push({
                 id: 'branch-risks',
-                label: 'Active Exposures',
-                sublabel: `${riskChildren.length} alert(s)`,
-                status: 'warning',
-                detail: `Active exposures detected in ${scan.host}'s response headers or source.`,
+                label: hasAlert ? 'Risks & OWASP' : 'Risk Grade',
+                sublabel: `${riskChildren.length} item(s)`,
+                icon: hasAlert ? 'alert' : 'grade',
+                status: hasAlert ? 'warning' : 'folder',
+                detail: `Python OWASP risk intelligence and active exposures detected on ${scan.host}.`,
                 expanded: true,
                 children: riskChildren
             });
         }
 
+        const gradeBadge = scan.analysis && scan.analysis.grade ? ` • Grade ${scan.analysis.grade}` : '';
         return {
             id: 'root-live',
-            label: scan.host.length > 20 ? scan.host.slice(0, 19) + '…' : scan.host,
-            sublabel: `Score ${scan.score}/100`,
+            label: truncateText(scan.host, 18),
+            sublabel: `Score ${scan.score}/100${gradeBadge}`,
+            icon: 'target',
             status: scan.score >= 80 ? 'root' : (scan.score >= 50 ? 'warning' : 'critical'),
-            detail: `Live synchronized tree for ${scan.target} (${scan.ip}). Only components actually detected in the response are mapped (${branches.length} active branch(es)).`,
+            detail: `Live synchronized tree for ${scan.target} (${scan.ip}) via ${scan.engine || 'TriScout'}. Mapped ${branches.length} active branch(es).`,
             expanded: true,
             children: branches
         };
     }
 
-    // Compute clean balanced tree coordinates
+    // Balanced 3-column card layout that fills the SVG canvas cleanly
     function computeTreeLayout(root) {
-        const COL_X = [110, 390, 690];
-        const ROW_GAP = 64;
-        const TOP_PAD = 54;
+        const COL_X = [126, 422, 728];
+        const CARD_SIZES = [
+            { w: 176, h: 52 },
+            { w: 174, h: 46 },
+            { w: 206, h: 42 }
+        ];
+        const ROW_GAP = 56;
+        const TOP_PAD = 46;
         const nodes = [];
         const edges = [];
         let leafIndex = 0;
@@ -285,7 +412,9 @@
         function traverse(node, depth, parent) {
             const hasChildren = Array.isArray(node.children) && node.children.length > 0;
             const visibleChildren = hasChildren && node.expanded ? node.children : [];
-            const x = COL_X[Math.min(depth, COL_X.length - 1)];
+            const colIdx = Math.min(depth, COL_X.length - 1);
+            const x = COL_X[colIdx];
+            const size = CARD_SIZES[colIdx];
             let y = TOP_PAD;
 
             if (visibleChildren.length === 0) {
@@ -298,7 +427,7 @@
                 y = (firstY + lastY) / 2;
             }
 
-            const placed = { node, depth, x, y, parent };
+            const placed = { node, depth, x, y, w: size.w, h: size.h, parent };
             nodes.push(placed);
             if (parent) {
                 edges.push({ parentNode: parent, childPlaced: placed });
@@ -308,14 +437,13 @@
 
         traverse(root, 0, null);
 
-        // Map parent positions for edges
         const posById = new Map(nodes.map(n => [n.node.id, n]));
         const resolvedEdges = edges.map(e => ({
             from: posById.get(e.parentNode.id),
             to: e.childPlaced
         }));
 
-        const totalHeight = Math.max(260, TOP_PAD * 2 + Math.max(1, leafIndex - 1) * ROW_GAP);
+        const totalHeight = Math.max(340, TOP_PAD * 2 + Math.max(1, leafIndex - 1) * ROW_GAP);
         return { nodes, edges: resolvedEdges, width: 880, height: totalHeight };
     }
 
@@ -327,45 +455,156 @@
         }
     }
 
+    function appendBackdropArtwork(svg, layout, rootPlaced) {
+        const defs = createSvgEl('defs');
+
+        // Fine 24px blueprint grid
+        const smallGrid = createSvgEl('pattern', { id: 'bp-grid-sm', width: 24, height: 24, patternUnits: 'userSpaceOnUse' });
+        smallGrid.appendChild(createSvgEl('path', { d: 'M 24 0 L 0 0 0 24', fill: 'none', stroke: '#bae0ff', 'stroke-opacity': '0.06', 'stroke-width': '0.75' }));
+        defs.appendChild(smallGrid);
+
+        // Major 96px CAD grid
+        const bigGrid = createSvgEl('pattern', { id: 'bp-grid-lg', width: 96, height: 96, patternUnits: 'userSpaceOnUse' });
+        bigGrid.appendChild(createSvgEl('rect', { width: 96, height: 96, fill: 'url(#bp-grid-sm)' }));
+        bigGrid.appendChild(createSvgEl('path', { d: 'M 96 0 L 0 0 0 96', fill: 'none', stroke: '#7ce0ff', 'stroke-opacity': '0.11', 'stroke-width': '0.9' }));
+        defs.appendChild(bigGrid);
+
+        // Soft radial spotlight anchored behind the root target node
+        const cxPct = Math.round((rootPlaced.x / layout.width) * 100) + '%';
+        const cyPct = Math.round((rootPlaced.y / layout.height) * 100) + '%';
+        const spot = createSvgEl('radialGradient', { id: 'topo-core-glow', cx: cxPct, cy: cyPct, r: '55%' });
+        spot.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#39ff88', 'stop-opacity': '0.12' }));
+        spot.appendChild(createSvgEl('stop', { offset: '45%', 'stop-color': '#7ce0ff', 'stop-opacity': '0.05' }));
+        spot.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#091e3d', 'stop-opacity': '0' }));
+        defs.appendChild(spot);
+
+        // Subtle SVG drop glow filter for selected/root cards
+        const glowFilter = createSvgEl('filter', { id: 'topo-node-glow', x: '-25%', y: '-25%', width: '150%', height: '150%' });
+        glowFilter.appendChild(createSvgEl('feGaussianBlur', { stdDeviation: '3.2', result: 'blur' }));
+        const merge = createSvgEl('feMerge');
+        merge.appendChild(createSvgEl('feMergeNode', { in: 'blur' }));
+        merge.appendChild(createSvgEl('feMergeNode', { in: 'SourceGraphic' }));
+        glowFilter.appendChild(merge);
+        defs.appendChild(glowFilter);
+
+        svg.appendChild(defs);
+
+        // Background layers
+        svg.appendChild(createSvgEl('rect', { width: '100%', height: '100%', fill: 'url(#bp-grid-lg)' }));
+        svg.appendChild(createSvgEl('rect', { width: '100%', height: '100%', fill: 'url(#topo-core-glow)' }));
+
+        // Subtle radar range rings centered behind root node
+        const radarGroup = createSvgEl('g', { opacity: '0.22', 'pointer-events': 'none' });
+        [96, 178, 270].forEach((r, idx) => {
+            radarGroup.appendChild(createSvgEl('circle', {
+                cx: rootPlaced.x,
+                cy: rootPlaced.y,
+                r: r,
+                fill: 'none',
+                stroke: idx === 0 ? '#39ff88' : '#7ce0ff',
+                'stroke-width': '0.85',
+                'stroke-dasharray': idx === 1 ? '4 6' : '2 6',
+                'stroke-opacity': idx === 0 ? '0.45' : '0.28'
+            }));
+        });
+        svg.appendChild(radarGroup);
+
+        // Subtle CAD column guide lines + headers
+        const guideGroup = createSvgEl('g', { opacity: '0.32', 'pointer-events': 'none' });
+        const colMeta = [
+            { x: 126, label: '01 // TARGET' },
+            { x: 422, label: '02 // MODULES' },
+            { x: 728, label: '03 // SIGNALS' }
+        ];
+        colMeta.forEach(cm => {
+            const txt = createSvgEl('text', {
+                x: cm.x,
+                y: 16,
+                fill: '#bae0ff',
+                'font-family': 'JetBrains Mono',
+                'font-size': '8.5',
+                'letter-spacing': '1.2',
+                'text-anchor': 'middle'
+            });
+            txt.textContent = cm.label;
+            guideGroup.appendChild(txt);
+        });
+        svg.appendChild(guideGroup);
+
+        // Minimal corner reticle brackets
+        const w = layout.width;
+        const h = layout.height;
+        const reticles = createSvgEl('g', { stroke: '#7ce0ff', 'stroke-opacity': '0.35', 'stroke-width': '1.2', fill: 'none', 'pointer-events': 'none' });
+        reticles.appendChild(createSvgEl('path', { d: `M 10 22 L 10 10 L 22 10 M ${w - 22} 10 L ${w - 10} 10 L ${w - 10} 22 M 10 ${h - 22} L 10 ${h - 10} L 22 ${h - 10} M ${w - 22} ${h - 10} L ${w - 10} ${h - 10} L ${w - 10} ${h - 22}` }));
+        svg.appendChild(reticles);
+    }
+
     function renderTree(animateParentId = null) {
         const svg = document.getElementById('topology-svg');
         if (!svg || !treeRoot) return;
 
         const layout = computeTreeLayout(treeRoot);
+        const rootPlaced = layout.nodes[0];
         svg.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
-        svg.style.height = Math.min(540, Math.max(290, layout.height)) + 'px';
+        svg.style.height = Math.min(580, Math.max(340, layout.height)) + 'px';
 
-        // Clear previous SVG content safely
         while (svg.firstChild) svg.removeChild(svg.firstChild);
 
-        // Blueprint grid pattern background
-        const defs = createSvgEl('defs');
-        const pattern = createSvgEl('pattern', { id: 'tree-bp-grid', width: 24, height: 24, patternUnits: 'userSpaceOnUse' });
-        pattern.appendChild(createSvgEl('path', { d: 'M 24 0 L 0 0 0 24', fill: 'none', stroke: '#bae0ff', 'stroke-opacity': '0.09', 'stroke-width': '0.8' }));
-        defs.appendChild(pattern);
-        svg.appendChild(defs);
-        svg.appendChild(createSvgEl('rect', { width: '100%', height: '100%', fill: 'url(#tree-bp-grid)' }));
+        appendBackdropArtwork(svg, layout, rootPlaced);
 
-        // Layer 1: Smooth Curved Connector Lines (with stroke-dashoffset drawing animation)
+        const reducedMotion = prefersReducedMotion();
+
+        // Layer 1: Curved Connector Paths + Subtle Live Data-Flow Pulses
         const edgeLayer = createSvgEl('g');
-        for (const edge of layout.edges) {
-            const x1 = edge.from.x + 16;
+        layout.edges.forEach((edge, idx) => {
+            const x1 = edge.from.x + edge.from.w / 2;
             const y1 = edge.from.y;
-            const x2 = edge.to.x - 16;
+            const x2 = edge.to.x - edge.to.w / 2;
             const y2 = edge.to.y;
             const midX = (x1 + x2) / 2;
+            const dStr = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
             const style = STATUS_STYLES[edge.to.node.status] || STATUS_STYLES.info;
 
-            const path = createSvgEl('path', {
-                d: `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`,
+            // Soft under-glow path
+            edgeLayer.appendChild(createSvgEl('path', {
+                d: dStr,
                 fill: 'none',
                 stroke: style.stroke,
-                'stroke-width': edge.to.node.status === 'critical' ? '2.4' : '1.9',
-                'stroke-opacity': '0.85'
+                'stroke-width': '4.5',
+                'stroke-opacity': '0.1'
+            }));
+
+            const path = createSvgEl('path', {
+                d: dStr,
+                fill: 'none',
+                stroke: style.stroke,
+                'stroke-width': edge.to.node.status === 'critical' ? '2.1' : '1.6',
+                'stroke-opacity': '0.78'
             });
             edgeLayer.appendChild(path);
 
-            const shouldAnimate = animateParentId === 'ALL' || animateParentId === edge.from.node.id;
+            // Connection terminal pins on card edges
+            edgeLayer.appendChild(createSvgEl('circle', { cx: x1, cy: y1, r: 2.5, fill: style.stroke, opacity: '0.85' }));
+            edgeLayer.appendChild(createSvgEl('circle', { cx: x2, cy: y2, r: 2.5, fill: style.stroke, opacity: '0.85' }));
+
+            // Animated data packet dot flowing from parent to child
+            if (!reducedMotion) {
+                const pulse = createSvgEl('circle', {
+                    r: '2.4',
+                    fill: style.stroke,
+                    opacity: '0.9'
+                });
+                const anim = createSvgEl('animateMotion', {
+                    dur: `${(2.6 + (idx % 4) * 0.45).toFixed(2)}s`,
+                    begin: `${((idx % 5) * 0.35).toFixed(2)}s`,
+                    repeatCount: 'indefinite',
+                    path: dStr
+                });
+                pulse.appendChild(anim);
+                edgeLayer.appendChild(pulse);
+            }
+
+            const shouldAnimate = !reducedMotion && (animateParentId === 'ALL' || animateParentId === edge.from.node.id);
             if (shouldAnimate) {
                 requestAnimationFrame(() => {
                     try {
@@ -378,91 +617,143 @@
                     } catch (err) {}
                 });
             }
-        }
+        });
         svg.appendChild(edgeLayer);
 
-        // Layer 2: Clickable Tree Nodes / Dots
+        // Layer 2: Structured Blueprint SVG Node Cards
         const nodeLayer = createSvgEl('g');
         for (const item of layout.nodes) {
-            const { node, x, y, parent } = item;
+            const { node, x, y, w, h, parent } = item;
+            const halfW = w / 2;
+            const halfH = h / 2;
             const hasChildren = Array.isArray(node.children) && node.children.length > 0;
             const style = STATUS_STYLES[node.status] || STATUS_STYLES.info;
             const isSelected = selectedNodeId === node.id;
 
             const g = createSvgEl('g', {
                 class: 'tree-node-group',
-                transform: `translate(${x}, ${y})`
+                transform: `translate(${x}, ${y})`,
+                style: 'cursor: pointer;'
             });
 
             const inner = createSvgEl('g');
-            if (animateParentId === 'ALL' || (parent && parent.id === animateParentId)) {
+            if (!reducedMotion && (animateParentId === 'ALL' || (parent && parent.id === animateParentId))) {
                 inner.setAttribute('class', 'tree-node-enter');
             }
 
-            // Outer soft halo for selected or root dot
-            if (isSelected || node.status === 'root') {
-                inner.appendChild(createSvgEl('circle', {
-                    r: hasChildren ? 21 : 16,
-                    fill: style.glow,
-                    'fill-opacity': isSelected ? '0.24' : '0.12'
-                }));
-            }
-
-            // Clickable Dot Circle
-            const dotRadius = node.status === 'root' ? 16 : (hasChildren ? 14 : 10);
-            inner.appendChild(createSvgEl('circle', {
-                class: 'tree-dot-ring',
-                r: dotRadius,
+            // Card base container
+            const cardRect = createSvgEl('rect', {
+                x: -halfW,
+                y: -halfH,
+                width: w,
+                height: h,
+                rx: '5',
                 fill: style.fill,
+                'fill-opacity': '0.94',
                 stroke: style.stroke,
-                'stroke-width': isSelected ? '3' : '2'
+                'stroke-width': isSelected ? '2' : (node.status === 'root' ? '1.7' : '1.15'),
+                'stroke-opacity': isSelected ? '1' : '0.72'
+            });
+            if (isSelected || node.status === 'root') {
+                cardRect.setAttribute('filter', 'url(#topo-node-glow)');
+            }
+            inner.appendChild(cardRect);
+
+            // Left vertical status accent strip
+            inner.appendChild(createSvgEl('rect', {
+                x: -halfW,
+                y: -halfH + 4,
+                width: '3.5',
+                height: h - 8,
+                rx: '1.5',
+                fill: style.accent
             }));
 
-            // Plus / Minus symbol inside expandable dots, or core dot for leaves
-            if (hasChildren) {
-                const sym = createSvgEl('text', {
-                    fill: style.stroke,
-                    'font-family': 'JetBrains Mono',
-                    'font-size': '13',
-                    'font-weight': 'bold',
-                    'text-anchor': 'middle',
-                    y: '4.5'
-                });
-                sym.textContent = node.expanded ? '−' : '+';
-                inner.appendChild(sym);
-            } else {
-                inner.appendChild(createSvgEl('circle', { r: 3.5, fill: style.stroke }));
-            }
+            // Vector Icon Badge on left side of card
+            const iconBoxX = -halfW + 11;
+            const iconBoxY = -12;
+            inner.appendChild(createSvgEl('rect', {
+                x: iconBoxX,
+                y: iconBoxY,
+                width: '24',
+                height: '24',
+                rx: '4',
+                fill: '#071730',
+                stroke: style.stroke,
+                'stroke-width': '0.8',
+                'stroke-opacity': '0.45'
+            }));
 
-            // Label pill positioned cleanly beside or below the dot
-            const labelOffsetX = hasChildren && node.depth === 0 ? 0 : (hasChildren ? 0 : 18);
-            const labelOffsetY = hasChildren ? -22 : -3;
-            const anchor = hasChildren ? 'middle' : 'start';
+            const iconKey = ICON_PATHS[node.icon] ? node.icon : (hasChildren ? 'shield' : 'network');
+            const iconG = createSvgEl('g', { transform: `translate(${iconBoxX + 4}, ${iconBoxY + 4})` });
+            iconG.appendChild(createSvgEl('path', {
+                d: ICON_PATHS[iconKey],
+                fill: 'none',
+                stroke: style.stroke,
+                'stroke-width': '1.35',
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round'
+            }));
+            inner.appendChild(iconG);
+
+            // Primary Node Title + Sublabel
+            const textX = iconBoxX + 31;
+            const maxChars = hasChildren ? 15 : 20;
 
             const labelText = createSvgEl('text', {
-                x: labelOffsetX,
-                y: labelOffsetY,
+                x: textX,
+                y: node.sublabel ? -2 : 4,
                 fill: '#ffffff',
                 'font-family': 'JetBrains Mono',
-                'font-size': '11',
-                'font-weight': 'bold',
-                'text-anchor': anchor
+                'font-size': node.status === 'root' ? '11.5' : '10.5',
+                'font-weight': '600',
+                'text-anchor': 'start'
             });
-            labelText.textContent = node.label;
+            labelText.textContent = truncateText(node.label, maxChars);
             inner.appendChild(labelText);
 
             if (node.sublabel) {
                 const subText = createSvgEl('text', {
-                    x: labelOffsetX,
-                    y: hasChildren ? 27 : 11,
+                    x: textX,
+                    y: 12,
                     fill: style.text,
                     'font-family': 'JetBrains Mono',
-                    'font-size': '9',
-                    'text-anchor': anchor,
-                    opacity: '0.9'
+                    'font-size': '8.8',
+                    'text-anchor': 'start',
+                    opacity: '0.88'
                 });
-                subText.textContent = node.sublabel;
+                subText.textContent = truncateText(node.sublabel, maxChars + 3);
                 inner.appendChild(subText);
+            }
+
+            // Understated Expand/Collapse chip on right edge of parent cards
+            if (hasChildren) {
+                const chipX = halfW - 23;
+                const chipY = -9;
+                inner.appendChild(createSvgEl('rect', {
+                    x: chipX,
+                    y: chipY,
+                    width: '17',
+                    height: '18',
+                    rx: '3',
+                    fill: '#071730',
+                    'fill-opacity': '0.85',
+                    stroke: style.stroke,
+                    'stroke-width': '0.85',
+                    'stroke-opacity': '0.45'
+                }));
+                const sym = createSvgEl('text', {
+                    x: chipX + 8.5,
+                    y: 4,
+                    fill: style.stroke,
+                    'font-family': 'JetBrains Mono',
+                    'font-size': '11',
+                    'font-weight': 'bold',
+                    'text-anchor': 'middle',
+                    opacity: '0.85'
+                });
+                sym.textContent = node.expanded ? '−' : '+';
+                inner.appendChild(sym);
             }
 
             g.appendChild(inner);
@@ -484,18 +775,17 @@
 
         svg.appendChild(nodeLayer);
 
-        // Update node count badge
         const countBadge = document.getElementById('topo-probe-count');
         if (countBadge) {
             countBadge.textContent = isDemoMode
-                ? `DEMO TREE // ${layout.nodes.length} VISIBLE`
-                : `SYNCED // ${layout.nodes.length} ACTIVE NODE(S)`;
+                ? `DEMO // ${layout.nodes.length} NODES`
+                : `SYNCED // ${layout.nodes.length} NODES`;
         }
         const footerSummary = document.getElementById('topo-footer-summary');
         if (footerSummary) {
             footerSummary.textContent = isDemoMode
-                ? 'DEMO MODE // CLICK ANY + DOT TO EXPAND'
-                : `LIVE SYNCED TREE // ${layout.nodes.length} DETECTED NODE(S)`;
+                ? 'DEMO PREVIEW // CLICK ANY NODE CARD TO INSPECT'
+                : `LIVE TOPOLOGY // ${layout.nodes.length} DETECTED NODE(S)`;
         }
     }
 
@@ -506,20 +796,18 @@
         }
     }
 
-    // Global Controls exposed for HTML buttons & dashboard.js
     window.zoomTopology = function (delta) {
         const svg = document.getElementById('topology-svg');
         const label = document.getElementById('topo-zoom-level');
         if (!svg) return;
-        currentScale = delta === 0 ? 1 : Math.max(0.75, Math.min(1.4, +(currentScale + delta).toFixed(2)));
+        currentScale = delta === 0 ? 1 : Math.max(0.75, Math.min(1.35, +(currentScale + delta).toFixed(2)));
         svg.style.transform = `scale(${currentScale})`;
         if (label) label.textContent = Math.round(currentScale * 100) + '%';
     };
-
-    window.toggleAllTopologyBranches = function (expand) {
+   window.toggleAllTopologyBranches = function (expand) {
         if (!treeRoot) return;
         setAllExpanded(treeRoot, expand);
-        treeRoot.expanded = true; // Keep root open when collapsing sub-branches
+        treeRoot.expanded = true;
         renderTree(expand ? 'ALL' : null);
     };
 
