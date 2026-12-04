@@ -270,94 +270,100 @@
                     </div>
                 </div>
 
-                <!-- SYNCHRONIZED COLLAPSIBLE TREE TOPOLOGY HUD -->
-                <div data-mascot-ledge class="bp-frame p-4 sm:p-6 rounded-sm relative overflow-hidden flex flex-col gap-4">
-                    <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 pb-3 border-b border-[#bae0ff]/50">
+                            <!-- SYNCHRONIZED COLLAPSIBLE TREE TOPOLOGY HUD -->
+                <div data-mascot-ledge class="bp-frame p-4 sm:p-5 rounded-sm relative overflow-hidden flex flex-col gap-3.5">
+                    <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 pb-3 border-b border-[#bae0ff]/25">
                         <div>
-                            <div class="flex flex-wrap items-center gap-2 mb-1">
-                                <span class="material-symbols-outlined text-[#7ce0ff] text-2xl">account_tree</span>
+                            <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                                <span class="material-symbols-outlined text-[#7ce0ff] text-xl">account_tree</span>
                                 <h2 class="text-sm sm:text-base text-white font-bold uppercase tracking-wide">Synchronized Target Tree Topology</h2>
-                                <span class="text-[10px] text-[#39ff88] bg-[#091e3d] px-2 py-0.5 border border-[#39ff88]/50 flex items-center gap-1">
+                                <span class="text-[10px] text-[#39ff88]/90 bg-[#091e3d]/70 px-2 py-0.5 border border-[#39ff88]/30 flex items-center gap-1">
                                     <span class="h-1.5 w-1.5 rounded-full bg-[#39ff88] animate-ping"></span>
                                     <span id="hud-ping-badge">LIVE PING: STANDBY</span>
                                 </span>
                             </div>
-                            <p class="text-xs text-[#bae0ff] font-sans">Click any <strong class="text-white">+ / −</strong> dot to animate open or close branches. Only nodes actually present on the scanned site are rendered.</p>
+                            <p class="text-xs text-[#bae0ff]/75 font-sans">Click any node card to inspect live Go/Python telemetry or toggle branch expansion.</p>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2 text-[10px]">
-                            <button onclick="toggleAllTopologyBranches(true)" type="button" class="px-2.5 py-1 bg-[#1c539e] hover:bg-[#39ff88] hover:text-[#003918] text-white font-bold border border-[#bae0ff]/75 cursor-pointer">Expand All</button>
-                            <button onclick="toggleAllTopologyBranches(false)" type="button" class="px-2.5 py-1 bg-[#091e3d] hover:bg-[#1c539e] text-[#bae0ff] hover:text-white border border-[#bae0ff]/50 cursor-pointer">Collapse</button>
-                            <div class="flex items-center gap-1 bg-[#091e3d] border border-[#bae0ff]/40 px-2 py-1">
-                                <button onclick="zoomTopology(0.15)" class="text-[#bae0ff] hover:text-[#39ff88] p-0.5 cursor-pointer" title="Zoom In" type="button"><span class="material-symbols-outlined text-sm font-bold">zoom_in</span></button>
-                                <span id="topo-zoom-level" class="text-white px-1">100%</span>
-                                <button onclick="zoomTopology(-0.15)" class="text-[#bae0ff] hover:text-[#39ff88] p-0.5 cursor-pointer" title="Zoom Out" type="button"><span class="material-symbols-outlined text-sm font-bold">zoom_out</span></button>
-                                <button onclick="zoomTopology(0)" class="text-[#bae0ff] hover:text-[#7ce0ff] p-0.5 ml-1 cursor-pointer" title="Reset Zoom" type="button"><span class="material-symbols-outlined text-sm">center_focus_strong</span></button>
+                        <!-- Muted utility controls so SVG graph stays the visual focal point -->
+                        <div class="flex flex-wrap items-center gap-1.5 text-[10px] opacity-75 hover:opacity-100 transition-opacity">
+                            <button onclick="toggleAllTopologyBranches(true)" type="button" class="px-2.5 py-1 bg-[#091e3d]/80 hover:bg-[#1c539e]/70 text-[#bae0ff] hover:text-white border border-[#bae0ff]/25 cursor-pointer transition-colors">Expand</button>
+                            <button onclick="toggleAllTopologyBranches(false)" type="button" class="px-2.5 py-1 bg-[#091e3d]/80 hover:bg-[#1c539e]/70 text-[#bae0ff] hover:text-white border border-[#bae0ff]/25 cursor-pointer transition-colors">Collapse</button>
+                            <div class="flex items-center gap-1 bg-[#091e3d]/70 border border-[#bae0ff]/25 px-1.5 py-0.5 text-[#bae0ff]/80">
+                                <button onclick="zoomTopology(0.15)" class="hover:text-[#39ff88] p-0.5 cursor-pointer" title="Zoom In" type="button"><span class="material-symbols-outlined text-sm">zoom_in</span></button>
+                                <span id="topo-zoom-level" class="text-[#e6f3ff]/85 px-1">100%</span>
+                                <button onclick="zoomTopology(-0.15)" class="hover:text-[#39ff88] p-0.5 cursor-pointer" title="Zoom Out" type="button"><span class="material-symbols-outlined text-sm">zoom_out</span></button>
+                                <button onclick="zoomTopology(0)" class="hover:text-[#7ce0ff] p-0.5 cursor-pointer" title="Reset Zoom" type="button"><span class="material-symbols-outlined text-sm">center_focus_strong</span></button>
                             </div>
                         </div>
                     </div>
 
-                    <div class="p-3 bg-[#091e3d]/85 border border-[#7ce0ff]/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-2">
-                        <div class="text-[11px]">
-                            <span id="topo-banner-tag" class="text-[#7ce0ff] font-bold uppercase tracking-wide mr-1">[DEMO TREE // CLICK + DOTS TO EXPAND]</span>
-                            <span id="topo-banner-desc" class="text-white font-sans">Run a scan in Target Scanner to auto-sync this tree with your target website's real detected structure.</span>
+                    <!-- Subtle status strip -->
+                    <div class="px-3 py-2 bg-[#071832]/75 border border-[#bae0ff]/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-2">
+                        <div class="text-[11px] text-[#bae0ff]/85">
+                            <span id="topo-banner-tag" class="text-[#7ce0ff] font-semibold uppercase tracking-wide mr-1">[DEMO TREE // INTERACTIVE SVG]</span>
+                            <span id="topo-banner-desc" class="font-sans">Run a scan in Target Scanner to auto-sync live Go &amp; Python signals into this diagram.</span>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2 text-[10px] shrink-0">
-                            <span id="topo-probe-count" class="px-2 py-0.5 bg-[#113466] text-[#7ce0ff] border border-[#7ce0ff]/50 font-bold">DEMO TREE</span>
-                            <span id="topo-scan-clock" class="px-2 py-0.5 bg-[#0d2850] text-[#bae0ff] border border-[#bae0ff]/40">LATENCY: -- ms</span>
+                        <div class="flex flex-wrap items-center gap-1.5 text-[10px] shrink-0 opacity-85">
+                            <span id="topo-probe-count" class="px-2 py-0.5 bg-[#0d2850]/80 text-[#7ce0ff] border border-[#bae0ff]/25">DEMO TREE</span>
+                            <span id="topo-scan-clock" class="px-2 py-0.5 bg-[#091e3d]/80 text-[#bae0ff]/80 border border-[#bae0ff]/20">LATENCY: -- ms</span>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-                        <div class="xl:col-span-8 bg-[#091e3d]/90 p-3 relative overflow-x-auto border border-[#bae0ff]/55 flex items-center justify-center min-h-[300px]">
-                            <svg id="topology-svg" class="w-full min-w-[600px] select-none transition-transform duration-300" fill="none" viewBox="0 0 880 320" aria-label="Interactive target tree topology"></svg>
+                        <!-- Primary SVG Topology Focal Stage -->
+                        <div class="xl:col-span-8 bg-[#06152c] p-2 sm:p-3 relative overflow-x-auto border border-[#7ce0ff]/45 shadow-[inset_0_0_40px_rgba(57,255,136,0.06)] flex items-center justify-center min-h-[360px]">
+                            <svg id="topology-svg" class="w-full min-w-[680px] select-none transition-transform duration-300" fill="none" viewBox="0 0 880 380" aria-label="Interactive target tree topology"></svg>
                         </div>
 
-                        <div data-mascot-ledge class="xl:col-span-4 bg-[#0d2850]/90 p-4 border border-[#bae0ff]/55 flex flex-col justify-between">
+                        <!-- Quieter Secondary Telemetry Sidebar -->
+                        <div data-mascot-ledge class="xl:col-span-4 bg-[#091e3d]/75 p-4 border border-[#bae0ff]/25 flex flex-col justify-between">
                             <div>
-                                <div class="flex items-center justify-between pb-2 border-b border-[#bae0ff]/40 mb-3">
+                                <div class="flex items-center justify-between pb-2 border-b border-[#bae0ff]/20 mb-3">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="material-symbols-outlined text-[#7ce0ff] text-lg">radar</span>
-                                        <span class="text-xs text-white font-bold uppercase tracking-wider">NODE TELEMETRY</span>
+                                        <span class="material-symbols-outlined text-[#7ce0ff]/85 text-base">radar</span>
+                                        <span class="text-[11px] text-[#e6f3ff] font-bold uppercase tracking-wider">NODE TELEMETRY</span>
                                     </div>
-                                    <span id="tele-status-pill" class="px-2 py-0.5 bg-[#113466] text-[#7ce0ff] border border-[#7ce0ff]/50 text-[10px] font-bold">STANDBY</span>
+                                    <span id="tele-status-pill" class="px-2 py-0.5 bg-[#0d2850] text-[#7ce0ff] border border-[#7ce0ff]/30 text-[10px] font-semibold">STANDBY</span>
                                 </div>
-                                <div class="bg-[#091e3d] p-3 mb-3 border border-[#7ce0ff]/50">
+                                <div class="bg-[#071730]/90 p-3 mb-3 border border-[#bae0ff]/25">
                                     <div id="tele-target-title" class="text-sm text-white font-bold truncate">Target: Demo Tree</div>
-                                    <div class="flex items-center justify-between text-[10px] text-[#bae0ff] mt-1">
-                                        <span>Engine: TriScout v2.4</span>
-                                        <span id="tele-suite-pct" class="text-[#7ce0ff] font-semibold">Ready</span>
+                                    <div class="flex items-center justify-between text-[10px] text-[#bae0ff]/75 mt-1">
+                                        <span>Hybrid: Go + Python + Node</span>
+                                        <span id="tele-suite-pct" class="text-[#7ce0ff]">Ready</span>
                                     </div>
                                 </div>
-                                <div class="space-y-2 mb-4 text-xs">
-                                    <div class="flex justify-between py-1.5 border-b border-[#bae0ff]/25"><span class="text-[#bae0ff]">Safe Error &amp; Rollback:</span><span id="tele-row-error" class="text-[#39ff88] font-bold">STANDBY</span></div>
-                                    <div class="flex justify-between py-1.5 border-b border-[#bae0ff]/25"><span class="text-[#bae0ff]">Locked Origin (CORS):</span><span id="tele-row-origin" class="text-[#39ff88] font-bold">STANDBY</span></div>
-                                    <div class="flex justify-between py-1.5 border-b border-[#bae0ff]/25"><span class="text-[#bae0ff]">SSL/TLS &amp; HSTS Grade:</span><span id="tele-row-tls" class="text-[#39ff88] font-bold">STANDBY</span></div>
-                                    <div class="flex justify-between py-1.5 border-b border-[#bae0ff]/25"><span class="text-[#bae0ff]">Secret &amp; Key Exposure:</span><span id="tele-row-keys" class="text-[#7ce0ff] font-bold">STANDBY</span></div>
-                                    <div class="flex justify-between py-1"><span class="text-[#bae0ff]">Calculated Posture:</span><span id="tele-row-score" class="text-[#39ff88] font-bold">-- / 100</span></div>
+                                <div class="space-y-1.5 mb-3 text-xs">
+                                    <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">Safe Error &amp; Rollback:</span><span id="tele-row-error" class="text-[#39ff88] font-semibold">STANDBY</span></div>
+                                    <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">Locked Origin (CORS):</span><span id="tele-row-origin" class="text-[#39ff88] font-semibold">STANDBY</span></div>
+                                    <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">SSL/TLS &amp; HSTS Grade:</span><span id="tele-row-tls" class="text-[#39ff88] font-semibold">STANDBY</span></div>
+                                    <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">Secret &amp; Key Exposure:</span><span id="tele-row-keys" class="text-[#7ce0ff] font-semibold">STANDBY</span></div>
+                                    <div class="flex justify-between py-1"><span class="text-[#bae0ff]/80">Calculated Posture:</span><span id="tele-row-score" class="text-[#39ff88] font-bold">-- / 100</span></div>
                                 </div>
-                                <div class="p-3 bg-[#091e3d] border border-[#bae0ff]/40 mb-4">
-                                    <span class="text-[10px] text-[#7ce0ff] uppercase font-bold block mb-1">Selected Dot Detail:</span>
-                                    <p id="tele-inspector-detail" class="text-xs text-[#bae0ff] font-sans leading-relaxed">Click any dot in the tree to expand branches or inspect its details.</p>
+                                <div class="p-3 bg-[#071730]/85 border border-[#bae0ff]/20 mb-3">
+                                    <span class="text-[10px] text-[#7ce0ff]/90 uppercase font-semibold block mb-1">Selected Node Detail:</span>
+                                    <p id="tele-inspector-detail" class="text-xs text-[#bae0ff]/85 font-sans leading-relaxed">Click any card in the SVG tree to inspect live telemetry or expand branches.</p>
                                 </div>
                             </div>
-                            <button onclick="switchTab(null, 'scanner')" type="button" class="w-full flex items-center justify-center gap-2 py-2.5 bg-[#1c539e] hover:bg-[#39ff88] hover:text-[#003918] text-white uppercase font-bold border border-[#bae0ff]/70 cursor-pointer text-xs">
+                            <button onclick="switchTab(null, 'scanner')" type="button" class="w-full flex items-center justify-center gap-2 py-2 bg-[#113466]/80 hover:bg-[#39ff88] hover:text-[#003918] text-[#e6f3ff] uppercase font-bold border border-[#bae0ff]/35 cursor-pointer text-xs transition-colors">
                                 <span class="material-symbols-outlined text-base">autorenew</span>
                                 <span>Scan / Sync New Target</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#bae0ff]/35 text-[10px] text-[#bae0ff]">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#bae0ff]/20 text-[10px] text-[#bae0ff]/75">
                         <div class="flex flex-wrap items-center gap-4">
                             <span>LEGEND:</span>
-                            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full border-2 border-[#7ce0ff] bg-[#113466]"></span> Expandable Folder (+)</span>
-                            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full border-2 border-[#39ff88] bg-[#0b2f24]"></span> Active / Secure</span>
-                            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full border-2 border-[#ffb4ab] bg-red-950"></span> Detected Exposure</span>
+                            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-[#7ce0ff] bg-[#0e2b54]"></span> Module Group</span>
+                            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-[#39ff88] bg-[#0a2a24]"></span> Active / Secure</span>
+                            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-[#fcd34d] bg-[#331c08]"></span> Warning</span>
+                            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-[#ffb4ab] bg-[#3b0d14]"></span> Critical</span>
                         </div>
-                        <div id="topo-footer-summary" class="text-[#39ff88] font-bold">DEMO MODE // CLICK ANY + DOT TO EXPAND</div>
+                        <div id="topo-footer-summary" class="text-[#39ff88]/90 font-semibold">DEMO PREVIEW // CLICK ANY NODE CARD TO INSPECT</div>
                     </div>
-                </div>
+    </div>
+                
 
                 <!-- Recent Scan History -->
                 <div data-mascot-ledge class="bp-panel p-5 sm:p-6 rounded-sm cv-section">
