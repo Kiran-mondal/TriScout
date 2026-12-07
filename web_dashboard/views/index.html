@@ -4,8 +4,8 @@
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>TriScout v2.4 TAC-OPS // Blueprint Command Center</title>
-    <meta name="description" content="TriScout v2.4 TAC-OPS interactive passive cybersecurity reconnaissance console for auditing HTTP security headers, synchronized tree topology, and source/credential leaks."/>
-        <!-- Canonical & Theme Color -->
+    <meta name="description" content="TriScout v2.4 TAC-OPS interactive passive cybersecurity reconnaissance console for auditing HTTP security headers, synchronized tree topology, IDN homograph spoofing, and source/credential leaks."/>
+    <!-- Canonical & Theme Color -->
     <link rel="canonical" href="https://triscout.quarry.dpdns.org/dashboard" />
     <meta name="theme-color" content="#0d2850" />
 
@@ -15,7 +15,7 @@
     <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://triscout.quarry.dpdns.org/dashboard" />
     <meta property="og:title" content="TriScout v2.4 TAC-OPS // Blueprint Command Center" />
-    <meta property="og:description" content="Interactive passive cybersecurity reconnaissance console for auditing HTTP security headers, synchronized tree topology, and source/credential leaks." />
+    <meta property="og:description" content="Interactive passive cybersecurity reconnaissance console for auditing HTTP security headers, synchronized tree topology, IDN homograph spoofing, and source/credential leaks." />
     <meta property="og:image" content="https://triscout.quarry.dpdns.org/og-image.png" />
     <meta property="og:image:secure_url" content="https://triscout.quarry.dpdns.org/og-image.png" />
     <meta property="og:image:type" content="image/png" />
@@ -27,7 +27,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://triscout.quarry.dpdns.org/dashboard" />
     <meta name="twitter:title" content="TriScout v2.4 TAC-OPS // Blueprint Command Center" />
-    <meta name="twitter:description" content="Interactive passive cybersecurity reconnaissance console for auditing HTTP security headers, synchronized tree topology, and source/credential leaks." />
+    <meta name="twitter:description" content="Interactive passive cybersecurity reconnaissance console for auditing HTTP security headers, synchronized tree topology, IDN homograph spoofing, and source/credential leaks." />
     <meta name="twitter:image" content="https://triscout.quarry.dpdns.org/og-image.png" />
     <meta name="twitter:image:alt" content="TriScout v2.4 TAC-OPS Blueprint Command Center" />
     
@@ -65,7 +65,7 @@
       "applicationCategory": "SecurityApplication",
       "operatingSystem": "Web, Linux, macOS, Windows",
       "url": "https://triscout.quarry.dpdns.org/dashboard",
-      "description": "On-demand passive cybersecurity reconnaissance console and NPM CLI toolkit for auditing HTTP security headers, DNS topology, and exposed secrets.",
+      "description": "On-demand passive cybersecurity reconnaissance console and NPM CLI toolkit for auditing HTTP security headers, IDN homograph spoofing, DNS topology, and exposed secrets.",
       "author": {
         "@type": "Person",
         "name": "Kiran Mondal",
@@ -220,7 +220,7 @@
                             <span id="metric-assets-count" class="text-3xl text-white font-bold">0</span>
                             <span class="material-symbols-outlined text-[#7ce0ff] text-2xl">hub</span>
                         </div>
-                        <div class="text-[10px] text-[#bae0ff]/80 pt-2 border-t border-[#bae0ff]/30">HTTP Headers, DNS &amp; Source Probes</div>
+                        <div class="text-[10px] text-[#bae0ff]/80 pt-2 border-t border-[#bae0ff]/30">IDN, HTTP Headers, DNS &amp; Source Probes</div>
                     </div>
 
                     <div data-mascot-ledge onclick="switchTab(null, 'scanner')" class="bp-panel p-5 rounded-sm hover:border-amber-300 cursor-pointer transition-all">
@@ -245,10 +245,26 @@
                             <span id="crit-status-label" class="text-[10px] text-[#ffb4ab] font-bold">0 EXPOSED</span>
                         </div>
                         <div class="flex items-baseline justify-between mb-3">
+                            <span id="metric-vuln-total" class="text-3xl text-amber-300 font-bold">0</span>
+                            <span class="material-symbols-outlined text-amber-300 text-2xl">warning</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 pt-2 border-t border-[#bae0ff]/30 text-[10px]">
+                            <span class="px-2 py-0.5 bg-red-950/80 border border-red-400/70 text-red-200 font-bold"><span id="pill-crit">0</span> Crit</span>
+                            <span class="px-2 py-0.5 bg-[#091e3d] border border-amber-300/60 text-amber-300"><span id="pill-high">0</span> Warn</span>
+                            <span class="px-2 py-0.5 bg-[#091e3d] border border-[#39ff88]/60 text-[#39ff88]"><span id="pill-low">0</span> Secure</span>
+                        </div>
+                    </div>
+
+                    <div data-mascot-ledge onclick="switchTab(null, 'scanner')" class="bp-panel p-5 rounded-sm hover:border-red-400 cursor-pointer transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] text-[#bae0ff] uppercase">Critical Leaks</span>
+                            <span id="crit-status-label" class="text-[10px] text-[#ffb4ab] font-bold">0 EXPOSED</span>
+                        </div>
+                        <div class="flex items-baseline justify-between mb-3">
                             <span id="metric-crit-big" class="text-3xl text-[#ffb4ab] font-bold">00</span>
                             <span class="material-symbols-outlined text-[#ffb4ab] text-2xl">gpp_bad</span>
                         </div>
-                        <div class="text-[10px] text-[#bae0ff]/80 pt-2 border-t border-[#bae0ff]/30">API Keys &amp; Stack Trace Exposure</div>
+                        <div class="text-[10px] text-[#bae0ff]/80 pt-2 border-t border-[#bae0ff]/30">Homograph Spoofs, API Keys &amp; Stack Leaks</div>
                     </div>
 
                     <div data-mascot-ledge class="bp-panel p-5 rounded-sm">
@@ -270,7 +286,7 @@
                     </div>
                 </div>
 
-                            <!-- SYNCHRONIZED COLLAPSIBLE TREE TOPOLOGY HUD -->
+                <!-- SYNCHRONIZED COLLAPSIBLE TREE TOPOLOGY HUD -->
                 <div data-mascot-ledge class="bp-frame p-4 sm:p-5 rounded-sm relative overflow-hidden flex flex-col gap-3.5">
                     <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 pb-3 border-b border-[#bae0ff]/25">
                         <div>
@@ -302,7 +318,7 @@
                     <div class="px-3 py-2 bg-[#071832]/75 border border-[#bae0ff]/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-2">
                         <div class="text-[11px] text-[#bae0ff]/85">
                             <span id="topo-banner-tag" class="text-[#7ce0ff] font-semibold uppercase tracking-wide mr-1">[DEMO TREE // INTERACTIVE SVG]</span>
-                            <span id="topo-banner-desc" class="font-sans">Run a scan in Target Scanner to auto-sync live Go &amp; Python signals into this diagram.</span>
+                            <span id="topo-banner-desc" class="font-sans">Run a scan in Target Scanner to auto-sync live IDN/Punycode, Go &amp; Python signals into this diagram.</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 text-[10px] shrink-0 opacity-85">
                             <span id="topo-probe-count" class="px-2 py-0.5 bg-[#0d2850]/80 text-[#7ce0ff] border border-[#bae0ff]/25">DEMO TREE</span>
@@ -311,9 +327,9 @@
                     </div>
 
                     <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-                        <!-- Primary SVG Topology Focal Stage -->
-                        <div class="xl:col-span-8 bg-[#06152c] p-2 sm:p-3 relative overflow-x-auto border border-[#7ce0ff]/45 shadow-[inset_0_0_40px_rgba(57,255,136,0.06)] flex items-center justify-center min-h-[360px]">
-                            <svg id="topology-svg" class="w-full min-w-[680px] select-none transition-transform duration-300" fill="none" viewBox="0 0 880 380" aria-label="Interactive target tree topology"></svg>
+                        <!-- Primary SVG Topology Focal Stage (Mobile-safe left-aligned scroll) -->
+                        <div id="topology-scroll-wrap" class="xl:col-span-8 bg-[#06152c] p-2 sm:p-3 relative overflow-x-auto border border-[#7ce0ff]/45 shadow-[inset_0_0_40px_rgba(57,255,136,0.06)] flex items-center justify-start xl:justify-center min-h-[320px]">
+                            <svg id="topology-svg" class="w-full min-w-[620px] shrink-0 select-none" fill="none" viewBox="0 0 880 380" aria-label="Interactive target tree topology"></svg>
                         </div>
 
                         <!-- Quieter Secondary Telemetry Sidebar -->
@@ -334,6 +350,7 @@
                                     </div>
                                 </div>
                                 <div class="space-y-1.5 mb-3 text-xs">
+                                    <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">IDN &amp; Punycode Guard:</span><span id="tele-row-idn" class="text-[#39ff88] font-semibold">STANDBY</span></div>
                                     <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">Safe Error &amp; Rollback:</span><span id="tele-row-error" class="text-[#39ff88] font-semibold">STANDBY</span></div>
                                     <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">Locked Origin (CORS):</span><span id="tele-row-origin" class="text-[#39ff88] font-semibold">STANDBY</span></div>
                                     <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">SSL/TLS &amp; HSTS Grade:</span><span id="tele-row-tls" class="text-[#39ff88] font-semibold">STANDBY</span></div>
@@ -362,8 +379,7 @@
                         </div>
                         <div id="topo-footer-summary" class="text-[#39ff88]/90 font-semibold">DEMO PREVIEW // CLICK ANY NODE CARD TO INSPECT</div>
                     </div>
-    </div>
-                
+                </div>
 
                 <!-- Recent Scan History -->
                 <div data-mascot-ledge class="bp-panel p-5 sm:p-6 rounded-sm cv-section">
@@ -395,7 +411,7 @@
                             <label for="target-domain-input" class="text-[10px] text-[#bae0ff] uppercase tracking-wider mb-1.5 block">Authorized Target Domain / URL</label>
                             <div class="flex bg-[#091e3d] p-1 mb-4 border border-[#bae0ff]/55 focus-within:border-[#39ff88]">
                                 <span class="px-2.5 py-1.5 text-[10px] text-[#7ce0ff] bg-[#113466] border border-[#bae0ff]/40 mr-1 flex items-center font-bold">TARGET</span>
-                                <input class="w-full bg-transparent px-2 text-sm text-white placeholder:text-[#bae0ff]/40 focus:outline-none" id="target-domain-input" placeholder="https://example.com" type="text"/>
+                                <input class="w-full bg-transparent px-2 text-sm text-white placeholder:text-[#bae0ff]/40 focus:outline-none" id="target-domain-input" placeholder="https://example.com or xn--..." type="text"/>
                                 <button onclick="pasteTargetClipboard()" class="px-2 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer" title="Paste URL" type="button">
                                     <span class="material-symbols-outlined text-base">content_paste</span>
                                 </button>
@@ -403,10 +419,10 @@
 
                             <span class="text-[10px] text-[#bae0ff] uppercase tracking-wider mb-2 block">Active Scanning Modules</span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4 text-xs">
-                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#bae0ff]/35 cursor-pointer"><input checked type="checkbox" class="accent-[#39ff88]"/><span>DNS &amp; IPv4 Lookup</span></label>
-                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#bae0ff]/35 cursor-pointer"><input checked type="checkbox" class="accent-[#39ff88]"/><span>HTTP Header Audit</span></label>
-                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#bae0ff]/35 cursor-pointer"><input checked type="checkbox" class="accent-[#39ff88]"/><span>API Secret Leaks</span></label>
-                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#bae0ff]/35 cursor-pointer"><input checked type="checkbox" class="accent-[#39ff88]"/><span>Tech Fingerprinting</span></label>
+                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#39ff88]/50 cursor-pointer"><input checked id="mod-idn" type="checkbox" class="accent-[#39ff88]"/><span class="text-white font-semibold">IDN &amp; Punycode Guard</span></label>
+                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#bae0ff]/35 cursor-pointer"><input checked id="mod-dns" type="checkbox" class="accent-[#39ff88]"/><span>DNS, TLS &amp; Port Recon</span></label>
+                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#bae0ff]/35 cursor-pointer"><input checked id="mod-headers" type="checkbox" class="accent-[#39ff88]"/><span>HTTP Header Audit</span></label>
+                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#bae0ff]/35 cursor-pointer"><input checked id="mod-secrets" type="checkbox" class="accent-[#39ff88]"/><span>API Secret &amp; Leak Scan</span></label>
                             </div>
 
                             <div class="p-3 bg-[#091e3d]/85 mb-5 border border-[#bae0ff]/40">
@@ -415,7 +431,7 @@
                                     <span>I confirm authorization to test this target under passive ethical reconnaissance rules.</span>
                                 </label>
                             </div>
-                        </div>
+    </div>
 
                         <button onclick="executeTargetAssessment()" class="w-full flex items-center justify-center gap-2 py-3 bg-[#39ff88] text-[#003918] text-xs uppercase font-bold hover:bg-[#63ff95] shadow-[0_0_16px_rgba(57,255,136,0.3)] cursor-pointer" id="dispatch-recon-btn" type="button">
                             <span class="material-symbols-outlined text-base">rocket_launch</span>
@@ -474,7 +490,7 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="ledger-items-container">
                         <div class="md:col-span-2 p-8 text-center text-[#bae0ff] text-xs bg-[#091e3d]/80 border border-[#bae0ff]/35">
-                            [AWAITING SCAN] Initiate a scan above to inspect HTTP headers, missing protections, and color-coded security cards.
+                            [AWAITING SCAN] Initiate a scan above to inspect IDN/Punycode spoofing, HTTP headers, missing protections, and color-coded security cards.
                         </div>
                     </div>
                 </div>
@@ -639,7 +655,7 @@
                         </div>
                     </div>
                 </div>
-    </section>
+            </section>
 
             <!-- =================================================================
                  TAB 6: ACCOUNT & SYSTEM
@@ -672,9 +688,9 @@
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <tbody class="divide-y divide-[#bae0ff]/25">
-                                <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Engine Build</td><td class="py-2.5 px-3 text-[#39ff88] font-bold">TriScout v2.4 (On-Demand Zero-Preload)</td></tr>
-                                <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Core Stack</td><td class="py-2.5 px-3 text-white">Node.js / Express / Axios / Neon Serverless PostgreSQL (RLS)</td></tr>
-                                <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Capabilities</td><td class="py-2.5 px-3 text-white">HTTP Header Audit, Source Leak Regex, Google DoH DNS, SSRF Guardrail</td></tr>
+                                <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Engine Build</td><td class="py-2.5 px-3 text-[#39ff88] font-bold">TriScout v2.4 (Polyglot Hybrid Recon)</td></tr>
+                                <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Core Stack</td><td class="py-2.5 px-3 text-white">Node.js (Gateway) / Go (Recon &amp; IDN) / Python (OWASP Risk) / Neon PostgreSQL (RLS)</td></tr>
+                                <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Capabilities</td><td class="py-2.5 px-3 text-white">IDN Homograph &amp; Punycode Decoder, TLS/Port Recon, SPF/DMARC, Header Audit, SSRF Guardrail</td></tr>
                                 <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Lead Developer</td><td class="py-2.5 px-3 text-[#7ce0ff] font-bold">Kiran Mondal</td></tr>
                             </tbody>
                         </table>
@@ -732,7 +748,7 @@
                     <rect id="dash-eyelid-bottom" x="164" y="110" width="52" height="24" fill="#133b70" stroke="#bae0ff" stroke-width="1.4"/>
                 </g>
                 <circle cx="190" cy="88" r="22" fill="none" stroke="#e6f3ff" stroke-width="2.2"/>
-            </g>
+                </g>
 
             <!-- 2-Bone Articulated Legs -->
             <g id="dash-leg-l" class="mascot-hit" style="touch-action: none;">
@@ -765,4 +781,4 @@
     <script defer src="/js/topology-tree.js"></script>
     <script defer src="/js/dashboard.js"></script>
 </body>
-    </html>
+</html>
