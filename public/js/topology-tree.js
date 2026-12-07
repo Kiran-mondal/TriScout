@@ -3,7 +3,7 @@
    - Rich SVG HUD Node Cards with inline vector icons (no empty void)
    - Technical CAD Blueprint backdrop (dual grid, radar rings, reticle ticks)
    - Animated SVG data-flow pulses along active Bezier connectors
-   - Full Hybrid Sync: Go (TLS, DNS/SPF/DMARC, Open Ports), Python (Grade/OWASP) & Node
+   - Mobile-safe horizontal scroll & zoom + IDN Homograph / Punycode node sync
    ============================================================================ */
 (function () {
     const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -17,7 +17,6 @@
         critical: { stroke: '#ffb4ab', fill: '#3b0d14', accent: '#ff6b6b', text: '#ffb4ab', glow: '#ff6b6b' }
     };
 
-    // Crisp 16x16 inline SVG vector icon paths (centered on 0..16 viewBox)
     const ICON_PATHS = {
         target:  'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm0 2.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z',
         network: 'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM2.5 8h11M8 1.5c1.9 1.9 2.6 4.1 2.6 6.5S9.9 12.6 8 14.5C6.1 12.6 5.4 10.4 5.4 8S6.1 3.4 8 1.5Z',
@@ -33,6 +32,7 @@
     let selectedNodeId = null;
     let lastExpandedParentId = null;
     let currentScale = 1;
+    let baseSvgHeight = 360;
     let isDemoMode = true;
 
     function createSvgEl(tag, attrs = {}) {
@@ -54,28 +54,27 @@
             window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
-    // Balanced, visually engaging Demo Tree shown before the first live scan
     function buildDemoTree() {
         isDemoMode = true;
         return {
             id: 'root-demo',
             label: 'target.demo',
-            sublabel: 'Go + Py Ready',
+            sublabel: 'Go + Py + IDN',
             icon: 'target',
             status: 'root',
-            detail: 'Interactive topology preview. Run a real scan in Target Scanner to sync live Go (TLS, DNS, Ports) and Python (OWASP Grade) telemetry.',
+            detail: 'Interactive topology preview. Run a real scan in Target Scanner to sync live Go (IDN Punycode, TLS, DNS, Ports) and Python (OWASP Grade) telemetry.',
             expanded: true,
             children: [
                 {
                     id: 'demo-net',
-                    label: 'Network & TLS',
+                    label: 'Network & IDN',
                     sublabel: '3 live probes',
                     icon: 'network',
                     status: 'folder',
-                    detail: 'Maps resolved IPv4, live HTTP status, and X.509 TLS certificate expiry via Go.',
+                    detail: 'Decodes Punycode/IDN homograph spoofs, checks IPv4/SPF/DMARC, and inspects TLS certs.',
                     expanded: true,
                     children: [
-                        { id: 'demo-ip', label: 'IPv4 & Email Auth', sublabel: 'DNS / SPF / DMARC', icon: 'network', status: 'info', detail: 'Concurrent DNS lookup for public IPv4, SPF, and DMARC records.' },
+                        { id: 'demo-idn', label: 'IDN / Punycode', sublabel: 'Homograph Guard', icon: 'shield', status: 'secure', detail: 'Decodes xn-- domains and detects Cyrillic/Greek lookalike brand spoofing.' },
                         { id: 'demo-tls', label: 'TLS 1.3 Certificate', sublabel: 'X.509 Expiry Check', icon: 'lock', status: 'secure', detail: 'Inspects negotiated TLS protocol version, issuer, and remaining validity days.' },
                         { id: 'demo-http', label: 'HTTP Edge Probe', sublabel: 'Status & Latency', icon: 'network', status: 'secure', detail: 'Measures passive HTTP status code and edge response latency.' }
                     ]
@@ -116,20 +115,18 @@
                     detail: 'Summarizes Python risk tier, security grade (A+ to F), and OWASP Top 10 priority fixes.',
                     expanded: false,
                     children: [
-                        { id: 'demo-grade', label: 'Posture Grade', sublabel: 'A+ to F Tier', icon: 'grade', status: 'secure', detail: 'Calculated by /api/processor from controls, TLS health, and exposed ports.' }
+                        { id: 'demo-grade', label: 'Posture Grade', sublabel: 'A+ to F Tier', icon: 'grade', status: 'secure', detail: 'Calculated by /api/processor from controls, IDN homograph checks, TLS health, and ports.' }
                     ]
                 }
             ]
         };
     }
 
-    // Build synchronized tree strictly from live Go + Python + Node scan telemetry
     function buildTreeFromScan(scan) {
         isDemoMode = false;
         const checks = Array.isArray(scan.checks) ? scan.checks : [];
         const report = String(scan.report || '');
 
-        // Compatible with both Go engine and Node.js fallback report formats
         const statusMatch = report.match(/(?:HTTP Status\s+|HTTP\s+)(\d{3})/i);
         const domMatch = report.match(/(?:DOM Surface:|DOM:)\s+(\d+)\s+Script\(s\),\s+(\d+)\s+Form\(s\)/i);
         const titleMatch = report.match(/(?:Scraped Page Title:|Page Title:)\s+([^\n|]+)/i);
@@ -142,8 +139,20 @@
         const findCheck = (needle) => checks.find(c => String(c.name || '').toLowerCase().includes(needle));
         const branches = [];
 
-        // 1. Network, DNS & TLS (Go + Node telemetry)
+        // 1. Network, IDN/Punycode, DNS & TLS
         const netChildren = [];
+        if (scan.idn) {
+            const v = scan.idn.verdict || 'CLEAN_ASCII';
+            const idnStatus = v === 'SPOOFED_HOMOGRAPH' ? 'critical' : (v === 'SUSPICIOUS_IDN' ? 'warning' : (v === 'LEGITIMATE_IDN' ? 'info' : 'secure'));
+            netChildren.push({
+                id: 'net-idn',
+                label: scan.idn.isIdn ? truncateText(scan.idn.unicode, 18) : 'Clean ASCII',
+                sublabel: scan.idn.isIdn ? `Puny: ${truncateText(scan.idn.punycode, 14)}` : 'IDN Verified',
+                icon: idnStatus === 'critical' || idnStatus === 'warning' ? 'alert' : 'shield',
+                status: idnStatus,
+                detail: scan.idn.reason || 'IDN & Punycode check completed.'
+            });
+        }
         if (scan.ip && scan.ip !== 'Resolved via Backend') {
             netChildren.push({
                 id: 'net-ip',
@@ -154,7 +163,7 @@
                 detail: `Public IPv4 address ${scan.ip} resolved for ${scan.host}.`
             });
         }
-        if (httpStatus) {
+        if (httpStatus && Number(httpStatus) > 0) {
             netChildren.push({
                 id: 'net-http',
                 label: `HTTP ${httpStatus}`,
@@ -202,17 +211,17 @@
         if (netChildren.length > 0) {
             branches.push({
                 id: 'branch-net',
-                label: 'Network & TLS',
+                label: 'Network & IDN',
                 sublabel: `${netChildren.length} verified`,
                 icon: 'network',
                 status: 'folder',
-                detail: `Live network, DNS, and TLS telemetry detected on ${scan.host}.`,
+                detail: `Live network, IDN/Punycode, DNS, and TLS telemetry detected on ${scan.host}.`,
                 expanded: true,
                 children: netChildren
             });
         }
 
-        // 2. Open Common Ports (Go TCP Probe)
+        // 2. Open Common Ports
         const openPorts = Array.isArray(scan.openPorts) ? scan.openPorts : [];
         if (openPorts.length > 0) {
             const sensitiveCritical = new Set([3306, 5432]);
@@ -266,7 +275,7 @@
         if (activeHeaders.length > 0) {
             branches.push({
                 id: 'branch-headers',
-                label: 'Active Headers',
+                label: 'Security Headers',
                 sublabel: `${activeHeaders.length} present`,
                 icon: 'shield',
                 status: 'folder',
@@ -333,8 +342,18 @@
             });
         }
 
-        // 5. Python Risk Intelligence & Active Exposures
+        // 5. Python Risk Intelligence & Active Exposures (including IDN Homograph Spoofs)
         const riskChildren = [];
+        if (scan.idn && (scan.idn.verdict === 'SPOOFED_HOMOGRAPH' || scan.idn.verdict === 'SUSPICIOUS_IDN')) {
+            riskChildren.push({
+                id: 'risk-idn',
+                label: scan.idn.verdict === 'SPOOFED_HOMOGRAPH' ? 'Homograph Spoof' : 'Lookalike IDN',
+                sublabel: scan.idn.impersonatedBrand ? `Fake "${scan.idn.impersonatedBrand}"` : scan.idn.unicode,
+                icon: 'alert',
+                status: scan.idn.verdict === 'SPOOFED_HOMOGRAPH' ? 'critical' : 'warning',
+                detail: scan.idn.reason
+            });
+        }
         if (scan.analysis && scan.analysis.success) {
             const grade = scan.analysis.grade || '--';
             const tier = scan.analysis.riskLevel || 'INFO';
@@ -366,6 +385,10 @@
         }
         const corsCheck = findCheck('cors');
         if (corsCheck && corsCheck.status === 'WARNING') {
+         riskChildren.push({ id: 'risk-dbg', label: 'Debug / .map', sublabel: 'Exposed', icon: 'alert', status: 'warning', detail: dbgCheck.detail });
+        }
+        const corsCheck = findCheck('cors');
+        if (corsCheck && corsCheck.status === 'WARNING') {
             riskChildren.push({ id: 'risk-cors', label: 'Open CORS', sublabel: 'Wildcard', icon: 'alert', status: 'warning', detail: corsCheck.detail });
         }
         if (riskChildren.length > 0) {
@@ -382,10 +405,11 @@
             });
         }
 
+        const displayHost = (scan.idn && scan.idn.isIdn && scan.idn.unicode) ? scan.idn.unicode : scan.host;
         const gradeBadge = scan.analysis && scan.analysis.grade ? ` • Grade ${scan.analysis.grade}` : '';
         return {
             id: 'root-live',
-            label: truncateText(scan.host, 18),
+            label: truncateText(displayHost, 18),
             sublabel: `Score ${scan.score}/100${gradeBadge}`,
             icon: 'target',
             status: scan.score >= 80 ? 'root' : (scan.score >= 50 ? 'warning' : 'critical'),
@@ -395,12 +419,11 @@
         };
     }
 
-    // Balanced 3-column card layout that fills the SVG canvas cleanly
     function computeTreeLayout(root) {
-        const COL_X = [126, 422, 728];
+        const COL_X = [118, 416, 728];
         const CARD_SIZES = [
             { w: 176, h: 52 },
-            { w: 174, h: 46 },
+            { w: 192, h: 46 },
             { w: 206, h: 42 }
         ];
         const ROW_GAP = 56;
@@ -458,18 +481,15 @@
     function appendBackdropArtwork(svg, layout, rootPlaced) {
         const defs = createSvgEl('defs');
 
-        // Fine 24px blueprint grid
         const smallGrid = createSvgEl('pattern', { id: 'bp-grid-sm', width: 24, height: 24, patternUnits: 'userSpaceOnUse' });
         smallGrid.appendChild(createSvgEl('path', { d: 'M 24 0 L 0 0 0 24', fill: 'none', stroke: '#bae0ff', 'stroke-opacity': '0.06', 'stroke-width': '0.75' }));
         defs.appendChild(smallGrid);
 
-        // Major 96px CAD grid
         const bigGrid = createSvgEl('pattern', { id: 'bp-grid-lg', width: 96, height: 96, patternUnits: 'userSpaceOnUse' });
         bigGrid.appendChild(createSvgEl('rect', { width: 96, height: 96, fill: 'url(#bp-grid-sm)' }));
         bigGrid.appendChild(createSvgEl('path', { d: 'M 96 0 L 0 0 0 96', fill: 'none', stroke: '#7ce0ff', 'stroke-opacity': '0.11', 'stroke-width': '0.9' }));
         defs.appendChild(bigGrid);
 
-        // Soft radial spotlight anchored behind the root target node
         const cxPct = Math.round((rootPlaced.x / layout.width) * 100) + '%';
         const cyPct = Math.round((rootPlaced.y / layout.height) * 100) + '%';
         const spot = createSvgEl('radialGradient', { id: 'topo-core-glow', cx: cxPct, cy: cyPct, r: '55%' });
@@ -478,7 +498,6 @@
         spot.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#091e3d', 'stop-opacity': '0' }));
         defs.appendChild(spot);
 
-        // Subtle SVG drop glow filter for selected/root cards
         const glowFilter = createSvgEl('filter', { id: 'topo-node-glow', x: '-25%', y: '-25%', width: '150%', height: '150%' });
         glowFilter.appendChild(createSvgEl('feGaussianBlur', { stdDeviation: '3.2', result: 'blur' }));
         const merge = createSvgEl('feMerge');
@@ -489,11 +508,9 @@
 
         svg.appendChild(defs);
 
-        // Background layers
         svg.appendChild(createSvgEl('rect', { width: '100%', height: '100%', fill: 'url(#bp-grid-lg)' }));
         svg.appendChild(createSvgEl('rect', { width: '100%', height: '100%', fill: 'url(#topo-core-glow)' }));
 
-        // Subtle radar range rings centered behind root node
         const radarGroup = createSvgEl('g', { opacity: '0.22', 'pointer-events': 'none' });
         [96, 178, 270].forEach((r, idx) => {
             radarGroup.appendChild(createSvgEl('circle', {
@@ -509,11 +526,10 @@
         });
         svg.appendChild(radarGroup);
 
-        // Subtle CAD column guide lines + headers
         const guideGroup = createSvgEl('g', { opacity: '0.32', 'pointer-events': 'none' });
         const colMeta = [
-            { x: 126, label: '01 // TARGET' },
-            { x: 422, label: '02 // MODULES' },
+            { x: 118, label: '01 // TARGET' },
+            { x: 416, label: '02 // MODULES' },
             { x: 728, label: '03 // SIGNALS' }
         ];
         colMeta.forEach(cm => {
@@ -531,12 +547,22 @@
         });
         svg.appendChild(guideGroup);
 
-        // Minimal corner reticle brackets
         const w = layout.width;
         const h = layout.height;
         const reticles = createSvgEl('g', { stroke: '#7ce0ff', 'stroke-opacity': '0.35', 'stroke-width': '1.2', fill: 'none', 'pointer-events': 'none' });
         reticles.appendChild(createSvgEl('path', { d: `M 10 22 L 10 10 L 22 10 M ${w - 22} 10 L ${w - 10} 10 L ${w - 10} 22 M 10 ${h - 22} L 10 ${h - 10} L 22 ${h - 10} M ${w - 22} ${h - 10} L ${w - 10} ${h - 10} L ${w - 10} ${h - 22}` }));
         svg.appendChild(reticles);
+    }
+
+    function applySvgZoom() {
+        const svg = document.getElementById('topology-svg');
+        const label = document.getElementById('topo-zoom-level');
+        if (!svg) return;
+        svg.style.transform = '';
+        svg.style.minWidth = Math.round(620 * currentScale) + 'px';
+        svg.style.width = currentScale > 1 ? Math.round(100 * currentScale) + '%' : '100%';
+        svg.style.height = Math.round(baseSvgHeight * currentScale) + 'px';
+        if (label) label.textContent = Math.round(currentScale * 100) + '%';
     }
 
     function renderTree(animateParentId = null) {
@@ -546,7 +572,13 @@
         const layout = computeTreeLayout(treeRoot);
         const rootPlaced = layout.nodes[0];
         svg.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
-        svg.style.height = Math.min(580, Math.max(340, layout.height)) + 'px';
+        baseSvgHeight = Math.min(580, Math.max(340, layout.height));
+        applySvgZoom();
+
+        const wrap = document.getElementById('topology-scroll-wrap');
+        if (wrap && animateParentId === 'ALL') {
+            wrap.scrollLeft = 0;
+        }
 
         while (svg.firstChild) svg.removeChild(svg.firstChild);
 
@@ -554,7 +586,6 @@
 
         const reducedMotion = prefersReducedMotion();
 
-        // Layer 1: Curved Connector Paths + Subtle Live Data-Flow Pulses
         const edgeLayer = createSvgEl('g');
         layout.edges.forEach((edge, idx) => {
             const x1 = edge.from.x + edge.from.w / 2;
@@ -565,7 +596,6 @@
             const dStr = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
             const style = STATUS_STYLES[edge.to.node.status] || STATUS_STYLES.info;
 
-            // Soft under-glow path
             edgeLayer.appendChild(createSvgEl('path', {
                 d: dStr,
                 fill: 'none',
@@ -583,11 +613,9 @@
             });
             edgeLayer.appendChild(path);
 
-            // Connection terminal pins on card edges
             edgeLayer.appendChild(createSvgEl('circle', { cx: x1, cy: y1, r: 2.5, fill: style.stroke, opacity: '0.85' }));
             edgeLayer.appendChild(createSvgEl('circle', { cx: x2, cy: y2, r: 2.5, fill: style.stroke, opacity: '0.85' }));
 
-            // Animated data packet dot flowing from parent to child
             if (!reducedMotion) {
                 const pulse = createSvgEl('circle', {
                     r: '2.4',
@@ -602,9 +630,8 @@
                 });
                 pulse.appendChild(anim);
                 edgeLayer.appendChild(pulse);
-            }
-
-            const shouldAnimate = !reducedMotion && (animateParentId === 'ALL' || animateParentId === edge.from.node.id);
+               }
+           const shouldAnimate = !reducedMotion && (animateParentId === 'ALL' || animateParentId === edge.from.node.id);
             if (shouldAnimate) {
                 requestAnimationFrame(() => {
                     try {
@@ -620,7 +647,6 @@
         });
         svg.appendChild(edgeLayer);
 
-        // Layer 2: Structured Blueprint SVG Node Cards
         const nodeLayer = createSvgEl('g');
         for (const item of layout.nodes) {
             const { node, x, y, w, h, parent } = item;
@@ -641,7 +667,6 @@
                 inner.setAttribute('class', 'tree-node-enter');
             }
 
-            // Card base container
             const cardRect = createSvgEl('rect', {
                 x: -halfW,
                 y: -halfH,
@@ -659,7 +684,6 @@
             }
             inner.appendChild(cardRect);
 
-            // Left vertical status accent strip
             inner.appendChild(createSvgEl('rect', {
                 x: -halfW,
                 y: -halfH + 4,
@@ -669,7 +693,6 @@
                 fill: style.accent
             }));
 
-            // Vector Icon Badge on left side of card
             const iconBoxX = -halfW + 11;
             const iconBoxY = -12;
             inner.appendChild(createSvgEl('rect', {
@@ -696,9 +719,8 @@
             }));
             inner.appendChild(iconG);
 
-            // Primary Node Title + Sublabel
             const textX = iconBoxX + 31;
-            const maxChars = hasChildren ? 15 : 20;
+            const maxChars = hasChildren ? 17 : 20;
 
             const labelText = createSvgEl('text', {
                 x: textX,
@@ -726,7 +748,6 @@
                 inner.appendChild(subText);
             }
 
-            // Understated Expand/Collapse chip on right edge of parent cards
             if (hasChildren) {
                 const chipX = halfW - 23;
                 const chipY = -9;
@@ -797,14 +818,11 @@
     }
 
     window.zoomTopology = function (delta) {
-        const svg = document.getElementById('topology-svg');
-        const label = document.getElementById('topo-zoom-level');
-        if (!svg) return;
-        currentScale = delta === 0 ? 1 : Math.max(0.75, Math.min(1.35, +(currentScale + delta).toFixed(2)));
-        svg.style.transform = `scale(${currentScale})`;
-        if (label) label.textContent = Math.round(currentScale * 100) + '%';
+        currentScale = delta === 0 ? 1 : Math.max(0.55, Math.min(1.4, +(currentScale + delta).toFixed(2)));
+        applySvgZoom();
     };
-   window.toggleAllTopologyBranches = function (expand) {
+
+    window.toggleAllTopologyBranches = function (expand) {
         if (!treeRoot) return;
         setAllExpanded(treeRoot, expand);
         treeRoot.expanded = true;
