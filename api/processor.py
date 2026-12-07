@@ -23,6 +23,7 @@ SENSITIVE_PORTS = {
 }
 
 OWASP_RULES = [
+    ("homograph", "A07:2021 Identification & Spoofing", "P0", "Do NOT enter credentials or trust this URL. Punycode/IDN lookalike spoofing detected; verify the true ASCII domain."),
     ("key", "A02:2021 Cryptographic Failures", "P0", "Rotate exposed credentials immediately and move all secrets to server-side environment variables."),
     ("error", "A05:2021 Security Misconfiguration", "P1", "Disable stack traces, debug mode, and raw database error output in production."),
     ("form", "A03:2021 Injection / Transport", "P1", "Switch all <form> actions to HTTPS and remove inline javascript: event handlers."),
@@ -114,12 +115,16 @@ def analyze_scan(payload: dict) -> dict:
     tls_info = payload.get("tls") if isinstance(payload.get("tls"), dict) else {}
     dns_info = payload.get("dns") if isinstance(payload.get("dns"), dict) else {}
     open_ports = payload.get("open_ports") if isinstance(payload.get("open_ports"), list) else []
+    idn_info = payload.get("idn") if isinstance(payload.get("idn"), dict) else {}
 
     priority_rank = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
     findings = []
     owasp_counts = {}
     critical_count = 0
     has_exposed_db = False
+
+    if idn_info.get("verdict") == "SPOOFED_HOMOGRAPH":
+        critical_count += 2
 
     for chk in checks:
         if not isinstance(chk, dict):
@@ -219,6 +224,10 @@ def analyze_scan(payload: dict) -> dict:
         f"--- PYTHON RISK INTELLIGENCE ENGINE (triscout-py/2.4) ---",
         f"[i] Security Grade: {grade} | Risk Tier: {risk_level} | Actionable Findings: {len(findings)}",
     ]
+    if idn_info.get("isIdn"):
+        summary_lines.append(
+            f"[i] IDN Punycode: {idn_info.get('punycode', '')} -> {idn_info.get('unicode', '')} ({idn_info.get('verdict', '')})"
+        )
     if top_actions:
         for idx, f in enumerate(top_actions, 1):
             summary_lines.append(f"[{f['priority']}] #{idx} {f['control']} ({f['owasp']}) -> {f['action']}")
@@ -323,4 +332,3 @@ class handler(BaseHTTPRequestHandler):
 
         result = analyze_scan(payload)
         self._send_json(200, result, allowed_origin=origin)
-        
