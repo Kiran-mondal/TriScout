@@ -1759,3 +1759,16 @@ app.use((err, req, res, next) => {
 });
 
 module.exports = app;
+
+// ---------------------------------------------------------------------------
+// Local / container entrypoint. On Vercel the platform imports the exported
+// app and handles the listener itself, so only start one when this file is
+// executed directly (`npm start`, `node web_dashboard/server.js`).
+// ---------------------------------------------------------------------------
+if (require.main === module) {
+    const port = Number(process.env.PORT) || 3000;
+    app.listen(port, () => {
+        logFlow('INFO', 'SERVER_STARTED', { port, url: `http://localhost:${port}` });
+        console.log(`TriScout TAC-OPS console listening on http://localhost:${port}`);
+    });
+}

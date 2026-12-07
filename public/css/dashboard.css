@@ -9,6 +9,27 @@
     --bp-grid-minor: rgba(186, 224, 255, 0.05);
     --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    /* ------------------------------------------------------------------
+       ELEVATION SCALE
+       Light falls from above: every raised board catches a thin highlight
+       on its top edge and drops a soft, blurred shadow underneath, so
+       stacked layers read as physically above the blueprint canvas.
+       ------------------------------------------------------------------ */
+    --lift-1: 0 1px 2px rgba(4, 15, 35, 0.45),
+              0 6px 14px -6px rgba(4, 15, 35, 0.55);
+    --lift-2: 0 2px 4px rgba(4, 15, 35, 0.4),
+              0 14px 30px -10px rgba(4, 15, 35, 0.62),
+              0 32px 56px -28px rgba(3, 10, 24, 0.72);
+    --lift-3: 0 3px 6px rgba(4, 15, 35, 0.45),
+              0 22px 46px -14px rgba(4, 15, 35, 0.7),
+              0 54px 90px -40px rgba(3, 10, 24, 0.82);
+    --sheen: linear-gradient(
+        180deg,
+        rgba(230, 243, 255, 0.085) 0%,
+        rgba(230, 243, 255, 0.015) 42%,
+        rgba(4, 15, 35, 0.16) 100%
+    );
     scrollbar-color: rgba(186, 224, 255, 0.45) #091e3d;
     scrollbar-width: thin;
 }
@@ -42,14 +63,16 @@ body.blueprint-canvas {
    FROSTED BLUEPRINT GLASS BLUR & SMOOTH HOVER/PRESS TRANSITIONS
    ===================================================================== */
 .bp-panel {
-    background: var(--bp-glass);
+    background-color: var(--bp-glass);
+    background-image: var(--sheen);
     backdrop-filter: blur(14px) saturate(135%);
     -webkit-backdrop-filter: blur(14px) saturate(135%);
     border: 1.5px solid var(--bp-line-soft);
     box-shadow:
-        inset 0 1px 0 rgba(230, 243, 255, 0.2),
+        inset 0 1px 0 rgba(230, 243, 255, 0.22),
+        inset 0 -1px 0 rgba(4, 15, 35, 0.5),
         0 0 0 2px rgba(10, 32, 66, 0.48),
-        0 12px 30px rgba(4, 15, 35, 0.48);
+        var(--lift-2);
     contain: layout style;
     transition:
         transform 240ms var(--ease-smooth),
@@ -59,23 +82,28 @@ body.blueprint-canvas {
 }
 
 .bp-panel:hover {
-    background: rgba(18, 55, 108, 0.78);
+    background-color: rgba(18, 55, 108, 0.78);
+    background-image: var(--sheen);
     border-color: rgba(186, 224, 255, 0.62);
+    transform: translateY(-2px);
     box-shadow:
-        inset 0 1px 0 rgba(230, 243, 255, 0.3),
+        inset 0 1px 0 rgba(230, 243, 255, 0.32),
+        inset 0 -1px 0 rgba(4, 15, 35, 0.5),
         0 0 0 2px rgba(10, 32, 66, 0.55),
-        0 16px 38px rgba(4, 15, 35, 0.62);
+        var(--lift-3);
 }
 
 .bp-frame {
-    background: var(--bp-glass-strong);
+    background-color: var(--bp-glass-strong);
+    background-image: var(--sheen);
     backdrop-filter: blur(18px) saturate(145%);
     -webkit-backdrop-filter: blur(18px) saturate(145%);
     border: 1.5px solid var(--bp-line);
     box-shadow:
-        inset 0 1px 0 rgba(230, 243, 255, 0.26),
+        inset 0 1px 0 rgba(230, 243, 255, 0.3),
+        inset 0 -1px 0 rgba(4, 15, 35, 0.55),
         0 0 0 3px rgba(10, 32, 66, 0.6),
-        0 20px 46px rgba(4, 15, 35, 0.68);
+        var(--lift-3);
     contain: layout style;
     transition: border-color 220ms ease, box-shadow 260ms var(--ease-smooth);
 }
@@ -84,6 +112,23 @@ header,
 #mobileSidebar {
     backdrop-filter: blur(18px) saturate(150%);
     -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+
+/* Top bar floats above the page and drops its shadow onto it */
+header {
+    box-shadow:
+        inset 0 1px 0 rgba(230, 243, 255, 0.14),
+        0 1px 0 rgba(186, 224, 255, 0.16),
+        0 10px 22px -14px rgba(3, 10, 24, 0.9),
+        0 26px 44px -30px rgba(3, 10, 24, 0.85);
+}
+
+/* Sidebar sits above the canvas and casts to its right */
+#mobileSidebar {
+    box-shadow:
+        inset -1px 0 0 rgba(4, 15, 35, 0.5),
+        6px 0 18px -6px rgba(3, 10, 24, 0.72),
+        22px 0 52px -26px rgba(3, 10, 24, 0.88);
 }
 
 #sidebarOverlay {
@@ -98,6 +143,9 @@ header,
     -webkit-backdrop-filter: blur(8px);
     border: 1.5px solid rgba(186, 224, 255, 0.45);
     color: #ffffff;
+    box-shadow:
+        inset 0 2px 5px rgba(3, 10, 24, 0.6),
+        inset 0 -1px 0 rgba(230, 243, 255, 0.07);
     transition: border-color 200ms ease, box-shadow 220ms var(--ease-smooth), background-color 200ms ease;
 }
 .bp-input:focus {
@@ -125,8 +173,19 @@ button:active:not(:disabled) {
     transform: scale(0.975);
 }
 
+.ledger-card {
+    box-shadow:
+        inset 0 1px 0 rgba(230, 243, 255, 0.13),
+        inset 0 -1px 0 rgba(4, 15, 35, 0.42),
+        var(--lift-1);
+}
+
 .ledger-card:hover {
     transform: translateY(-2px);
+    box-shadow:
+        inset 0 1px 0 rgba(230, 243, 255, 0.2),
+        inset 0 -1px 0 rgba(4, 15, 35, 0.42),
+        var(--lift-2);
 }
 
 :focus-visible {
@@ -299,4 +358,62 @@ main {
     button {
         transition: none !important;
     }
+}
+
+/* =====================================================================
+   SUNKEN SURFACES — recessed panels read as cut INTO the board,
+   the visual opposite of the raised .bp-panel / .bp-frame boards.
+   ===================================================================== */
+#terminal-body,
+#reportPreview,
+#topology-scroll-wrap {
+    box-shadow:
+        inset 0 10px 22px -16px rgba(0, 0, 0, 0.95),
+        inset 0 -1px 0 rgba(230, 243, 255, 0.06),
+        inset 0 0 0 1px rgba(186, 224, 255, 0.1);
+}
+
+/* Code/CLI block in the CLI tab sits in its own recessed well */
+#tab-cli .bg-\[\#081933\] {
+    box-shadow:
+        inset 0 10px 22px -16px rgba(0, 0, 0, 0.9),
+        inset 0 0 0 1px rgba(186, 224, 255, 0.08);
+}
+
+/* Buttons gain a small contact shadow so they sit on top of the board */
+.bp-panel button:not(:disabled),
+.bp-frame button:not(:disabled) {
+    box-shadow: 0 2px 6px -3px rgba(3, 10, 24, 0.85);
+}
+
+.bp-panel button:not(:disabled):hover,
+.bp-frame button:not(:disabled):hover {
+    box-shadow: 0 4px 12px -4px rgba(3, 10, 24, 0.9);
+}
+
+/* =====================================================================
+   MATERIAL SYMBOLS ICON FONT
+   The Google Fonts stylesheet only ships the @font-face for some
+   user-agents, so the ligature class is declared here to guarantee
+   icons never fall back to their text names (grid_view, radar, ...).
+   ===================================================================== */
+.material-symbols-outlined {
+    font-family: 'Material Symbols Outlined', sans-serif;
+    font-weight: normal;
+    font-style: normal;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Zero-specificity so Tailwind text-* size utilities still win */
+:where(.material-symbols-outlined) {
+    font-size: 24px;
 }

@@ -33,10 +33,10 @@
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" href="/css/dashboard.css" as="style" />
+    <link rel="preload" href="/css/dashboard.css?v=2.4.2" as="style" />
     <link rel="preload" href="/logo.svg" as="image" fetchpriority="high" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/dashboard.css?v=2.4.2" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -227,22 +227,6 @@
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] text-[#bae0ff] uppercase">Missing / Warnings</span>
                             <span id="metric-vuln-tag" class="text-[10px] text-[#bae0ff] bg-[#091e3d] border border-[#bae0ff]/40 px-2 py-0.5">No Scan</span>
-                        </div>
-                        <div class="flex items-baseline justify-between mb-3">
-                            <span id="metric-vuln-total" class="text-3xl text-amber-300 font-bold">0</span>
-                            <span class="material-symbols-outlined text-amber-300 text-2xl">warning</span>
-                        </div>
-                        <div class="flex items-center gap-1.5 pt-2 border-t border-[#bae0ff]/30 text-[10px]">
-                            <span class="px-2 py-0.5 bg-red-950/80 border border-red-400/70 text-red-200 font-bold"><span id="pill-crit">0</span> Crit</span>
-                            <span class="px-2 py-0.5 bg-[#091e3d] border border-amber-300/60 text-amber-300"><span id="pill-high">0</span> Warn</span>
-                            <span class="px-2 py-0.5 bg-[#091e3d] border border-[#39ff88]/60 text-[#39ff88]"><span id="pill-low">0</span> Secure</span>
-                        </div>
-                    </div>
-
-                    <div data-mascot-ledge onclick="switchTab(null, 'scanner')" class="bp-panel p-5 rounded-sm hover:border-red-400 cursor-pointer transition-all">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-[10px] text-[#bae0ff] uppercase">Critical Leaks</span>
-                            <span id="crit-status-label" class="text-[10px] text-[#ffb4ab] font-bold">0 EXPOSED</span>
                         </div>
                         <div class="flex items-baseline justify-between mb-3">
                             <span id="metric-vuln-total" class="text-3xl text-amber-300 font-bold">0</span>
@@ -777,8 +761,8 @@
     </div>
 
     <!-- Modular Deferred Scripts -->
-    <script defer src="/js/mascot-engine.js"></script>
-    <script defer src="/js/topology-tree.js"></script>
-    <script defer src="/js/dashboard.js"></script>
+    <script defer src="/js/mascot-engine.js?v=2.4.2"></script>
+    <script defer src="/js/topology-tree.js?v=2.4.2"></script>
+    <script defer src="/js/dashboard.js?v=2.4.2"></script>
 </body>
 </html>

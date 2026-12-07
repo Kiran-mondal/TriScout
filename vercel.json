@@ -32,7 +32,7 @@
     {
       "src": "/(style\\.css|logo\\.svg|og-image\\.png|sitemap\\.xml|robots\\.txt|llms\\.txt|css/.*|js/.*)",
       "headers": {
-        "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+        "Cache-Control": "public, max-age=0, must-revalidate",
         "X-Content-Type-Options": "nosniff"
       },
       "dest": "/web_dashboard/server.js"
