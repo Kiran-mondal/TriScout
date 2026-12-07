@@ -92,6 +92,16 @@ function applyTabDomSwitch(tabId) {
         }
     }
 
+    // Repaint the SVG topology whenever Overview becomes visible again, so the
+    // diagram is never left blank after a tab round-trip.
+    if (tabId === 'overview' && window.TriScoutTopology && typeof window.TriScoutTopology.refresh === 'function') {
+        try {
+            window.TriScoutTopology.refresh();
+        } catch (e) {
+            showRuntimeError('Topology refresh failed: ' + (e.message || 'unknown error'));
+        }
+    }
+
     document.querySelectorAll('.sidebar-item').forEach(link => link.classList.remove('sidebar-active'));
     const activeNav = document.querySelector('[data-tab="' + tabId + '"]');
     if (activeNav) activeNav.classList.add('sidebar-active');
@@ -665,6 +675,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 executeTargetAssessment();
             }
         });
+    }
+
+    // The topology script must be present, otherwise the panel would sit empty
+    // with no explanation for the operator.
+    if (!window.TriScoutTopology) {
+        const wrap = document.getElementById('topology-scroll-wrap');
+        if (wrap) {
+            const msg = document.createElement('div');
+            msg.className = 'w-full p-6 text-xs text-[#ffb4ab] border border-red-400/60 bg-red-950/40';
+            msg.textContent = 'Topology module did not load. Hard-reload the page (Ctrl+F5 / Cmd+Shift+R) to clear the cached script.';
+            wrap.appendChild(msg);
+        }
     }
 
     renderScanHistory();

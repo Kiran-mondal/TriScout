@@ -385,10 +385,6 @@
         }
         const corsCheck = findCheck('cors');
         if (corsCheck && corsCheck.status === 'WARNING') {
-         riskChildren.push({ id: 'risk-dbg', label: 'Debug / .map', sublabel: 'Exposed', icon: 'alert', status: 'warning', detail: dbgCheck.detail });
-        }
-        const corsCheck = findCheck('cors');
-        if (corsCheck && corsCheck.status === 'WARNING') {
             riskChildren.push({ id: 'risk-cors', label: 'Open CORS', sublabel: 'Wildcard', icon: 'alert', status: 'warning', detail: corsCheck.detail });
         }
         if (riskChildren.length > 0) {
@@ -817,6 +813,48 @@
         }
     }
 
+    /* ------------------------------------------------------------------
+       FAIL-SAFE RENDERING
+       If anything throws while building the graph, show a readable
+       message inside the panel instead of leaving an empty black box.
+       ------------------------------------------------------------------ */
+    function showTopologyMessage(message) {
+        const wrap = document.getElementById('topology-scroll-wrap');
+        if (!wrap) return;
+        let box = document.getElementById('topology-fallback');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'topology-fallback';
+            box.className = 'w-full p-6 text-xs text-[#ffb4ab] border border-red-400/60 bg-red-950/40';
+            wrap.appendChild(box);
+        }
+        box.textContent = message;
+    }
+
+    function clearTopologyMessage() {
+        const box = document.getElementById('topology-fallback');
+        if (box && box.parentNode) box.parentNode.removeChild(box);
+    }
+
+    function renderSafely(kind) {
+        try {
+            clearTopologyMessage();
+            const svg = document.getElementById('topology-svg');
+            if (svg) svg.style.display = '';
+            if (kind === 'scan') {
+                renderTree('ALL');
+            } else {
+                renderTree('ALL');
+            }
+            return true;
+        } catch (err) {
+            const svg = document.getElementById('topology-svg');
+            if (svg) svg.style.display = 'none';
+            showTopologyMessage('Topology render failed: ' + (err && err.message ? err.message : 'unknown error') + '. Run a new scan or reload the page.');
+            return false;
+        }
+    }
+
     window.zoomTopology = function (delta) {
         currentScale = delta === 0 ? 1 : Math.max(0.55, Math.min(1.4, +(currentScale + delta).toFixed(2)));
         applySvgZoom();
@@ -826,7 +864,11 @@
         if (!treeRoot) return;
         setAllExpanded(treeRoot, expand);
         treeRoot.expanded = true;
-        renderTree(expand ? 'ALL' : null);
+        try {
+            renderTree(expand ? 'ALL' : null);
+        } catch (err) {
+            showTopologyMessage('Topology render failed: ' + (err && err.message ? err.message : 'unknown error'));
+        }
     };
 
     window.TriScoutTopology = {
@@ -834,17 +876,38 @@
             treeRoot = buildTreeFromScan(scan);
             selectedNodeId = treeRoot.id;
             updateNodeInspector(treeRoot);
-            renderTree('ALL');
+            return renderSafely('scan');
         },
         resetDemo: function () {
             treeRoot = buildDemoTree();
             selectedNodeId = treeRoot.id;
             updateNodeInspector(treeRoot);
-            renderTree('ALL');
+            return renderSafely('demo');
+        },
+        // Re-paint the existing tree — used when the overview tab becomes
+        // visible again, so the diagram is never left half-drawn.
+        refresh: function () {
+            if (!treeRoot) return window.TriScoutTopology.resetDemo();
+            return renderSafely('refresh');
         }
     };
 
-    window.addEventListener('DOMContentLoaded', () => {
-        window.TriScoutTopology.resetDemo();
+    function bootTopology() {
+        try {
+            window.TriScoutTopology.resetDemo();
+        } catch (err) {
+            showTopologyMessage('Topology could not start: ' + (err && err.message ? err.message : 'unknown error') + '.');
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', bootTopology);
+    } else {
+        bootTopology();
+    }
+
+    // Redraw once the layout settles (fonts, sidebar width, mobile rotation)
+    window.addEventListener('load', () => {
+        if (treeRoot) renderSafely('refresh');
     });
 })();

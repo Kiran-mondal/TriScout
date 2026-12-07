@@ -85,13 +85,31 @@
             background-position: center center;
         }
         .bp-frame {
+            background-image: linear-gradient(
+                180deg,
+                rgba(230, 243, 255, 0.07) 0%,
+                rgba(230, 243, 255, 0.012) 45%,
+                rgba(4, 15, 35, 0.14) 100%
+            );
             border: 1.5px solid var(--bp-line);
-            box-shadow: 0 0 0 3px rgba(14, 43, 84, 0.65), 0 20px 50px rgba(4, 15, 35, 0.8);
+            /* Light from above: thin highlight on the top edge, deep soft
+               shadow pooling underneath so the card floats over the grid. */
+            box-shadow:
+                inset 0 1px 0 rgba(230, 243, 255, 0.3),
+                inset 0 -1px 0 rgba(4, 15, 35, 0.55),
+                0 0 0 3px rgba(14, 43, 84, 0.65),
+                0 3px 6px rgba(4, 15, 35, 0.45),
+                0 22px 46px -14px rgba(4, 15, 35, 0.7),
+                0 54px 90px -40px rgba(3, 10, 24, 0.85);
         }
         .bp-input {
             background: rgba(10, 31, 64, 0.8);
             border: 1.5px solid rgba(186, 224, 255, 0.45);
             color: #ffffff;
+            /* Pressed into the card rather than resting on it */
+            box-shadow:
+                inset 0 2px 5px rgba(3, 10, 24, 0.6),
+                inset 0 -1px 0 rgba(230, 243, 255, 0.07);
             transition: border-color 0.2s, box-shadow 0.2s;
         }
         .bp-input:focus {
