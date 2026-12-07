@@ -417,3 +417,71 @@ main {
 :where(.material-symbols-outlined) {
     font-size: 24px;
 }
+
+/* =====================================================================
+   NAUGHTY BOY MISCHIEF — idle antics for the mini mascot
+   Poses use the individual `rotate` / `scale` / `translate` properties so
+   they compose on top of the engine's inline translate3d positioning and
+   never fight the rig for the transform slot.
+   ===================================================================== */
+#dash-mini-mascot {
+    transform-origin: 50% 86%;   /* pivot near the feet, like a real kid */
+}
+
+@keyframes dashNaughtyGiggle {
+    0%, 100% { rotate: 0deg; scale: 1; }
+    18%      { rotate: -7deg; scale: 1.05 0.96; }
+    38%      { rotate: 6deg;  scale: 0.96 1.05; }
+    58%      { rotate: -5deg; scale: 1.03 0.97; }
+    78%      { rotate: 3deg;  scale: 0.99 1.01; }
+}
+
+@keyframes dashSneakyPeek {
+    0%   { translate: 0 0;     rotate: 0deg; }
+    16%  { translate: 0 12px;  rotate: -3deg; }   /* ducks down low */
+    42%  { translate: 0 11px;  rotate: -6deg; }   /* stays low */
+    58%  { translate: 0 2px;   rotate: 5deg; }    /* pops up to peek */
+    72%  { translate: 0 11px;  rotate: -2deg; }   /* ducks again */
+    100% { translate: 0 0;     rotate: 0deg; }
+}
+
+@keyframes dashCaughtStartle {
+    0%   { translate: 0 0;    rotate: 0deg;   scale: 1; }
+    14%  { translate: 0 -1px; rotate: -10deg; scale: 1.1 0.9; }
+    34%  { translate: 0 -5px; rotate: 9deg;   scale: 0.94 1.08; }
+    58%  { translate: 0 0;    rotate: -5deg;  scale: 1.06 0.94; }
+    80%  { translate: 0 0;    rotate: 3deg;   scale: 0.99 1.01; }
+    100% { translate: 0 0;    rotate: 0deg;   scale: 1; }
+}
+
+@keyframes dashCheekyWiggle {
+    0%, 100% { rotate: 0deg; }
+    25%      { rotate: -4deg; }
+    75%      { rotate: 4deg; }
+}
+
+#dash-mini-mascot.mascot-naughty-giggle {
+    animation: dashNaughtyGiggle 360ms ease-in-out 2 both;
+}
+
+#dash-mini-mascot.mascot-sneaky-peek {
+    animation: dashSneakyPeek 2600ms ease-in-out both;
+}
+
+#dash-mini-mascot.mascot-caught-startle {
+    animation: dashCaughtStartle 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+#dash-mini-mascot.mascot-cheeky-wiggle {
+    animation: dashCheekyWiggle 700ms ease-in-out 2 both;
+}
+
+/* Mischief is movement — switch it off for reduced-motion users */
+@media (prefers-reduced-motion: reduce) {
+    #dash-mini-mascot.mascot-naughty-giggle,
+    #dash-mini-mascot.mascot-sneaky-peek,
+    #dash-mini-mascot.mascot-caught-startle,
+    #dash-mini-mascot.mascot-cheeky-wiggle {
+        animation: none !important;
+    }
+}

@@ -221,6 +221,10 @@
         .mascot-giggle {
             animation: naughtyGiggle 0.3s ease-in-out infinite !important;
         }
+        /* Naughty boy burst: a few giggles, then back to normal */
+        .mascot-naughty {
+            animation: naughtyGiggle 0.3s ease-in-out 5 !important;
+        }
         .mascot-hop {
             animation: playfulHop 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
         }
@@ -953,11 +957,53 @@
             }
         }
 
+        // ------------------------------------------------------------------
+        // NAUGHTY BOY IDLE: every so often the little guy giggles to himself
+        // like he is up to something. Paused while the operator is typing a
+        // passkey, and skipped entirely for reduced-motion users.
+        // ------------------------------------------------------------------
+        let naughtyTimer = null;
+        const reduceMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        function playNaughtyBurst() {
+            const bodyRoot = document.getElementById('mascot-body-root');
+            const badge = document.getElementById('mascot-state-badge');
+            if (!bodyRoot || !badge) return;
+            if (isPasswordFocused || (reduceMotionQuery && reduceMotionQuery.matches)) return;
+
+            const previousBadge = badge.innerText;
+            const previousClass = badge.className;
+            bodyRoot.classList.remove('mascot-naughty');
+            void bodyRoot.offsetWidth;
+            bodyRoot.classList.add('mascot-naughty');
+            badge.innerText = 'MOOD: UP TO NO GOOD';
+            badge.className = 'text-[#39ff88] font-bold';
+
+            setTimeout(() => {
+                bodyRoot.classList.remove('mascot-naughty');
+                if (!isPasswordFocused) {
+                    badge.innerText = previousBadge;
+                    badge.className = previousClass;
+                }
+            }, 1650);
+        }
+
+        function scheduleNaughtyIdle() {
+            clearTimeout(naughtyTimer);
+            const gap = 20000 + Math.random() * 16000;
+            naughtyTimer = setTimeout(() => {
+                playNaughtyBurst();
+                scheduleNaughtyIdle();
+            }, gap);
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             if (window.Telegram && window.Telegram.WebApp) {
                 window.Telegram.WebApp.expand();
                 window.Telegram.WebApp.ready();
             }
+
+            scheduleNaughtyIdle();
 
             const svgEl = document.getElementById('mascot-svg');
 
