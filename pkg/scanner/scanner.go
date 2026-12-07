@@ -73,6 +73,7 @@ type ScanResult struct {
 	HTTPStatus int     `json:"httpStatus"`
 	LatencyMs  int64   `json:"latencyMs"`
 	Score      int     `json:"score"`
+	IDN        IDNInfo `json:"idn"`
 	TLS        TLSInfo `json:"tls"`
 	DNS        DNSInfo `json:"dns"`
 	Checks     []Check `json:"checks"`
@@ -209,7 +210,18 @@ func ScanTarget(ctx context.Context, rawTarget string) (*ScanResult, error) {
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
 		return nil, errors.New("invalid HTTP/HTTPS target URL")
 	}
+
 	hostname := parsed.Hostname()
+	idnInfo := AnalyzeDomainIDN(hostname)
+	if idnInfo.Punycode != "" && idnInfo.Punycode != hostname {
+		hostname = idnInfo.Punycode
+		if parsed.Port() != "" {
+			parsed.Host = net.JoinHostPort(hostname, parsed.Port())
+		} else {
+			parsed.Host = hostname
+		}
+		target = parsed.String()
+	}
 
 	// Run DNS inspection concurrently while executing the HTTP + TLS probe
 	var dnsInfo DNSInfo
@@ -246,6 +258,39 @@ func ScanTarget(ctx context.Context, rawTarget string) (*ScanResult, error) {
 	resp, err := client.Do(req)
 	if err != nil {
 		wg.Wait()
+		if strings.Contains(strings.ToLower(err.Error()), "ethical guardrail") {
+			return nil, err
+		}
+		// Return decoded IDN homograph report even if the spoofed domain is offline
+		if idnInfo.IsIDN {
+			status := "NOTICE"
+			penalty := 0
+			if idnInfo.Verdict == "SPOOFED_HOMOGRAPH" {
+				status = "CRITICAL"
+				penalty = 40
+			} else if idnInfo.Verdict == "SUSPICIOUS_IDN" {
+				status = "WARNING"
+				penalty = 20
+			}
+			score := 100 - penalty
+			rep := fmt.Sprintf("--- TRISCOUT GO RECON ENGINE AUDIT FOR: %s ---\n[i] Punycode: %s -> Unicode: %s | Verdict: %s\n[!] IDN Homograph & Punycode: %s (%s)\n[-] Target Reachability: OFFLINE (%v)\n\nOVERALL SECURITY SCORE: %d/100",
+				target, idnInfo.Punycode, idnInfo.Unicode, idnInfo.Verdict, status, idnInfo.Reason, err, score)
+			return &ScanResult{
+				Success:    true,
+				Engine:     "triscout-go/2.4",
+				Target:     target,
+				HTTPStatus: 0,
+				LatencyMs:  time.Since(start).Milliseconds(),
+				Score:      score,
+				IDN:        idnInfo,
+				DNS:        dnsInfo,
+				Checks: []Check{
+					{Name: "IDN Homograph & Punycode", Status: status, Category: "Domain Spoofing", Impact: fmt.Sprintf("-%d pts", penalty), Detail: idnInfo.Reason},
+					{Name: "Target Reachability", Status: "NOTICE", Category: "Network", Impact: "0 pts", Detail: "Target did not respond over HTTP/DNS; IDN homograph check completed offline."},
+				},
+				Report: rep,
+			}, nil
+		}
 		return nil, err
 	}
 	defer resp.Body.Close()
@@ -283,11 +328,16 @@ func ScanTarget(ctx context.Context, rawTarget string) (*ScanResult, error) {
 	}
 
 	score := 100
-	checks := make([]Check, 0, 12)
+	checks := make([]Check, 0, 13)
 	var report strings.Builder
 	fmt.Fprintf(&report, "--- TRISCOUT GO RECON ENGINE AUDIT FOR: %s ---\n", target)
 	fmt.Fprintf(&report, "[i] Page Title: %s | HTTP %d | Latency: %dms\n", title, resp.StatusCode, time.Since(start).Milliseconds())
 	fmt.Fprintf(&report, "[i] DOM: %d Script(s), %d Form(s) | IPs: %s\n", len(scriptTagRegex.FindAllStringIndex(htmlBody, -1)), len(formTagRegex.FindAllStringIndex(htmlBody, -1)), strings.Join(dnsInfo.IPs, ", "))
+	if idnInfo.IsIDN {
+		fmt.Fprintf(&report, "[!] IDN Punycode: %s -> Unicode: %s | Lookalike: %s | Verdict: %s\n", idnInfo.Punycode, idnInfo.Unicode, idnInfo.Skeleton, idnInfo.Verdict)
+	} else {
+		fmt.Fprintf(&report, "[i] IDN / Punycode: %s (Clean ASCII)\n", idnInfo.Punycode)
+	}
 	if tlsInfo.Enabled {
 		fmt.Fprintf(&report, "[i] TLS: %s (%s) | Cert Expires in %d day(s)\n\n", tlsInfo.Version, tlsInfo.Issuer, tlsInfo.DaysLeft)
 	} else {
@@ -308,6 +358,18 @@ func ScanTarget(ctx context.Context, rawTarget string) (*ScanResult, error) {
 			prefix = "[-]"
 		}
 		fmt.Fprintf(&report, "%s %s: %s (%s)\n", prefix, name, status, detail)
+	}
+
+	// 0. IDN Homograph & Punycode Spoofing Check
+	switch idnInfo.Verdict {
+	case "SPOOFED_HOMOGRAPH":
+		addCheck("IDN Homograph & Punycode", "CRITICAL", "Domain Spoofing", 35, idnInfo.Reason)
+	case "SUSPICIOUS_IDN":
+		addCheck("IDN Homograph & Punycode", "WARNING", "Domain Spoofing", 15, idnInfo.Reason)
+	case "LEGITIMATE_IDN":
+		addCheck("IDN Homograph & Punycode", "NOTICE", "Domain Spoofing", 0, idnInfo.Reason)
+	default:
+		addCheck("IDN Homograph & Punycode", "SECURE", "Domain Spoofing", 0, idnInfo.Reason)
 	}
 
 	// 1. Error & Rollback Leaks
@@ -420,6 +482,7 @@ func ScanTarget(ctx context.Context, rawTarget string) (*ScanResult, error) {
 		HTTPStatus: resp.StatusCode,
 		LatencyMs:  time.Since(start).Milliseconds(),
 		Score:      score,
+		IDN:        idnInfo,
 		TLS:        tlsInfo,
 		DNS:        dnsInfo,
 		Checks:     checks,
