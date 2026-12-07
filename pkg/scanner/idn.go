@@ -35,7 +35,7 @@ type IDNInfo struct {
 	Reason            string   `json:"reason"`
 }
 
-// Common Cyrillic, Greek, and Latin-extended homoglyphs mapped to their Latin ASCII lookalike.
+// Cyrillic, Greek, and Latin-extended homoglyphs mapped to their Latin ASCII lookalikes.
 var confusableMap = map[rune]rune{
 	// Cyrillic
 	'\u0430': 'a', // а
@@ -121,7 +121,7 @@ func encodeDigit(d int) byte {
 	return byte('0' + (d - 26))
 }
 
-// PunycodeDecodeLabel decodes the part of a label after "xn--" per RFC 3492.
+// PunycodeDecodeLabel decodes the segment after "xn--" per RFC 3492.
 func PunycodeDecodeLabel(encoded string) (string, error) {
 	n := punyInitialN
 	i := 0
@@ -308,7 +308,6 @@ func isInvisibleOrBidi(r rune) bool {
 }
 
 func isBenignScriptPair(scripts map[string]bool) bool {
-	// Japanese domains legitimately mix Han + Kana (and occasionally Latin)
 	if len(scripts) == 2 && scripts["Han"] && scripts["Kana"] {
 		return true
 	}
@@ -410,7 +409,6 @@ func AnalyzeDomainIDN(rawHost string) IDNInfo {
 		if len(labelScripts) > 1 && !isBenignScriptPair(labelScripts) {
 			mixedScripts = true
 		}
-		// Whole-script confusable: every non-ASCII letter in this label mimics a Latin letter (e.g. Cyrillic "аррӏе")
 		if nonASCIILetters > 0 && confusableLetters == nonASCIILetters {
 			wholeScriptConfusable = true
 		}
@@ -432,7 +430,6 @@ func AnalyzeDomainIDN(rawHost string) IDNInfo {
 
 	impersonated := ""
 	if isIDN && len(skelLabels) > 1 {
-		// Check non-TLD labels for impersonated high-value brands
 		for _, lbl := range skelLabels[:len(skelLabels)-1] {
 			if protectedBrands[lbl] {
 				impersonated = lbl
