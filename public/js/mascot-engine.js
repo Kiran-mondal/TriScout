@@ -663,6 +663,10 @@
             state.hopEnergy = 1.0;
             svg.classList.add('mascot-blink');
             setTimeout(() => svg.classList.remove('mascot-blink'), 160);
+            // Poked him? He reacts like a kid caught doing something
+            if (naughtyEnabled && !prefersReducedMotion) {
+                setTimeout(() => { if (!state.isDragging) actCaught(); }, 220);
+            }
         }
     }
 
@@ -770,6 +774,99 @@
 
     window.addEventListener('resize', syncDockedOnResize, { passive: true });
 
+    // =========================================================================
+    // NAUGHTY BOY MISCHIEF ENGINE
+    // Every so often, when nobody is interacting with him, the little guy gets
+    // up to something: a giggle, a peek out from behind a panel, a cheeky
+    // wiggle, or a quick dash to another box. Reduced-motion users, hidden
+    // tabs, drags and terminal inspections all keep him still.
+    // =========================================================================
+    const MISCHIEF_GAP_MIN = 14000;
+    const MISCHIEF_GAP_MAX = 30000;
+    let mischiefTimer = null;
+    let mischiefBusy = false;
+    let naughtyEnabled = true;
+
+    function poseFor(cls, ms) {
+        wrap.classList.remove(cls);
+        void wrap.offsetWidth;              // restart the animation cleanly
+        wrap.classList.add(cls);
+        window.setTimeout(() => wrap.classList.remove(cls), ms);
+    }
+
+    function blinkFor(ms) {
+        svg.classList.add('mascot-blink');
+        window.setTimeout(() => svg.classList.remove('mascot-blink'), ms);
+    }
+
+    function mischiefAllowed() {
+        return naughtyEnabled &&
+            !prefersReducedMotion &&
+            !document.hidden &&
+            !state.isDragging &&
+            state.mode !== 'inspecting' &&
+            !state.autoFlight;
+    }
+
+    // 1. A private little giggle
+    function naughtyGiggle() {
+        poseFor('mascot-naughty-giggle', 800);
+        blinkFor(150);
+    }
+
+    // 2. Cheeky wiggle, like he is up to something and knows it
+    function cheekyWiggle() {
+        poseFor('mascot-cheeky-wiggle', 1500);
+    }
+
+    // 3. Ducks behind the ledge he is sitting on, peeks, ducks again
+    function sneakyPeek() {
+        poseFor('mascot-sneaky-peek', 2700);
+    }
+
+    // 4. Legs it to another box, then giggles about it
+    function dashToNewBox() {
+        perchOnRandomBox(true);
+        window.setTimeout(naughtyGiggle, 900);
+    }
+
+    // Caught in the act: startles, then usually bolts to another box
+    function actCaught() {
+        poseFor('mascot-caught-startle', 640);
+        blinkFor(140);
+        if (Math.random() < 0.55) {
+            window.setTimeout(() => {
+                if (!state.isDragging && state.mode !== 'inspecting') perchOnRandomBox(true);
+            }, 700);
+        }
+    }
+
+    function scheduleMischief() {
+        window.clearTimeout(mischiefTimer);
+        const gap = MISCHIEF_GAP_MIN + Math.random() * (MISCHIEF_GAP_MAX - MISCHIEF_GAP_MIN);
+        mischiefTimer = window.setTimeout(runMischief, gap);
+    }
+
+    function runMischief() {
+        if (!mischiefAllowed() || mischiefBusy) {
+            scheduleMischief();
+            return;
+        }
+        mischiefBusy = true;
+        const antics = [naughtyGiggle, cheekyWiggle, sneakyPeek, naughtyGiggle, dashToNewBox];
+        const pick = antics[Math.floor(Math.random() * antics.length)];
+        try { pick(); } catch (err) {}
+        window.setTimeout(() => {
+            mischiefBusy = false;
+            scheduleMischief();
+        }, 3400);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) window.clearTimeout(mischiefTimer);
+        else scheduleMischief();
+    });
+
     window.TriScoutMascot = {
         perchOnRandomBox,
         sitOnElementLedge,
@@ -787,6 +884,16 @@
             } else {
                 setTimeout(() => perchOnRandomBox(true), 80);
             }
+        },
+        // Naughty boy controls
+        mischief: function () {
+            if (mischiefAllowed()) runMischief();
+        },
+        actCaught: actCaught,
+        setNaughty: function (on) {
+            naughtyEnabled = !!on;
+            if (naughtyEnabled) scheduleMischief();
+            else window.clearTimeout(mischiefTimer);
         }
     };
 
@@ -794,6 +901,7 @@
         setTimeout(() => {
             perchOnRandomBox(false);
             ensureLoopRunning();
+            scheduleMischief();
         }, 120);
     });
 })();
