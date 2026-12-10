@@ -5,11 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TriScout — Ethical Passive Reconnaissance & Security Posture Console</title>
     <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NGN9WK5Z"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-    </script>
+    <script src="/js/gtm.js?v=2.4.3"></script>
     <meta name="description" content="TriScout v2.4 TAC-OPS is an on-demand passive cybersecurity reconnaissance dashboard and CLI tool for auditing HTTP security headers, DNS topology, and source leaks." />
         <!-- Canonical & Theme Color -->
     <link rel="canonical" href="https://triscout.quarry.dpdns.org/" />
@@ -561,10 +557,10 @@
             <!-- RIGHT: Compact Authentication Forms -->
             <div class="md:col-span-7 p-4 sm:p-6 bg-[#0d2850]/90">
                 <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#091e3d] border border-[#bae0ff]/50 mb-4 text-xs">
-                    <button id="tab-login-btn" type="button" onclick="switchAuthView('login')" class="py-1.5 font-bold uppercase tracking-wider transition-all bg-[#1c539e] text-white border border-[#bae0ff]/80 cursor-pointer">
+                    <button id="tab-login-btn" type="button" data-action="auth-view" data-view="login" class="py-1.5 font-bold uppercase tracking-wider transition-all bg-[#1c539e] text-white border border-[#bae0ff]/80 cursor-pointer">
                         Sign In
                     </button>
-                    <button id="tab-register-btn" type="button" onclick="switchAuthView('register')" class="py-1.5 font-bold uppercase tracking-wider transition-all text-[#bae0ff] hover:text-white cursor-pointer">
+                    <button id="tab-register-btn" type="button" data-action="auth-view" data-view="register" class="py-1.5 font-bold uppercase tracking-wider transition-all text-[#bae0ff] hover:text-white cursor-pointer">
                         Create Account
                     </button>
                 </div>
@@ -572,7 +568,7 @@
                 <div id="auth-alert" class="hidden mb-3 p-2.5 text-xs border"></div>
 
                 <!-- FORM 1A: SIGN IN -->
-                <form id="login-form" onsubmit="handleLoginStep1(event)" class="space-y-3 text-xs">
+                <form id="login-form" data-action="form" data-form="login-1" class="space-y-3 text-xs">
                     <div>
                         <label for="login-username" class="block text-[10px] text-[#bae0ff] uppercase mb-1">Username or Email</label>
                         <input type="text" id="login-username" required placeholder="Enter Username or Email" class="w-full px-3 py-2 bp-input"/>
@@ -584,11 +580,11 @@
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label for="login-password" class="text-[10px] text-[#bae0ff] uppercase">Access Passkey</label>
-                            <button type="button" onclick="switchAuthView('forgot')" class="text-[10px] text-[#7ce0ff] hover:underline cursor-pointer">Forgot Passkey?</button>
+                            <button type="button" data-action="auth-view" data-view="forgot" class="text-[10px] text-[#7ce0ff] hover:underline cursor-pointer">Forgot Passkey?</button>
                         </div>
                         <div class="relative flex items-center">
                             <input type="password" id="login-password" required placeholder="••••••••••••" class="w-full pl-3 pr-10 py-2 bp-input passkey-field"/>
-                            <button type="button" onclick="togglePasskeyPeek('login-password', this)" class="absolute right-2.5 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
+                            <button type="button" data-action="peek" data-target="login-password" class="absolute right-2.5 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
                                 <svg class="w-4 h-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                     <circle cx="12" cy="12" r="3"/>
@@ -602,7 +598,7 @@
                 </form>
 
                 <!-- FORM 1B: SIGN IN 2FA OTP -->
-                <form id="login-otp-form" onsubmit="handleLoginStep2(event)" class="hidden space-y-3 text-xs">
+                <form id="login-otp-form" data-action="form" data-form="login-2" class="hidden space-y-3 text-xs">
                     <div class="p-2.5 bg-[#091e3d] border border-[#bae0ff]/50 text-[#bae0ff]">
                         OTP sent to <span id="login-otp-target-email" class="text-[#39ff88] font-bold"></span>
                     </div>
@@ -613,13 +609,13 @@
                     <button id="login-verify-btn" type="submit" class="w-full py-2.5 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] font-bold uppercase tracking-wider cursor-pointer">
                         Verify Sign-In OTP
                     </button>
-                    <button type="button" onclick="switchAuthView('login')" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
+                    <button type="button" data-action="auth-view" data-view="login" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
                         &larr; Back
                     </button>
                 </form>
 
                 <!-- FORM 2A: CREATE ACCOUNT -->
-                <form id="register-form" onsubmit="handleRegisterStep1(event)" class="hidden space-y-2.5 text-xs">
+                <form id="register-form" data-action="form" data-form="register-1" class="hidden space-y-2.5 text-xs">
                     <div>
                         <label for="reg-username" class="block text-[10px] text-[#bae0ff] uppercase mb-1">Operator Username</label>
                         <input type="text" id="reg-username" required minlength="3" maxlength="30" pattern="[a-zA-Z0-9_\-]+" placeholder="e.g. cyber_sentinel" class="w-full px-3 py-2 bp-input"/>
@@ -632,7 +628,7 @@
                         <label for="reg-password" class="block text-[10px] text-[#bae0ff] uppercase mb-1">Create Passkey (Min 6 chars)</label>
                         <div class="relative flex items-center">
                             <input type="password" id="reg-password" required minlength="6" placeholder="••••••••••••" class="w-full pl-3 pr-10 py-2 bp-input passkey-field"/>
-                            <button type="button" onclick="togglePasskeyPeek('reg-password', this)" class="absolute right-2.5 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
+                            <button type="button" data-action="peek" data-target="reg-password" class="absolute right-2.5 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
                                 <svg class="w-4 h-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                     <circle cx="12" cy="12" r="3"/>
@@ -645,7 +641,7 @@
                     </button>
     </form>
  <!-- FORM 2B: VERIFY ACCOUNT OTP -->
-                <form id="register-otp-form" onsubmit="handleRegisterStep2(event)" class="hidden space-y-3 text-xs">
+                <form id="register-otp-form" data-action="form" data-form="register-2" class="hidden space-y-3 text-xs">
                     <div class="p-2.5 bg-[#091e3d] border border-[#bae0ff]/50 text-[#bae0ff]">
                         Code sent to <span id="otp-target-email" class="text-[#7ce0ff] font-bold"></span>
                     </div>
@@ -656,13 +652,13 @@
                     <button id="reg-verify-btn" type="submit" class="w-full py-2.5 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] font-bold uppercase tracking-wider cursor-pointer">
                         Verify &amp; Activate
                     </button>
-                    <button type="button" onclick="switchAuthView('register')" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
+                    <button type="button" data-action="auth-view" data-view="register" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
                         &larr; Back
                     </button>
                 </form>
 
                 <!-- FORM 3A: FORGOT PASSKEY -->
-                <form id="forgot-form" onsubmit="handleForgotStep1(event)" class="hidden space-y-3 text-xs">
+                <form id="forgot-form" data-action="form" data-form="forgot-1" class="hidden space-y-3 text-xs">
                     <div>
                         <label for="forgot-identifier" class="block text-[10px] text-[#bae0ff] uppercase mb-1">Registered Email or Username</label>
                         <input type="text" id="forgot-identifier" required placeholder="operator@domain.com" class="w-full px-3 py-2 bp-input"/>
@@ -670,13 +666,13 @@
                     <button id="forgot-submit-btn" type="submit" class="w-full py-2.5 bg-[#7ce0ff] hover:bg-white text-[#0d2850] font-bold uppercase tracking-wider cursor-pointer">
                         Send Reset Code
                     </button>
-                    <button type="button" onclick="switchAuthView('login')" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
+                    <button type="button" data-action="auth-view" data-view="login" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
                         &larr; Back to Sign In
                     </button>
                 </form>
 
                 <!-- FORM 3B: RESET PASSKEY -->
-                <form id="reset-form" onsubmit="handleForgotStep2(event)" class="hidden space-y-3 text-xs">
+                <form id="reset-form" data-action="form" data-form="forgot-2" class="hidden space-y-3 text-xs">
                     <div>
                         <label for="reset-otp-code" class="block text-[10px] text-[#bae0ff] uppercase mb-1">6-Digit Reset Code</label>
                         <input type="text" id="reset-otp-code" required maxlength="6" pattern="\d{6}" placeholder="123456" class="w-full px-3 py-2 bp-input text-center text-base tracking-[0.4em] text-[#7ce0ff] font-bold"/>
@@ -685,7 +681,7 @@
                         <label for="reset-new-password" class="block text-[10px] text-[#bae0ff] uppercase mb-1">New Passkey</label>
                         <div class="relative flex items-center">
                             <input type="password" id="reset-new-password" required minlength="6" placeholder="••••••••••••" class="w-full pl-3 pr-10 py-2 bp-input passkey-field"/>
-                            <button type="button" onclick="togglePasskeyPeek('reset-new-password', this)" class="absolute right-2.5 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
+                            <button type="button" data-action="peek" data-target="reset-new-password" class="absolute right-2.5 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
                                 <svg class="w-4 h-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                     <circle cx="12" cy="12" r="3"/>
@@ -696,7 +692,7 @@
                     <button id="reset-submit-btn" type="submit" class="w-full py-2.5 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] font-bold uppercase tracking-wider cursor-pointer">
                         Update Passkey
                     </button>
-                    <button type="button" onclick="switchAuthView('login')" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
+                    <button type="button" data-action="auth-view" data-view="login" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
                         &larr; Cancel
                     </button>
                 </form>
@@ -708,7 +704,7 @@
                     <div class="flex-grow border-t border-[#bae0ff]/35"></div>
                 </div>
 
-            <a href="/api/auth/github" target="_top" onclick="return handleGithubOAuth(event)" class="w-full py-2 px-4 bg-[#154078] hover:bg-[#1e57a0] text-white text-xs uppercase font-bold flex items-center justify-center gap-2 border border-[#bae0ff]/70 transition-all">
+            <a href="/api/auth/github" target="_top" data-action="github-oauth" class="w-full py-2 px-4 bg-[#154078] hover:bg-[#1e57a0] text-white text-xs uppercase font-bold flex items-center justify-center gap-2 border border-[#bae0ff]/70 transition-all">
     <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
     <span>Continue with GitHub</span>
             </a>
@@ -718,652 +714,6 @@
         </div>
     </div>
 
-    <script>
-        let pendingLoginEmail = '';
-        let pendingVerifyEmail = '';
-        let pendingResetEmail = '';
-        let isPasswordFocused = false;
-        let isPeekingPassword = false;
-        let isAllInputsValid = false;
-        let dashboardPreloaded = false;
-        let emotionResetTimer = null;
-        let lastInteractionTime = Date.now();
-
-        // Preload /dashboard into browser cache once inputs are ready
-        function preloadDashboardCache() {
-            if (dashboardPreloaded) return;
-            dashboardPreloaded = true;
-            try {
-                if (!document.querySelector('link[rel="prefetch"][href="/dashboard"]')) {
-                    const link = document.createElement('link');
-                    link.rel = 'prefetch';
-                    link.href = '/dashboard';
-                    document.head.appendChild(link);
-                }
-                fetch('/dashboard', { cache: 'force-cache', credentials: 'same-origin' }).catch(() => {});
-            } catch (e) {}
-        }
-
-        function getActiveForm() {
-            const formIds = ['login-form', 'login-otp-form', 'register-form', 'register-otp-form', 'forgot-form', 'reset-form'];
-            for (const id of formIds) {
-                const el = document.getElementById(id);
-                if (el && !el.classList.contains('hidden')) return el;
-            }
-            return null;
-        }
-
-        function checkAllActiveInputsValid() {
-            const activeForm = getActiveForm();
-            if (!activeForm) return;
-
-            const requiredInputs = Array.from(activeForm.querySelectorAll('input[required]')).filter(inp => {
-                const hiddenParent = inp.closest('.hidden');
-                return !hiddenParent && inp.offsetParent !== null;
-            });
-
-            const allValid = requiredInputs.length > 0 && requiredInputs.every(inp => {
-                if (!inp.value || inp.value.trim().length === 0) return false;
-                if (inp.hasAttribute('minlength') && inp.value.trim().length < Number(inp.getAttribute('minlength'))) return false;
-                if (inp.hasAttribute('pattern')) {
-                    const rx = new RegExp('^' + inp.getAttribute('pattern') + '$');
-                    if (!rx.test(inp.value.trim())) return false;
-                }
-                if (inp.type === 'email' && !inp.checkValidity()) return false;
-                return true;
-            });
-
-            isAllInputsValid = allValid;
-
-            if (allValid) {
-                preloadDashboardCache();
-                if (!isPasswordFocused) {
-                    applyStandingWelcomePose();
-                }
-            } else {
-                const svgEl = document.getElementById('mascot-svg');
-                if (svgEl) svgEl.classList.remove('welcome-standing');
-                updateMascotPrivacyState();
-            }
-        }
-
-        // Standing Welcome Pose (Not walking: head down & waving hand to invite in)
-        function applyStandingWelcomePose() {
-            const svgEl = document.getElementById('mascot-svg');
-            const bodyRoot = document.getElementById('mascot-body-root');
-            const pupilCore = document.getElementById('pupil-core');
-            const stateBadge = document.getElementById('mascot-state-badge');
-            if (!svgEl || !bodyRoot) return;
-
-            svgEl.classList.remove('privacy-shield', 'privacy-peek', 'emotion-alarmed', 'emotion-happy');
-            bodyRoot.classList.remove('mascot-giggle', 'mascot-alarmed');
-            svgEl.classList.add('welcome-standing');
-
-            if (pupilCore) pupilCore.setAttribute('fill', '#39ff88');
-            if (stateBadge) {
-                stateBadge.innerText = 'MOOD: WELCOME WAVE';
-                stateBadge.className = 'text-[#39ff88] font-bold';
-            }
-        }
-
-        function triggerMascotEmotion(emotion, durationMs = 700) {
-            const svgEl = document.getElementById('mascot-svg');
-            const bodyRoot = document.getElementById('mascot-body-root');
-            const pupilCore = document.getElementById('pupil-core');
-            const stateBadge = document.getElementById('mascot-state-badge');
-            if (!svgEl || !bodyRoot) return;
-
-            clearTimeout(emotionResetTimer);
-            svgEl.classList.remove('emotion-happy', 'emotion-alarmed');
-            bodyRoot.classList.remove('mascot-hop', 'mascot-alarmed');
-
-            if (emotion === 'happy') {
-                svgEl.classList.add('emotion-happy');
-                void bodyRoot.offsetWidth;
-                bodyRoot.classList.add('mascot-hop');
-                if (pupilCore) pupilCore.setAttribute('fill', '#39ff88');
-                if (stateBadge) {
-                    stateBadge.innerText = 'MOOD: EXCITED!';
-                    stateBadge.className = 'text-[#39ff88] font-bold';
-                }
-            } else if (emotion === 'alarmed') {
-                svgEl.classList.add('emotion-alarmed');
-                void bodyRoot.offsetWidth;
-                bodyRoot.classList.add('mascot-alarmed');
-                if (pupilCore) pupilCore.setAttribute('fill', '#ffb4ab');
-                if (stateBadge) {
-                    stateBadge.innerText = 'MOOD: STARTLED!';
-                    stateBadge.className = 'text-[#ffb4ab] font-bold';
-                }
-            }
-
-            if (durationMs > 0) {
-                emotionResetTimer = setTimeout(() => {
-                    svgEl.classList.remove('emotion-happy', 'emotion-alarmed');
-                    bodyRoot.classList.remove('mascot-hop', 'mascot-alarmed');
-                    if (pupilCore) pupilCore.setAttribute('fill', '#00d9ff');
-                    if (isAllInputsValid && !isPasswordFocused) {
-                        applyStandingWelcomePose();
-                    } else {
-                        updateMascotPrivacyState();
-                    }
-                }, durationMs);
-            }
-        }
-
-        function updateMascotPrivacyState() {
-            const svgEl = document.getElementById('mascot-svg');
-            const bodyRoot = document.getElementById('mascot-body-root');
-            const stateBadge = document.getElementById('mascot-state-badge');
-            if (!svgEl) return;
-
-            if (isAllInputsValid && !isPasswordFocused) {
-                applyStandingWelcomePose();
-                return;
-            }
-
-            svgEl.classList.remove('privacy-shield', 'privacy-peek', 'welcome-standing');
-            if (bodyRoot) bodyRoot.classList.remove('mascot-giggle');
-
-            if (isPasswordFocused) {
-                if (isPeekingPassword) {
-                    svgEl.classList.add('privacy-peek');
-                    if (bodyRoot) bodyRoot.classList.add('mascot-giggle');
-                    if (stateBadge) {
-                        stateBadge.innerText = 'MOOD: PEEKING';
-                        stateBadge.className = 'text-[#39ff88] font-bold';
-                    }
-                } else {
-                    svgEl.classList.add('privacy-shield');
-                    if (stateBadge) {
-                        stateBadge.innerText = 'MOOD: EYES CLOSED';
-                        stateBadge.className = 'text-[#7ce0ff] font-bold';
-                    }
-                }
-            } else {
-                if (stateBadge) {
-                    stateBadge.innerText = 'MOOD: CURIOUS WALK';
-                    stateBadge.className = 'text-[#7ce0ff] font-bold';
-                }
-            }
-        }
-
-        function togglePasskeyPeek(inputId, btnEl) {
-            const inp = document.getElementById(inputId);
-            if (!inp) return;
-
-            if (inp.type === 'password') {
-                inp.type = 'text';
-                isPeekingPassword = true;
-                btnEl.innerHTML = `<svg class="w-4 h-4 fill-none stroke-[#39ff88]" stroke-width="2" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
-            } else {
-                inp.type = 'password';
-                isPeekingPassword = false;
-                btnEl.innerHTML = `<svg class="w-4 h-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-            }
-
-            isPasswordFocused = true;
-            inp.focus();
-            updateMascotPrivacyState();
-
-            if (isPeekingPassword) {
-                const r = inp.getBoundingClientRect();
-                pointEyeAt(r.left + r.width * 0.5, r.top + r.height * 0.5, true, true);
-            }
-        }
-    function pointEyeAt(clientX, clientY, isClickPulse = false, allowDuringPeek = false) {
-            const svgEl = document.getElementById('mascot-svg');
-            const pupilGroup = document.getElementById('mascot-pupil-group');
-            const irisRing = document.getElementById('pupil-iris-ring');
-            const pupilCore = document.getElementById('pupil-core');
-            const coordsEl = document.getElementById('bp-cursor-coords');
-
-            if (!svgEl || !pupilGroup) return;
-            if (isPasswordFocused && !isPeekingPassword && !allowDuringPeek) return;
-
-            const rect = svgEl.getBoundingClientRect();
-            const eyeScreenX = rect.left + rect.width * 0.46;
-            const eyeScreenY = rect.top + rect.height * 0.26;
-
-            const deltaX = clientX - eyeScreenX;
-            const deltaY = clientY - eyeScreenY;
-            const angleRad = Math.atan2(deltaY, deltaX);
-            const angleDeg = Math.round((angleRad * 180) / Math.PI);
-
-            const maxRadius = (isPeekingPassword || allowDuringPeek) ? 4.5 : 10.5;
-            const distance = Math.min(maxRadius, Math.hypot(deltaX, deltaY) / 14);
-
-            const tx = Math.cos(angleRad) * distance;
-            const ty = Math.sin(angleRad) * distance;
-
-            pupilGroup.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px)`;
-
-            if (irisRing) {
-                irisRing.style.transform = `rotate(${angleDeg + 90}deg)`;
-            }
-
-            if (coordsEl) {
-                coordsEl.innerText = `ANG: ${angleDeg}°`;
-            }
-
-            if (isClickPulse && pupilCore) {
-                pupilCore.setAttribute('fill', '#39ff88');
-                pupilCore.setAttribute('r', '6.5');
-                setTimeout(() => {
-                    pupilCore.setAttribute('fill', '#00d9ff');
-                    pupilCore.setAttribute('r', '5');
-                }, 220);
-            }
-        }
-
-        // ------------------------------------------------------------------
-        // NAUGHTY BOY IDLE: every so often the little guy giggles to himself
-        // like he is up to something. Paused while the operator is typing a
-        // passkey, and skipped entirely for reduced-motion users.
-        // ------------------------------------------------------------------
-        let naughtyTimer = null;
-        const reduceMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-
-        function playNaughtyBurst() {
-            const bodyRoot = document.getElementById('mascot-body-root');
-            const badge = document.getElementById('mascot-state-badge');
-            if (!bodyRoot || !badge) return;
-            if (isPasswordFocused || (reduceMotionQuery && reduceMotionQuery.matches)) return;
-
-            const previousBadge = badge.innerText;
-            const previousClass = badge.className;
-            bodyRoot.classList.remove('mascot-naughty');
-            void bodyRoot.offsetWidth;
-            bodyRoot.classList.add('mascot-naughty');
-            badge.innerText = 'MOOD: UP TO NO GOOD';
-            badge.className = 'text-[#39ff88] font-bold';
-
-            setTimeout(() => {
-                bodyRoot.classList.remove('mascot-naughty');
-                if (!isPasswordFocused) {
-                    badge.innerText = previousBadge;
-                    badge.className = previousClass;
-                }
-            }, 1650);
-        }
-
-        function scheduleNaughtyIdle() {
-            clearTimeout(naughtyTimer);
-            const gap = 20000 + Math.random() * 16000;
-            naughtyTimer = setTimeout(() => {
-                playNaughtyBurst();
-                scheduleNaughtyIdle();
-            }, gap);
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            if (window.Telegram && window.Telegram.WebApp) {
-                window.Telegram.WebApp.expand();
-                window.Telegram.WebApp.ready();
-            }
-
-            scheduleNaughtyIdle();
-
-            const svgEl = document.getElementById('mascot-svg');
-
-            if (svgEl) {
-                svgEl.addEventListener('pointerdown', (e) => {
-                    e.stopPropagation();
-                    if (!isPasswordFocused) {
-                        triggerMascotEmotion('happy', 700);
-                    }
-                });
-            }
-
-            window.addEventListener('pointermove', (e) => {
-                lastInteractionTime = Date.now();
-                pointEyeAt(e.clientX, e.clientY, false);
-            }, { passive: true });
-
-            window.addEventListener('touchstart', (e) => {
-                if (e.touches && e.touches.length > 0) {
-                    lastInteractionTime = Date.now();
-                    pointEyeAt(e.touches[0].clientX, e.touches[0].clientY, true);
-                }
-            }, { passive: true });
-
-            window.addEventListener('touchmove', (e) => {
-                if (e.touches && e.touches.length > 0) {
-                    lastInteractionTime = Date.now();
-                    pointEyeAt(e.touches[0].clientX, e.touches[0].clientY, false);
-                }
-            }, { passive: true });
-
-            window.addEventListener('pointerdown', (e) => {
-                lastInteractionTime = Date.now();
-                pointEyeAt(e.clientX, e.clientY, true);
-                if (!isPasswordFocused && !isAllInputsValid) {
-                    const bodyRoot = document.getElementById('mascot-body-root');
-                    if (bodyRoot) {
-                        bodyRoot.classList.remove('mascot-hop');
-                        void bodyRoot.offsetWidth;
-                        bodyRoot.classList.add('mascot-hop');
-                        setTimeout(() => bodyRoot.classList.remove('mascot-hop'), 450);
-                    }
-                }
-            }, { passive: true });
-
-            setInterval(() => {
-                if (isAllInputsValid && !isPasswordFocused) return;
-                if (isPasswordFocused && !isPeekingPassword) return;
-                if (Date.now() - lastInteractionTime < 2200) return;
-
-                const randomX = Math.random() * window.innerWidth;
-                const randomY = Math.random() * window.innerHeight;
-                pointEyeAt(randomX, randomY, Math.random() < 0.3);
-
-                if (svgEl && Math.random() < 0.32) {
-                    svgEl.classList.add('mascot-wink');
-                    setTimeout(() => svgEl.classList.remove('mascot-wink'), 140);
-                    if (Math.random() < 0.4) {
-                        setTimeout(() => {
-                            svgEl.classList.add('mascot-wink');
-                            setTimeout(() => svgEl.classList.remove('mascot-wink'), 140);
-                        }, 220);
-                    }
-                }
-            }, 1500);
-
-            document.querySelectorAll('input').forEach((inp) => {
-                const isPass = inp.classList.contains('passkey-field');
-
-                inp.addEventListener('focus', () => {
-                    lastInteractionTime = Date.now();
-                    if (isPass) {
-                        isPasswordFocused = true;
-                        isPeekingPassword = (inp.type === 'text');
-                        updateMascotPrivacyState();
-                    } else {
-                        isPasswordFocused = false;
-                        updateMascotPrivacyState();
-                        const r = inp.getBoundingClientRect();
-                        pointEyeAt(r.left + r.width / 2, r.top + r.height / 2, true);
-                    }
-                });
-
-                inp.addEventListener('input', () => {
-                    lastInteractionTime = Date.now();
-                    checkAllActiveInputsValid();
-
-                    if (!isPass || isPeekingPassword) {
-                        const r = inp.getBoundingClientRect();
-                        const progress = Math.min(1, inp.value.length / 22);
-                        pointEyeAt(r.left + 20 + progress * (r.width * 0.65), r.top + r.height / 2, false, true);
-                    }
-                });
-
-                inp.addEventListener('blur', () => {
-                    setTimeout(() => {
-                        const active = document.activeElement;
-                        if (!active || !active.classList.contains('passkey-field')) {
-                            isPasswordFocused = false;
-                            updateMascotPrivacyState();
-                        }
-                    }, 120);
-                });
-            });
-        });
-
-        function showAlert(msg, isError) {
-            const box = document.getElementById('auth-alert');
-            box.classList.remove('hidden', 'bg-red-950/60', 'border-red-400', 'text-red-200', 'bg-emerald-950/60', 'border-[#39ff88]', 'text-[#39ff88]');
-            if (isError) {
-                box.classList.add('bg-red-950/60', 'border-red-400', 'text-red-200');
-                triggerMascotEmotion('alarmed', 1100);
-            } else {
-                box.classList.add('bg-emerald-950/60', 'border-[#39ff88]', 'text-[#39ff88]');
-                triggerMascotEmotion('happy', 700);
-            }
-            box.innerText = msg;
-        }
-
-        function redirectToDashboardNow() {
-            applyStandingWelcomePose();
-            preloadDashboardCache();
-            window.location.href = '/dashboard';
-        }
-
-        function switchAuthView(view) {
-            const views = ['login-form', 'login-otp-form', 'register-form', 'register-otp-form', 'forgot-form', 'reset-form'];
-            views.forEach(id => document.getElementById(id).classList.add('hidden'));
-            document.getElementById('auth-alert').classList.add('hidden');
-
-            isPasswordFocused = false;
-            isPeekingPassword = false;
-            isAllInputsValid = false;
-            updateMascotPrivacyState();
-
-            const loginBtn = document.getElementById('tab-login-btn');
-            const regBtn = document.getElementById('tab-register-btn');
-
-            if (view === 'register' || view === 'register-otp') {
-                document.getElementById(view === 'register' ? 'register-form' : 'register-otp-form').classList.remove('hidden');
-                regBtn.className = "py-1.5 font-bold uppercase tracking-wider transition-all bg-[#1c539e] text-white border border-[#bae0ff]/80 cursor-pointer";
-                loginBtn.className = "py-1.5 font-bold uppercase tracking-wider transition-all text-[#bae0ff] hover:text-white cursor-pointer";
-            } else if (view === 'forgot') {
-                document.getElementById('forgot-form').classList.remove('hidden');
-            } else if (view === 'reset') {
-                document.getElementById('reset-form').classList.remove('hidden');
-            } else if (view === 'login-otp') {
-                document.getElementById('login-otp-form').classList.remove('hidden');
-            } else {
-                document.getElementById('login-form').classList.remove('hidden');
-                loginBtn.className = "py-1.5 font-bold uppercase tracking-wider transition-all bg-[#1c539e] text-white border border-[#bae0ff]/80 cursor-pointer";
-                regBtn.className = "py-1.5 font-bold uppercase tracking-wider transition-all text-[#bae0ff] hover:text-white cursor-pointer";
-            }
-
-            checkAllActiveInputsValid();
-        }
-
-        function toggleAuthMode(mode) {
-            switchAuthView(mode);
-        }
-
-        async function handleLoginStep1(e) {
-            e.preventDefault();
-            const btn = document.getElementById('login-submit-btn');
-            const username = document.getElementById('login-username').value.trim();
-            const password = document.getElementById('login-password').value;
-            const email = document.getElementById('login-legacy-email').value.trim();
-
-            btn.disabled = true;
-            btn.innerText = 'VERIFYING...';
-
-            try {
-                const res = await fetch('/api/auth/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password, email })
-                });
-                const data = await res.json();
-
-                if (data.needsEmail) {
-                    document.getElementById('legacy-email-box').classList.remove('hidden');
-                    document.getElementById('login-legacy-email').required = true;
-                    checkAllActiveInputsValid();
-                    showAlert(data.error, true);
-                } else if (!data.success) {
-                    showAlert(data.error || 'Authentication failed.', true);
-                } else if (data.requireOtp) {
-                    pendingLoginEmail = data.email;
-                    document.getElementById('login-otp-target-email').innerText = data.email;
-                    switchAuthView('login-otp');
-                    showAlert(data.message, false);
-                } else if (data.token) {
-                    localStorage.setItem('token', data.token);
-                    sessionStorage.setItem('active_session', '1');
-                    redirectToDashboardNow();
-                }
-            } catch (err) {
-                showAlert('Server connection failed. Please try again.', true);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = 'Authenticate Session →';
-            }
-        }
-
-        async function handleLoginStep2(e) {
-            e.preventDefault();
-            const btn = document.getElementById('login-verify-btn');
-            const otp = document.getElementById('login-otp-code').value.trim();
-
-            btn.disabled = true;
-            btn.innerText = 'VERIFYING OTP...';
-
-            try {
-                const res = await fetch('/api/auth/login-verify', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: pendingLoginEmail, otp })
-                });
-                const data = await res.json();
-
-                if (!data.success) {
-                    showAlert(data.error || 'Invalid Sign-In OTP.', true);
-                } else if (data.token) {
-                    localStorage.setItem('token', data.token);
-                    sessionStorage.setItem('active_session', '1');
-                    redirectToDashboardNow();
-                }
-            } catch (err) {
-                showAlert('OTP verification request failed.', true);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = 'Verify Sign-In OTP';
-            }
-        }
-
-        async function handleRegisterStep1(e) {
-            e.preventDefault();
-            const btn = document.getElementById('reg-submit-btn');
-            const username = document.getElementById('reg-username').value.trim();
-            const email = document.getElementById('reg-email').value.trim();
-            const password = document.getElementById('reg-password').value;
-
-            btn.disabled = true;
-            btn.innerText = 'SENDING CODE...';
-
-            try {
-                const res = await fetch('/api/auth/register-request', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, email, password })
-                });
-                const data = await res.json();
-
-                if (!data.success) {
-                    showAlert(data.error || 'Could not send verification code.', true);
-                } else {
-                    pendingVerifyEmail = email;
-                    document.getElementById('otp-target-email').innerText = email;
-                    switchAuthView('register-otp');
-                    showAlert(data.message, false);
-                }
-            } catch (err) {
-                showAlert('Network error while requesting verification code.', true);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = 'Send Verification Code →';
-            }
-        }
-
-        async function handleRegisterStep2(e) {
-            e.preventDefault();
-            const btn = document.getElementById('reg-verify-btn');
-            const otp = document.getElementById('reg-otp-code').value.trim();
-
-            btn.disabled = true;
-            btn.innerText = 'VERIFYING CODE...';
-
-            try {
-                const res = await fetch('/api/auth/register-verify', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: pendingVerifyEmail, otp })
-                });
-                const data = await res.json();
-
-                if (!data.success) {
-                    showAlert(data.error || 'Verification failed.', true);
-                } else if (data.token) {
-                    localStorage.setItem('token', data.token);
-                    sessionStorage.setItem('active_session', '1');
-                    redirectToDashboardNow();
-                }
-            } catch (err) {
-                showAlert('Verification request failed.', true);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = 'Verify & Activate';
-            }
-        }
-
-        async function handleForgotStep1(e) {
-            e.preventDefault();
-            const btn = document.getElementById('forgot-submit-btn');
-            const identifier = document.getElementById('forgot-identifier').value.trim();
-
-            btn.disabled = true;
-            btn.innerText = 'DISPATCHING...';
-
-            try {
-                const res = await fetch('/api/auth/forgot-password', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ identifier })
-                });
-                const data = await res.json();
-
-                if (!data.success) {
-                    showAlert(data.error || 'Account not found.', true);
-                } else {
-                    pendingResetEmail = data.email;
-                    switchAuthView('reset');
-                    showAlert(data.message, false);
-                }
-            } catch (err) {
-                showAlert('Error communicating with server.', true);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = 'Send Reset Code';
-            }
-        }
-
-        async function handleForgotStep2(e) {
-            e.preventDefault();
-            const btn = document.getElementById('reset-submit-btn');
-            const otp = document.getElementById('reset-otp-code').value.trim();
-            const newPassword = document.getElementById('reset-new-password').value;
-
-            btn.disabled = true;
-            btn.innerText = 'UPDATING...';
-
-            try {
-                const res = await fetch('/api/auth/reset-password', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: pendingResetEmail, otp, newPassword })
-                });
-                const data = await res.json();
-
-                if (!data.success) {
-                    showAlert(data.error || 'Passkey reset failed.', true);
-                } else {
-                    switchAuthView('login');
-                    showAlert(data.message, false);
-                }
-            } catch (err) {
-                showAlert('Failed to update passkey.', true);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = 'Update Passkey';
-            }
-        }
-    </script>
+    <script src="/js/login.js?v=2.4.3" defer></script>
 </body>
 </html>

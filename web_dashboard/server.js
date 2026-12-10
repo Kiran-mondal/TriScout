@@ -150,7 +150,7 @@ const ALLOWED_OAUTH_HOSTS = new Set([
 
 const CSP_POLICY = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://telegram.org https://www.googletagmanager.com",
+    "script-src 'self' https://cdn.tailwindcss.com https://telegram.org https://www.googletagmanager.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: https://github.com https://avatars.githubusercontent.com https://www.googletagmanager.com",
@@ -372,7 +372,15 @@ function checkRateLimit(store, key, capacity, windowMs) {
     const cleanKey = String(key || 'anon').toLowerCase().slice(0, 128);
 
     if (store.size >= MAX_BUCKET_KEYS && !store.has(cleanKey)) {
-        store.clear();
+        // Evict the oldest quarter rather than wiping every bucket: a clear()
+        // let an attacker reset the limits protecting their own brute force.
+        const evictCount = Math.ceil(store.size / 4);
+        const it = store.keys();
+        for (let i = 0; i < evictCount; i++) {
+            const next = it.next();
+            if (next.done) break;
+            store.delete(next.value);
+        }
     }
 
     let bucket = store.get(cleanKey);
@@ -393,8 +401,67 @@ function checkRateLimit(store, key, capacity, windowMs) {
     return { allowed: true, remaining: bucket.tokens };
 }
 
-function checkTokenBucket(key) {
-    return checkRateLimit(tokenBuckets, key, 5, 60000);
+// ============================================================================
+// Shared token bucket
+// The in-memory Map above is only a per-instance fallback: on serverless each
+// lambda has its own memory, so limits multiplied with concurrency and could be
+// flushed by spraying unique keys. When a database is configured the bucket is
+// consumed atomically in one upsert, so the ceiling holds across every instance.
+// ============================================================================
+let rateLimitTableReady = false;
+
+async function ensureRateLimitTable() {
+    if (rateLimitTableReady) return;
+    await sql`
+        CREATE TABLE IF NOT EXISTS rate_limits (
+            bucket_key VARCHAR(220) PRIMARY KEY,
+            tokens INTEGER NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `;
+    rateLimitTableReady = true;
+}
+
+async function consumeRateLimit(store, key, capacity, windowMs) {
+    if (!DATABASE_URL) return checkRateLimit(store, key, capacity, windowMs);
+
+    const cleanKey = String(key || 'anon').toLowerCase().slice(0, 200);
+    try {
+        await ensureRateLimitTable();
+        const rows = await sql`
+            INSERT INTO rate_limits AS rl (bucket_key, tokens, updated_at)
+            VALUES (${cleanKey}, ${capacity - 1}, NOW())
+            ON CONFLICT (bucket_key) DO UPDATE
+            SET tokens = CASE
+                    WHEN rl.updated_at <= NOW() - make_interval(secs => ${windowMs / 1000})
+                    THEN ${capacity - 1}
+                    ELSE rl.tokens - 1
+                END,
+                updated_at = CASE
+                    WHEN rl.updated_at <= NOW() - make_interval(secs => ${windowMs / 1000})
+                    THEN NOW()
+                    ELSE rl.updated_at
+                END
+            RETURNING tokens, updated_at
+        `;
+        const row = rows && rows[0];
+        if (!row) return checkRateLimit(store, key, capacity, windowMs);
+
+        const tokens = Number(row.tokens);
+        if (tokens < 0) {
+            const updatedAt = new Date(row.updated_at).getTime();
+            const waitSec = Math.max(1, Math.ceil((windowMs - (Date.now() - updatedAt)) / 1000));
+            return { allowed: false, waitSec };
+        }
+        return { allowed: true, remaining: tokens };
+    } catch (err) {
+        logFlow('WARN', 'RATE_LIMIT_SHARED_UNAVAILABLE', { message: err.message });
+        return checkRateLimit(store, key, capacity, windowMs);
+    }
+}
+
+async function checkTokenBucket(key) {
+    return consumeRateLimit(tokenBuckets, key, 5, 60000);
 }
 
 // ============================================================================
@@ -645,7 +712,7 @@ app.post('/api/auth/register-request', async (req, res) => {
         });
     }
 
-    const ipCheck = checkRateLimit(authVerifyBuckets, `reg_ip:${getClientIp(req)}`, 10, 60000);
+    const ipCheck = await consumeRateLimit(authVerifyBuckets, `reg_ip:${getClientIp(req)}`, 10, 60000);
     if (!ipCheck.allowed) {
         return res.status(429).json({
             success: false,
@@ -653,7 +720,7 @@ app.post('/api/auth/register-request', async (req, res) => {
         });
                       }
 
-         const bucketCheck = checkTokenBucket(email);
+         const bucketCheck = await checkTokenBucket(email);
     if (!bucketCheck.allowed) {
         return res.status(429).json({
             success: false,
@@ -737,7 +804,7 @@ app.post('/api/auth/register-verify', async (req, res) => {
         return res.status(400).json({ success: false, error: 'Email and 6-digit verification code are required.' });
     }
 
-    const rate = checkRateLimit(authVerifyBuckets, `regv:${getClientIp(req)}:${email}`, 8, 60000);
+    const rate = await consumeRateLimit(authVerifyBuckets, `regv:${getClientIp(req)}:${email}`, 8, 60000);
     if (!rate.allowed) {
         return res.status(429).json({
             success: false,
@@ -791,7 +858,7 @@ app.post('/api/auth/login', async (req, res) => {
         return res.status(400).json({ success: false, error: 'Username and passkey are required.' });
     }
 
-    const loginRate = checkRateLimit(authVerifyBuckets, `login:${getClientIp(req)}:${username.toLowerCase()}`, 10, 60000);
+    const loginRate = await consumeRateLimit(authVerifyBuckets, `login:${getClientIp(req)}:${username.toLowerCase()}`, 10, 60000);
     if (!loginRate.allowed) {
         return res.status(429).json({
             success: false,
@@ -799,7 +866,12 @@ app.post('/api/auth/login', async (req, res) => {
         });
     }
 
-    if (ADMIN_USER && ADMIN_PASS && safeEqualStrings(username, ADMIN_USER) && safeEqualStrings(password, ADMIN_PASS)) {
+    // Environment-credential shortcut: only when no mail relay is configured, i.e.
+    // a local install that cannot send an OTP anyway. As soon as SMTP is set up,
+    // every sign-in goes through the emailed code like any other operator.
+    if (!isMailerConfigured() && ADMIN_USER && ADMIN_PASS &&
+        safeEqualStrings(username, ADMIN_USER) && safeEqualStrings(password, ADMIN_PASS)) {
+        logFlow('WARN', 'ENV_ADMIN_LOGIN_NO_2FA', { user: ADMIN_USER });
         const token = signAuthToken({ user: ADMIN_USER, provider: 'local' });
         return res.json({ success: true, token });
     }
@@ -868,7 +940,7 @@ app.post('/api/auth/login', async (req, res) => {
             });
         }
 
-        bucketCheck = checkTokenBucket(targetEmail);
+        bucketCheck = await checkTokenBucket(targetEmail);
         if (!bucketCheck.allowed) {
             return res.status(429).json({
                 success: false,
@@ -938,7 +1010,7 @@ app.post('/api/auth/login-verify', async (req, res) => {
         return res.status(400).json({ success: false, error: 'Email and 6-digit OTP code are required.' });
     }
 
-    const rate = checkRateLimit(authVerifyBuckets, `loginv:${getClientIp(req)}:${email}`, 8, 60000);
+    const rate = await consumeRateLimit(authVerifyBuckets, `loginv:${getClientIp(req)}:${email}`, 8, 60000);
     if (!rate.allowed) {
         return res.status(429).json({
             success: false,
@@ -1000,7 +1072,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
         });
     }
 
-    const ipRate = checkRateLimit(authVerifyBuckets, `forgot_ip:${getClientIp(req)}`, 8, 60000);
+    const ipRate = await consumeRateLimit(authVerifyBuckets, `forgot_ip:${getClientIp(req)}`, 8, 60000);
     if (!ipRate.allowed) {
         return res.status(429).json({
             success: false,
@@ -1033,7 +1105,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
         }
 
         user = rows[0];
-        bucketCheck = checkTokenBucket(user.email);
+        bucketCheck = await checkTokenBucket(user.email);
         if (!bucketCheck.allowed) {
             return res.status(429).json({
                 success: false,
@@ -1103,7 +1175,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
         return res.status(400).json({ success: false, error: 'New passkey must be between 6 and 128 characters.' });
     }
 
-    const rate = checkRateLimit(authVerifyBuckets, `resetv:${getClientIp(req)}`, 8, 60000);
+    const rate = await consumeRateLimit(authVerifyBuckets, `resetv:${getClientIp(req)}`, 8, 60000);
     if (!rate.allowed) {
         return res.status(429).json({
             success: false,
@@ -1134,20 +1206,9 @@ app.post('/api/auth/reset-password', async (req, res) => {
     }
 });
 
-app.post('/login', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const rate = checkRateLimit(authVerifyBuckets, `legacy_login:${getClientIp(req)}`, 8, 60000);
-    if (!rate.allowed) {
-        return res.status(429).send('<script>alert("Too many login attempts. Please try again later."); window.location.href="/";</script>');
-    }
-    const username = cleanInput(req.body.username, 254);
-    const password = typeof req.body.password === 'string' ? req.body.password : '';
-    if (ADMIN_USER && ADMIN_PASS && safeEqualStrings(username, ADMIN_USER) && safeEqualStrings(password, ADMIN_PASS)) {
-        const token = signAuthToken({ user: ADMIN_USER, provider: 'local' });
-        return res.send(`<script>localStorage.setItem('token', ${JSON.stringify(token)}); sessionStorage.setItem('active_session', '1'); window.location.href = '/dashboard';</script>`);
-    }
-    res.status(401).send('<script>alert("ACCESS DENIED: Invalid credentials."); window.location.href="/";</script>');
-});
+// The legacy form-based /login route was removed: it issued a session token on
+// a username/password match alone, skipping the 2FA step that every other
+// sign-in path enforces. Use /api/auth/login + /api/auth/login-verify.
 
 // Database Indexes & Expired OTP Cleanup
 let areIndexesCreated = false;
@@ -1163,6 +1224,9 @@ async function ensureDatabaseIndexesAndCleanup() {
     await runRlsBatch('__SYSTEM_AUTH__', () => [
         sql`DELETE FROM auth_otps WHERE expires_at <= NOW()`
     ]);
+    try {
+        await sql`DELETE FROM rate_limits WHERE updated_at < NOW() - INTERVAL '1 day'`;
+    } catch (e) { /* table is created lazily on first use */ }
 }
 
 // ============================================================================
@@ -1197,8 +1261,8 @@ const scanCache = new Map();
 const CACHE_TTL = 60 * 1000;
 const MAX_CACHE_SIZE = 1000;
 
-function checkScanRateLimit(userKey) {
-    return checkRateLimit(scanBuckets, userKey, 10, 60000);
+async function checkScanRateLimit(userKey) {
+    return consumeRateLimit(scanBuckets, userKey, 10, 60000);
 }
 
 const isPrivateIp = (ipStr) => {
@@ -1265,7 +1329,7 @@ function maskLeakedSecrets(rawHtml) {
 app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
     const currentOperator = req.user && req.user.user ? req.user.user : 'anonymous';
 
-    const rateStatus = checkScanRateLimit(currentOperator);
+    const rateStatus = await checkScanRateLimit(currentOperator);
     if (!rateStatus.allowed) {
         return res.status(429).json({
             success: false,
@@ -1501,7 +1565,7 @@ app.get('/api/scan-history', requireHTTPAuth, async (req, res) => {
 app.post('/api/scan-history', requireHTTPAuth, async (req, res) => {
     const username = cleanInput(req.user.user, 100);
 
-    const rate = checkRateLimit(scanBuckets, `hist:${username}`, 15, 60000);
+    const rate = await consumeRateLimit(scanBuckets, `hist:${username}`, 15, 60000);
     if (!rate.allowed) {
         return res.status(429).json({
             success: false,
@@ -1539,7 +1603,7 @@ app.post('/api/scan-history', requireHTTPAuth, async (req, res) => {
 // ============================================================================
 app.post('/api/send-report', requireHTTPAuth, async (req, res) => {
     const operator = cleanInput(req.user.user, 100);
-    const rate = checkRateLimit(reportBuckets, `report:${operator}`, 5, 60000);
+    const rate = await consumeRateLimit(reportBuckets, `report:${operator}`, 5, 60000);
     if (!rate.allowed) {
         return res.status(429).json({
             success: false,

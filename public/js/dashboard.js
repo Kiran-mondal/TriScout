@@ -460,7 +460,7 @@ function updateAllDashboardWidgets(scan) {
                 badgeCls = 'bg-[#7ce0ff] text-[#0d2850]';
             }
 
-            return '<div data-mascot-ledge class="ledger-card p-4 rounded-sm border transition-all cursor-pointer ' + borderCls + '" data-status="' + escapeHtml(c.status) + '" onclick="this.querySelector(\'.rem-box\').classList.toggle(\'hidden\')">' +
+            return '<div data-mascot-ledge class="ledger-card p-4 rounded-sm border transition-all cursor-pointer ' + borderCls + '" data-status="' + escapeHtml(c.status) + '" data-action="toggle-remedy">' +
                 '<div class="flex items-center justify-between gap-2 mb-1.5">' +
                     '<div class="flex items-center gap-2">' +
                         '<span class="px-2 py-0.5 text-[10px] font-bold uppercase ' + badgeCls + '">' + escapeHtml(c.status) + '</span>' +
@@ -737,13 +737,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 av2.innerHTML = ''; av2.appendChild(img1.cloneNode(true));
             }
             actionsEl.innerHTML =
-                '<button type="button" onclick="signOutSession()" class="p-3 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer">Sign Out Session</button>' +
-                '<button type="button" onclick="deleteUserAccount()" class="p-3 bg-red-950/75 hover:bg-red-900 text-red-200 uppercase font-bold border border-red-400/70 cursor-pointer">Delete Account Data</button>';
+                '<button type="button" data-action="signout" class="p-3 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer">Sign Out Session</button>' +
+                '<button type="button" data-action="delete-account" class="p-3 bg-red-950/75 hover:bg-red-900 text-red-200 uppercase font-bold border border-red-400/70 cursor-pointer">Delete Account Data</button>';
         } else {
             setText('profileRole', 'System Administrator (Local Env)');
             actionsEl.innerHTML =
                 '<div class="p-3 bg-[#091e3d] border border-[#bae0ff]/40 text-[#bae0ff]">Local Admin managed via Environment Variables.</div>' +
-                '<button type="button" onclick="signOutSession()" class="p-3 bg-red-950/75 hover:bg-red-900 text-red-200 border border-red-400/70 uppercase font-bold cursor-pointer">Sign Out Session</button>';
+                '<button type="button" data-action="signout" class="p-3 bg-red-950/75 hover:bg-red-900 text-red-200 border border-red-400/70 uppercase font-bold cursor-pointer">Sign Out Session</button>';
         }
     } catch (e) {}
 

@@ -33,29 +33,15 @@
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" href="/css/dashboard.css?v=2.4.2" as="style" />
+    <link rel="preload" href="/css/dashboard.css?v=2.4.3" as="style" />
     <link rel="preload" href="/logo.svg" as="image" fetchpriority="high" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-    <link rel="stylesheet" href="/css/dashboard.css?v=2.4.2" />
+    <link rel="stylesheet" href="/css/dashboard.css?v=2.4.3" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        window.addEventListener('load', () => {
-            const loadGtm = () => {
-                const s = document.createElement('script');
-                s.async = true;
-                s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NGN9WK5Z';
-                document.head.appendChild(s);
-            };
-            if ('requestIdleCallback' in window) requestIdleCallback(loadGtm, { timeout: 2500 });
-            else setTimeout(loadGtm, 1200);
-        });
-    </script>
+    <script src="/js/gtm-lazy.js"></script>
 
     <script type="application/ld+json">
     {
@@ -76,7 +62,7 @@
 </head>
 <body class="blueprint-canvas font-['JetBrains_Mono'] text-[#e6f3ff] antialiased selection:bg-[#39ff88] selection:text-[#003918]">
 
-    <div id="sidebarOverlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-[#05142b]/75 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+    <div id="sidebarOverlay" data-action="toggle-sidebar" class="fixed inset-0 bg-[#05142b]/75 backdrop-blur-sm z-40 hidden lg:hidden"></div>
 
     <!-- BLUEPRINT SIDEBAR -->
     <aside id="mobileSidebar" class="fixed left-0 top-0 h-full w-64 bg-[#0d2850]/95 backdrop-blur-md z-50 flex flex-col justify-between select-none shadow-[4px_0_24px_rgba(4,15,35,0.75)] transform -translate-x-full lg:translate-x-0 border-r border-[#bae0ff]/60">
@@ -91,7 +77,7 @@
                         <span class="text-[9px] text-[#39ff88] uppercase tracking-widest font-bold">v2.4 TAC-OPS</span>
                     </div>
                 </div>
-                <button onclick="toggleMobileSidebar()" aria-label="Close navigation menu" class="lg:hidden text-[#bae0ff] hover:text-white p-1 cursor-pointer">
+                <button data-action="toggle-sidebar" aria-label="Close navigation menu" class="lg:hidden text-[#bae0ff] hover:text-white p-1 cursor-pointer">
                     <span class="material-symbols-outlined text-lg">close</span>
                 </button>
             </div>
@@ -102,26 +88,26 @@
             </div>
 
             <nav class="flex-1 px-2.5 space-y-1 text-xs overflow-y-auto" id="sidebar-nav" aria-label="Primary navigation">
-                <a href="#overview" onclick="return switchTab(event, 'overview')" data-tab="overview" class="sidebar-item sidebar-active flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#overview" data-action="tab" data-tab="overview" data-tab="overview" class="sidebar-item sidebar-active flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">grid_view</span><span>Overview</span></div>
                     <span class="text-[9px] px-1.5 py-0.5 bg-[#091e3d] border border-[#bae0ff]/40 text-[#7ce0ff]">HUD</span>
                 </a>
-                <a href="#scanner" onclick="return switchTab(event, 'scanner')" data-tab="scanner" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#scanner" data-action="tab" data-tab="scanner" data-tab="scanner" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">radar</span><span>Target Scanner</span></div>
                     <span id="nav-badge-vulns" class="text-[9px] px-1.5 py-0.5 bg-[#091e3d] border border-[#39ff88]/60 text-[#39ff88] font-bold">SCAN</span>
                 </a>
-                <a href="#reports" onclick="return switchTab(event, 'reports')" data-tab="reports" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#reports" data-action="tab" data-tab="reports" data-tab="reports" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">description</span><span>Reports &amp; Export</span></div>
                     <span class="text-[9px] px-1.5 py-0.5 bg-[#091e3d] border border-[#bae0ff]/40 text-[#7ce0ff]">MAIL</span>
                 </a>
-                <a href="#cli" onclick="return switchTab(event, 'cli')" data-tab="cli" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#cli" data-action="tab" data-tab="cli" data-tab="cli" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">terminal</span><span>CLI Tool</span></div>
                     <span class="text-[9px] px-1.5 py-0.5 bg-[#091e3d] border border-[#bae0ff]/40 text-[#bae0ff]">NPM</span>
                 </a>
-                <a href="#project" onclick="return switchTab(event, 'project')" data-tab="project" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#project" data-action="tab" data-tab="project" data-tab="project" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">work</span><span>My Projects</span></div>
                 </a>
-                <a href="#profile" onclick="return switchTab(event, 'profile')" data-tab="profile" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#profile" data-action="tab" data-tab="profile" data-tab="profile" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">manage_accounts</span><span>Account &amp; System</span></div>
                 </a>
             </nav>
@@ -134,7 +120,7 @@
                     <span id="sidebar-defcon-status" class="text-[9px] text-[#39ff88] font-bold">STANDBY</span>
                 </div>
                 <div id="sidebar-active-target" class="text-xs text-[#7ce0ff] font-semibold truncate mb-2">No Target Scanned</div>
-                <button onclick="signOutSession()" type="button" class="w-full py-1.5 rounded-sm bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-400/60 text-[11px] font-bold uppercase flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <button data-action="signout" type="button" class="w-full py-1.5 rounded-sm bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-400/60 text-[11px] font-bold uppercase flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
                     <span class="material-symbols-outlined text-sm">logout</span> Sign Out
                 </button>
             </div>
@@ -152,7 +138,7 @@
     <div class="lg:pl-64">
         <header class="fixed top-0 left-0 lg:left-64 right-0 h-16 bg-[#0d2850]/90 backdrop-blur-md z-30 flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-8 border-b border-[#bae0ff]/60">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <button id="mobileMenuBtn" onclick="toggleMobileSidebar()" aria-label="Open navigation menu" aria-expanded="false" class="lg:hidden shrink-0 p-2 -ml-1 rounded-sm border border-[#bae0ff]/40 text-[#e6f3ff] hover:bg-[#1c539e] cursor-pointer">
+                <button id="mobileMenuBtn" data-action="toggle-sidebar" aria-label="Open navigation menu" aria-expanded="false" class="lg:hidden shrink-0 p-2 -ml-1 rounded-sm border border-[#bae0ff]/40 text-[#e6f3ff] hover:bg-[#1c539e] cursor-pointer">
                     <span class="material-symbols-outlined text-xl block">menu</span>
                 </button>
                 <div class="flex items-center gap-2 min-w-0">
@@ -162,11 +148,11 @@
             </div>
 
             <div class="flex items-center gap-2.5 shrink-0">
-                <button onclick="switchTab(null, 'scanner')" class="flex items-center gap-1.5 px-3 py-2 rounded-sm bg-[#39ff88] text-[#003918] text-[11px] sm:text-xs uppercase font-bold hover:bg-[#63ff95] transition-all shadow-[0_0_12px_rgba(57,255,136,0.35)] cursor-pointer whitespace-nowrap" type="button">
+                <button data-action="tab" data-tab="scanner" class="flex items-center gap-1.5 px-3 py-2 rounded-sm bg-[#39ff88] text-[#003918] text-[11px] sm:text-xs uppercase font-bold hover:bg-[#63ff95] transition-all shadow-[0_0_12px_rgba(57,255,136,0.35)] cursor-pointer whitespace-nowrap" type="button">
                     <span class="material-symbols-outlined text-sm font-bold">radar</span>
                     <span>Launch Scan</span>
                 </button>
-                <button onclick="switchTab(null, 'profile')" type="button" class="flex items-center gap-2 pl-2.5 py-1 border-l border-[#bae0ff]/40 cursor-pointer shrink-0">
+                <button data-action="tab" data-tab="profile" type="button" class="flex items-center gap-2 pl-2.5 py-1 border-l border-[#bae0ff]/40 cursor-pointer shrink-0">
                     <div id="navProfileAvatar" class="w-8 h-8 rounded-sm bg-[#1c539e] text-[#39ff88] flex items-center justify-center font-bold border border-[#bae0ff]/70 overflow-hidden">
                         <span class="material-symbols-outlined text-base">person</span>
                     </div>
@@ -182,7 +168,7 @@
                     <span class="material-symbols-outlined text-base text-red-300">error</span>
                     <span id="runtime-error-text">An unexpected UI error occurred.</span>
                 </div>
-                <button type="button" onclick="this.parentElement.classList.add('hidden')" class="px-2 py-0.5 border border-red-300/60 hover:bg-red-900 text-[10px] uppercase cursor-pointer">Dismiss</button>
+                <button type="button" data-action="dismiss-parent" class="px-2 py-0.5 border border-red-300/60 hover:bg-red-900 text-[10px] uppercase cursor-pointer">Dismiss</button>
             </div>
 
             <!-- =================================================================
@@ -202,7 +188,7 @@
                         </p>
                     </div>
                     <div class="flex items-center gap-3 w-full xl:w-auto shrink-0">
-                        <button onclick="switchTab(null, 'scanner')" type="button" class="flex-1 xl:flex-initial flex items-center justify-center gap-2 px-5 py-3 rounded-sm bg-[#39ff88] text-[#003918] text-xs uppercase font-bold hover:bg-[#63ff95] transition-all shadow-[0_0_18px_rgba(57,255,136,0.3)] cursor-pointer">
+                        <button data-action="tab" data-tab="scanner" type="button" class="flex-1 xl:flex-initial flex items-center justify-center gap-2 px-5 py-3 rounded-sm bg-[#39ff88] text-[#003918] text-xs uppercase font-bold hover:bg-[#63ff95] transition-all shadow-[0_0_18px_rgba(57,255,136,0.3)] cursor-pointer">
                             <span class="material-symbols-outlined text-lg">bolt</span>
                             <span>Open Target Scanner</span>
                         </button>
@@ -211,7 +197,7 @@
 
                 <!-- 4 Blueprint Metric Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                    <div data-mascot-ledge onclick="switchTab(null, 'scanner')" class="bp-panel p-5 rounded-sm hover:border-[#7ce0ff] cursor-pointer transition-all">
+                    <div data-mascot-ledge data-action="tab" data-tab="scanner" class="bp-panel p-5 rounded-sm hover:border-[#7ce0ff] cursor-pointer transition-all">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] text-[#bae0ff] uppercase">Evaluated Controls</span>
                             <span id="metric-assets-tag" class="text-[10px] text-[#7ce0ff] bg-[#091e3d] border border-[#bae0ff]/40 px-2 py-0.5">Idle</span>
@@ -223,7 +209,7 @@
                         <div class="text-[10px] text-[#bae0ff]/80 pt-2 border-t border-[#bae0ff]/30">IDN, HTTP Headers, DNS &amp; Source Probes</div>
                     </div>
 
-                    <div data-mascot-ledge onclick="switchTab(null, 'scanner')" class="bp-panel p-5 rounded-sm hover:border-amber-300 cursor-pointer transition-all">
+                    <div data-mascot-ledge data-action="tab" data-tab="scanner" class="bp-panel p-5 rounded-sm hover:border-amber-300 cursor-pointer transition-all">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] text-[#bae0ff] uppercase">Missing / Warnings</span>
                             <span id="metric-vuln-tag" class="text-[10px] text-[#bae0ff] bg-[#091e3d] border border-[#bae0ff]/40 px-2 py-0.5">No Scan</span>
@@ -239,7 +225,7 @@
                         </div>
                     </div>
 
-                    <div data-mascot-ledge onclick="switchTab(null, 'scanner')" class="bp-panel p-5 rounded-sm hover:border-red-400 cursor-pointer transition-all">
+                    <div data-mascot-ledge data-action="tab" data-tab="scanner" class="bp-panel p-5 rounded-sm hover:border-red-400 cursor-pointer transition-all">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] text-[#bae0ff] uppercase">Critical Leaks</span>
                             <span id="crit-status-label" class="text-[10px] text-[#ffb4ab] font-bold">0 EXPOSED</span>
@@ -287,13 +273,13 @@
 
                         <!-- Muted utility controls so SVG graph stays the visual focal point -->
                         <div class="flex flex-wrap items-center gap-1.5 text-[10px] opacity-75 hover:opacity-100 transition-opacity">
-                            <button onclick="toggleAllTopologyBranches(true)" type="button" class="px-2.5 py-1 bg-[#091e3d]/80 hover:bg-[#1c539e]/70 text-[#bae0ff] hover:text-white border border-[#bae0ff]/25 cursor-pointer transition-colors">Expand</button>
-                            <button onclick="toggleAllTopologyBranches(false)" type="button" class="px-2.5 py-1 bg-[#091e3d]/80 hover:bg-[#1c539e]/70 text-[#bae0ff] hover:text-white border border-[#bae0ff]/25 cursor-pointer transition-colors">Collapse</button>
+                            <button data-action="toggle-branches" data-expand="true" type="button" class="px-2.5 py-1 bg-[#091e3d]/80 hover:bg-[#1c539e]/70 text-[#bae0ff] hover:text-white border border-[#bae0ff]/25 cursor-pointer transition-colors">Expand</button>
+                            <button data-action="toggle-branches" data-expand="false" type="button" class="px-2.5 py-1 bg-[#091e3d]/80 hover:bg-[#1c539e]/70 text-[#bae0ff] hover:text-white border border-[#bae0ff]/25 cursor-pointer transition-colors">Collapse</button>
                             <div class="flex items-center gap-1 bg-[#091e3d]/70 border border-[#bae0ff]/25 px-1.5 py-0.5 text-[#bae0ff]/80">
-                                <button onclick="zoomTopology(0.15)" class="hover:text-[#39ff88] p-0.5 cursor-pointer" title="Zoom In" type="button"><span class="material-symbols-outlined text-sm">zoom_in</span></button>
+                                <button data-action="zoom" data-delta="0.15" class="hover:text-[#39ff88] p-0.5 cursor-pointer" title="Zoom In" type="button"><span class="material-symbols-outlined text-sm">zoom_in</span></button>
                                 <span id="topo-zoom-level" class="text-[#e6f3ff]/85 px-1">100%</span>
-                                <button onclick="zoomTopology(-0.15)" class="hover:text-[#39ff88] p-0.5 cursor-pointer" title="Zoom Out" type="button"><span class="material-symbols-outlined text-sm">zoom_out</span></button>
-                                <button onclick="zoomTopology(0)" class="hover:text-[#7ce0ff] p-0.5 cursor-pointer" title="Reset Zoom" type="button"><span class="material-symbols-outlined text-sm">center_focus_strong</span></button>
+                                <button data-action="zoom" data-delta="-0.15" class="hover:text-[#39ff88] p-0.5 cursor-pointer" title="Zoom Out" type="button"><span class="material-symbols-outlined text-sm">zoom_out</span></button>
+                                <button data-action="zoom" data-delta="0" class="hover:text-[#7ce0ff] p-0.5 cursor-pointer" title="Reset Zoom" type="button"><span class="material-symbols-outlined text-sm">center_focus_strong</span></button>
                             </div>
                         </div>
                     </div>
@@ -346,7 +332,7 @@
                                     <p id="tele-inspector-detail" class="text-xs text-[#bae0ff]/85 font-sans leading-relaxed">Click any card in the SVG tree to inspect live telemetry or expand branches.</p>
                                 </div>
                             </div>
-                            <button onclick="switchTab(null, 'scanner')" type="button" class="w-full flex items-center justify-center gap-2 py-2 bg-[#113466]/80 hover:bg-[#39ff88] hover:text-[#003918] text-[#e6f3ff] uppercase font-bold border border-[#bae0ff]/35 cursor-pointer text-xs transition-colors">
+                            <button data-action="tab" data-tab="scanner" type="button" class="w-full flex items-center justify-center gap-2 py-2 bg-[#113466]/80 hover:bg-[#39ff88] hover:text-[#003918] text-[#e6f3ff] uppercase font-bold border border-[#bae0ff]/35 cursor-pointer text-xs transition-colors">
                                 <span class="material-symbols-outlined text-base">autorenew</span>
                                 <span>Scan / Sync New Target</span>
                             </button>
@@ -369,7 +355,7 @@
                 <div data-mascot-ledge class="bp-panel p-5 sm:p-6 rounded-sm cv-section">
                     <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#bae0ff]/40">
                         <h3 class="text-sm sm:text-base text-white font-bold uppercase">Recent Scan History</h3>
-                        <button onclick="clearScanHistory()" type="button" class="px-2.5 py-1 bg-red-950/70 hover:bg-red-900 border border-red-400/60 text-red-200 text-[11px] uppercase cursor-pointer">Clear Local</button>
+                        <button data-action="clear-history" type="button" class="px-2.5 py-1 bg-red-950/70 hover:bg-red-900 border border-red-400/60 text-red-200 text-[11px] uppercase cursor-pointer">Clear Local</button>
                     </div>
                     <div class="space-y-2 text-xs" id="scan-history-list">
                         <div class="p-4 text-center text-[#bae0ff]/80 bg-[#091e3d]/70 border border-[#bae0ff]/25">No scan history recorded in this session yet.</div>
@@ -396,7 +382,7 @@
                             <div class="flex bg-[#091e3d] p-1 mb-4 border border-[#bae0ff]/55 focus-within:border-[#39ff88]">
                                 <span class="px-2.5 py-1.5 text-[10px] text-[#7ce0ff] bg-[#113466] border border-[#bae0ff]/40 mr-1 flex items-center font-bold">TARGET</span>
                                 <input class="w-full bg-transparent px-2 text-sm text-white placeholder:text-[#bae0ff]/40 focus:outline-none" id="target-domain-input" placeholder="https://example.com or xn--..." type="text"/>
-                                <button onclick="pasteTargetClipboard()" class="px-2 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer" title="Paste URL" type="button">
+                                <button data-action="paste-target" class="px-2 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer" title="Paste URL" type="button">
                                     <span class="material-symbols-outlined text-base">content_paste</span>
                                 </button>
                             </div>
@@ -417,7 +403,7 @@
                             </div>
     </div>
 
-                        <button onclick="executeTargetAssessment()" class="w-full flex items-center justify-center gap-2 py-3 bg-[#39ff88] text-[#003918] text-xs uppercase font-bold hover:bg-[#63ff95] shadow-[0_0_16px_rgba(57,255,136,0.3)] cursor-pointer" id="dispatch-recon-btn" type="button">
+                        <button data-action="run-scan" class="w-full flex items-center justify-center gap-2 py-3 bg-[#39ff88] text-[#003918] text-xs uppercase font-bold hover:bg-[#63ff95] shadow-[0_0_16px_rgba(57,255,136,0.3)] cursor-pointer" id="dispatch-recon-btn" type="button">
                             <span class="material-symbols-outlined text-base">rocket_launch</span>
                             <span>Initiate Target Scan</span>
                         </button>
@@ -433,7 +419,7 @@
                             </div>
                             <div class="flex items-center gap-2">
                                 <span id="term-stream-badge" class="px-2 py-0.5 bg-[#091e3d] border border-[#39ff88]/60 text-[#39ff88] text-[10px] font-bold">READY</span>
-                                <button onclick="clearTerminalBuffer()" type="button" class="text-[#bae0ff] hover:text-white cursor-pointer p-1" title="Clear Console">
+                                <button data-action="clear-terminal" type="button" class="text-[#bae0ff] hover:text-white cursor-pointer p-1" title="Clear Console">
                                     <span class="material-symbols-outlined text-base">delete</span>
                                 </button>
                             </div>
@@ -445,7 +431,7 @@
                             <div id="terminal-append-point"></div>
                         </div>
 
-                        <form onsubmit="handleTerminalCommand(event)" class="bg-[#0d2850] px-4 py-2.5 flex items-center gap-2 border-t border-[#bae0ff]/50 text-xs">
+                        <form data-action="terminal-submit" class="bg-[#0d2850] px-4 py-2.5 flex items-center gap-2 border-t border-[#bae0ff]/50 text-xs">
                             <label for="terminal-input" class="sr-only">CLI Input</label>
                             <span class="text-[#39ff88] font-bold">&gt;</span>
                             <input class="w-full bg-transparent text-white placeholder:text-[#bae0ff]/45 focus:outline-none" id="terminal-input" placeholder="Type command ('scan example.com', 'help', 'status', 'clear')..." type="text"/>
@@ -464,11 +450,11 @@
                             <p class="text-xs text-[#bae0ff] font-sans">Filter controls by status and click any card to reveal remediation guidance.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
-                            <button onclick="filterLedgerByStatus('ALL', this)" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#1c539e] text-white border border-[#bae0ff]/80 font-bold cursor-pointer">ALL (<span id="lf-all">0</span>)</button>
-                            <button onclick="filterLedgerByStatus('CRITICAL', this)" type="button" class="ledger-filter-btn px-2.5 py-1 bg-red-950/80 text-red-200 border border-red-400/70 font-bold cursor-pointer">CRITICAL (<span id="lf-crit">0</span>)</button>
-                            <button onclick="filterLedgerByStatus('MISSING', this)" type="button" class="ledger-filter-btn px-2.5 py-1 bg-amber-950/60 text-amber-300 border border-amber-300/60 font-bold cursor-pointer">MISSING / WARN (<span id="lf-high">0</span>)</button>
-                            <button onclick="filterLedgerByStatus('NOTICE', this)" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#091e3d] text-[#7ce0ff] border border-[#7ce0ff]/50 cursor-pointer">NOTICE (<span id="lf-med">0</span>)</button>
-                            <button onclick="filterLedgerByStatus('SECURE', this)" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#0b2f24]/80 text-[#39ff88] border border-[#39ff88]/60 font-bold cursor-pointer">SECURE (<span id="lf-low">0</span>)</button>
+                            <button data-action="filter-ledger" data-status="ALL" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#1c539e] text-white border border-[#bae0ff]/80 font-bold cursor-pointer">ALL (<span id="lf-all">0</span>)</button>
+                            <button data-action="filter-ledger" data-status="CRITICAL" type="button" class="ledger-filter-btn px-2.5 py-1 bg-red-950/80 text-red-200 border border-red-400/70 font-bold cursor-pointer">CRITICAL (<span id="lf-crit">0</span>)</button>
+                            <button data-action="filter-ledger" data-status="MISSING" type="button" class="ledger-filter-btn px-2.5 py-1 bg-amber-950/60 text-amber-300 border border-amber-300/60 font-bold cursor-pointer">MISSING / WARN (<span id="lf-high">0</span>)</button>
+                            <button data-action="filter-ledger" data-status="NOTICE" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#091e3d] text-[#7ce0ff] border border-[#7ce0ff]/50 cursor-pointer">NOTICE (<span id="lf-med">0</span>)</button>
+                            <button data-action="filter-ledger" data-status="SECURE" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#0b2f24]/80 text-[#39ff88] border border-[#39ff88]/60 font-bold cursor-pointer">SECURE (<span id="lf-low">0</span>)</button>
                         </div>
                     </div>
 
@@ -493,9 +479,9 @@
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 w-full md:w-auto text-xs">
-                        <button onclick="exportScanReport('pdf')" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#ffb4ab]">picture_as_pdf</span> Print / PDF</button>
-                        <button onclick="exportScanReport('json')" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#7ce0ff]">data_object</span> JSON</button>
-                        <button onclick="exportScanReport('csv')" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#39ff88]">table_chart</span> CSV</button>
+                        <button data-action="export" data-format="pdf" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#ffb4ab]">picture_as_pdf</span> Print / PDF</button>
+                        <button data-action="export" data-format="json" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#7ce0ff]">data_object</span> JSON</button>
+                        <button data-action="export" data-format="csv" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#39ff88]">table_chart</span> CSV</button>
                     </div>
                 </div>
 
@@ -511,7 +497,7 @@
                     <div class="flex flex-col sm:flex-row gap-3">
                         <label for="emailInput" class="sr-only">Recipient email address</label>
                         <input type="email" id="emailInput" class="flex-1 bp-input px-4 py-2.5 text-xs" placeholder="Enter recipient email address (e.g. client@domain.com)"/>
-                        <button id="reportBtn" onclick="sendReportEmail()" type="button" class="bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] text-xs uppercase font-bold px-6 py-2.5 flex items-center justify-center gap-2 cursor-pointer">
+                        <button id="reportBtn" data-action="send-report" type="button" class="bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] text-xs uppercase font-bold px-6 py-2.5 flex items-center justify-center gap-2 cursor-pointer">
                             <span class="material-symbols-outlined text-base">send</span><span>Send Report</span>
                         </button>
                     </div>
@@ -760,8 +746,9 @@
     </div>
 
     <!-- Modular Deferred Scripts -->
-    <script defer src="/js/mascot-engine.js?v=2.4.2"></script>
-    <script defer src="/js/topology-tree.js?v=2.4.2"></script>
-    <script defer src="/js/dashboard.js?v=2.4.2"></script>
+    <script defer src="/js/mascot-engine.js?v=2.4.3"></script>
+    <script defer src="/js/topology-tree.js?v=2.4.3"></script>
+    <script defer src="/js/dashboard.js?v=2.4.3"></script>
+    <script defer src="/js/ui-actions.js?v=2.4.3"></script>
 </body>
 </html>
