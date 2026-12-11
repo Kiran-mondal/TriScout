@@ -5,7 +5,9 @@
   "main": "web_dashboard/server.js",
   "scripts": {
     "start": "node web_dashboard/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build:css": "tailwindcss -i ./src/tailwind.css -o ./public/css/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./src/tailwind.css -o ./public/css/tailwind.css --watch"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
@@ -17,5 +19,8 @@
   },
   "engines": {
     "node": ">=20.x"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
   }
 }
