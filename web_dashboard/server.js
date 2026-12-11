@@ -150,7 +150,7 @@ const ALLOWED_OAUTH_HOSTS = new Set([
 
 const CSP_POLICY = [
     "default-src 'self'",
-    "script-src 'self' https://cdn.tailwindcss.com https://telegram.org https://www.googletagmanager.com",
+    "script-src 'self' https://telegram.org https://www.googletagmanager.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: https://github.com https://avatars.githubusercontent.com https://www.googletagmanager.com",
@@ -237,7 +237,7 @@ function renderLegalHtml(title, heading, items) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)} — TriScout</title>
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/tailwind.css?v=2.5.0" />
 </head>
 <body class="bg-[#0d2850] text-[#e6f3ff] font-mono min-h-screen flex items-center justify-center p-4">
   <main class="max-w-2xl w-full bg-[#113466] border border-[#bae0ff]/60 p-6 sm:p-8 rounded-sm shadow-2xl">

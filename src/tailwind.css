@@ -1,0 +1,6 @@
+/* Tailwind entry point. The compiled output (public/css/tailwind.css) is
+   committed, so the site needs no build step at deploy time. Regenerate with
+   `npm run build:css` after changing markup or utility classes. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
