@@ -559,9 +559,18 @@ function exportScanReport(format) {
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } else if (format === 'csv') {
-        const rows = [['Control', 'Category', 'Status', 'Impact', 'Detail']];
-        currentScanData.checks.forEach(c => rows.push([c.name, c.category, c.status, c.impact, '"' + String(c.detail || '').replace(/"/g, '""') + '"']));
-        const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+        // Field values come from the scanned site (titles, headers, meta tags), so a
+        // cell that begins with = + - @ or a tab/CR is prefixed with a quote: otherwise
+        // Excel and Sheets run it as a formula when the report is opened.
+        const csvCell = (value) => {
+            const raw = String(value == null ? '' : value);
+            const guarded = /^[=+\-@\t\r]/.test(raw) ? "'" + raw : raw;
+            return '"' + guarded.replace(/"/g, '""') + '"';
+        };
+        const rows = [['Control', 'Category', 'Status', 'Impact', 'Detail'].map(csvCell)];
+        currentScanData.checks.forEach(c => rows.push([c.name, c.category, c.status, c.impact, c.detail].map(csvCell)));
+        // Leading BOM so Excel reads the file as UTF-8 rather than the local codepage.
+        const blob = new Blob(['\ufeff' + rows.map(r => r.join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = 'triscout-findings-' + currentScanData.host + '.csv';
