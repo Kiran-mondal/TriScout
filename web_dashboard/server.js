@@ -467,6 +467,12 @@ async function checkTokenBucket(key) {
 // ============================================================================
 // 3. Database Tables, Atomic RLS & Cryptographic OTP Helpers
 // ============================================================================
+// Login lookup. Kept as a constant so it can never be assembled from input.
+const LOGIN_LOOKUP_SQL = `SELECT username, email, password_hash, avatar_url, provider
+    FROM users
+    WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2)
+    LIMIT 1`;
+
 const MAX_OTP_ATTEMPTS = 5;
 let isDbInitialized = false;
 
@@ -546,6 +552,43 @@ async function ensureUsersTable() {
     `;
 
     isDbInitialized = true;
+}
+
+// ----------------------------------------------------------------------------
+// Prepared statements
+// A statement is a constant SQL text with $n placeholders plus a values array.
+// bindStatement() turns that pair into the driver's tagged query, so the values
+// travel as bound parameters and the text can never be built by concatenation.
+// The Neon HTTP driver cannot hold a named server-side PREPARE, and its
+// transaction API only accepts tagged queries — this keeps both properties.
+// ----------------------------------------------------------------------------
+function bindStatement(text, values) {
+    if (typeof text !== 'string' || !Array.isArray(values)) {
+        throw new TypeError('bindStatement(text, values) expects a string and an array');
+    }
+    const parts = [];
+    const bound = [];
+    const seen = new Set();
+    const re = /\$(\d+)/g;
+    let last = 0;
+    let match;
+
+    while ((match = re.exec(text)) !== null) {
+        const index = Number(match[1]) - 1;
+        if (!Number.isInteger(index) || index < 0 || index >= values.length) {
+            throw new Error(`bindStatement: placeholder $${match[1]} has no value`);
+        }
+        parts.push(text.slice(last, match.index));
+        last = match.index + match[0].length;
+        bound.push(values[index]);
+        seen.add(index);
+    }
+    parts.push(text.slice(last));
+
+    if (seen.size !== values.length) {
+        throw new Error('bindStatement: every value must be referenced by a placeholder');
+    }
+    return sql(parts, ...bound);
 }
 
 async function runRlsBatch(username, buildQueries) {
@@ -883,16 +926,11 @@ app.post('/api/auth/login', async (req, res) => {
 
     try {
         await ensureUsersTable();
+        // Prepared statement: constant text, the operator's input bound as $1/$2.
+        // Quotes, comment markers and UNION payloads are matched as literal text.
+        // See test/sql-injection.test.js.
         const [rows] = await runRlsBatch('__SYSTEM_AUTH__', () => [
-            // Parameterised, not spliced: the neon tagged template sends ${username}
-            // as a bound parameter ($1), so quotes, comment markers and UNION payloads
-            // are matched as literal text. See test/sql-injection.test.js.
-            sql`
-                SELECT username, email, password_hash, avatar_url, provider
-                FROM users
-                WHERE LOWER(username) = LOWER(${username}) OR LOWER(email) = LOWER(${username})
-                LIMIT 1
-            `
+            bindStatement(LOGIN_LOOKUP_SQL, [username, username])
         ]);
 
         if (rows.length === 0) {

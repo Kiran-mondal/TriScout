@@ -100,6 +100,23 @@ test('login query uses placeholders rather than literal values', async () => {
     assert.ok(!loginQuery.text.includes('operator'), 'the username must not appear in the SQL text');
 });
 
+test('the login statement is a constant with $1/$2 placeholders', async () => {
+    captured.length = 0;
+    await post('/api/auth/login', { username: 'probe_user', password: 'x' });
+    const loginQuery = captured.find((q) => /FROM users/i.test(q.text));
+    assert.ok(loginQuery, 'expected a users query');
+
+    const text = loginQuery.text.replace(/\s+/g, ' ').trim();
+    assert.strictEqual(
+        text,
+        'SELECT username, email, password_hash, avatar_url, provider FROM users '
+        + 'WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2) LIMIT 1',
+        'the login statement text must stay a constant with bound placeholders'
+    );
+    assert.deepStrictEqual(loginQuery.values, ['probe_user', 'probe_user'],
+        'the username should travel as the bound value, once per placeholder');
+});
+
 test('other auth endpoints bind their inputs too', async () => {
     const cases = [
         ['/api/auth/login-verify', { email: PAYLOADS[0], otp: '123456' }],
