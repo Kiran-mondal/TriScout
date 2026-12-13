@@ -13,6 +13,7 @@ const https = require('https');
 
 const { requireHTTPAuth, signAuthToken, JWT_SECRET, getEnv } = require('./middleware/auth.js');
 const { isMailerConfigured, sendTriScoutEmail } = require('./lib/mailer.js');
+const { deepScan } = require('./scanner/deep-scan.js');
 
 const app = express();
 app.disable('x-powered-by');
@@ -366,6 +367,7 @@ const tokenBuckets = new Map();
 const authVerifyBuckets = new Map();
 const reportBuckets = new Map();
 const scanBuckets = new Map();
+const deepScanBuckets = new Map();
 
 function checkRateLimit(store, key, capacity, windowMs) {
     const now = Date.now();
@@ -1265,56 +1267,7 @@ async function checkScanRateLimit(userKey) {
     return consumeRateLimit(scanBuckets, userKey, 10, 60000);
 }
 
-const isPrivateIp = (ipStr) => {
-    let cleanIp = String(ipStr || '').toLowerCase().replace(/^\[|\]$/g, '');
-    if (cleanIp.startsWith('::ffff:')) {
-        cleanIp = cleanIp.substring(7);
-    }
-    if (
-        cleanIp === '::1' ||
-        cleanIp === '::' ||
-        cleanIp === '0.0.0.0' ||
-        cleanIp.startsWith('0.') ||
-        cleanIp.startsWith('127.') ||
-        cleanIp.startsWith('10.') ||
-        cleanIp.startsWith('192.168.') ||
-        cleanIp.startsWith('169.254.')
-    ) {
-        return true;
-    }
-    if (cleanIp.startsWith('172.')) {
-        const secondOctet = parseInt(cleanIp.split('.')[1], 10);
-        if (secondOctet >= 16 && secondOctet <= 31) return true;
-    }
-    if (cleanIp.startsWith('100.')) {
-        const secondOctet = parseInt(cleanIp.split('.')[1], 10);
-        if (secondOctet >= 64 && secondOctet <= 127) return true;
-    }
-    return (
-        cleanIp.startsWith('fc') ||
-        cleanIp.startsWith('fd') ||
-        /^fe[89ab]/i.test(cleanIp)
-    );
-};
-
-const safeLookup = (hostname, options, callback) => {
-    dns.lookup(hostname, options, (err, address, family) => {
-        if (err) return callback(err);
-
-        const addresses = Array.isArray(address) ? address : [{ address, family }];
-        for (const addrObj of addresses) {
-            const ipStr = addrObj.address;
-            if (ipStr && isPrivateIp(ipStr)) {
-                return callback(new Error(`DNS Rebinding blocked: ${hostname} resolved to private IP`));
-            }
-        }
-
-        callback(null, address, family);
-    });
-};
-
-const safeHttpAgent = new http.Agent({ lookup: safeLookup });
-const safeHttpsAgent = new https.Agent({ lookup: safeLookup });
+const { isPrivateIp, safeHttpAgent, safeHttpsAgent, assertPublicTarget } = require('./lib/ssrf.js');
 
 function maskLeakedSecrets(rawHtml) {
     const matches = rawHtml.match(secretRegex);
@@ -1542,6 +1495,52 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
 // ============================================================================
 // 9. RLS-Protected Scan History (Read + Persist Go Engine Scans)
 // ============================================================================
+// ============================================================================
+// Deep scan — crawl the site and run safe, read-only active probes.
+// Requires an authenticated operator and an explicit authorisation tick; every
+// probe is a single GET/HEAD/OPTIONS with a canary string, never a payload that
+// writes, and the target must resolve to a public address.
+// ============================================================================
+app.post('/api/deep-scan', requireHTTPAuth, async (req, res) => {
+    const operator = req.user && req.user.user ? req.user.user : 'anonymous';
+
+    const rate = await consumeRateLimit(deepScanBuckets, `deep:${operator}`, 5, 60000);
+    if (!rate.allowed) {
+        return res.status(429).json({
+            success: false,
+            error: `Deep scan rate limit reached. Wait ${rate.waitSec}s before trying again.`
+        });
+    }
+
+    const target = cleanInput(req.body.target, 512);
+    if (!target) {
+        return res.status(400).json({ success: false, error: 'A target domain is required.' });
+    }
+    if (req.body.confirm !== true) {
+        return res.status(400).json({
+            success: false,
+            error: 'Confirm that you own this site or have written permission to scan it.'
+        });
+    }
+
+    try {
+        const result = await deepScan(target, { active: req.body.active !== false });
+        logFlow('INFO', 'DEEP_SCAN_COMPLETED', {
+            operator,
+            target,
+            score: result.score,
+            checks: result.checks.length,
+            pages: result.pagesCrawled
+        });
+        return res.json({ success: true, ...result });
+    } catch (err) {
+        const message = String(err && err.message ? err.message : 'Deep scan failed.');
+        const isGuardrail = /guardrail|private|only http|resolve|not allowed/i.test(message);
+        if (!isGuardrail) logFlow('ERROR', 'DEEP_SCAN_FAILED', { operator, target, message });
+        return res.status(isGuardrail ? 400 : 502).json({ success: false, error: message });
+    }
+});
+
 app.get('/api/scan-history', requireHTTPAuth, async (req, res) => {
     try {
         await ensureDatabaseIndexesAndCleanup();

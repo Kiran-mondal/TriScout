@@ -343,8 +343,10 @@ async function executeTargetAssessment(customTarget) {
                 const pyData = await pyRes.json();
                 if (pyData && pyData.success) {
                     currentScanData.analysis = pyData;
-                    currentScanData.report += '\n\n' + pyData.summaryReport;
-                    appendTerm('[INFO]', 'Python Risk Grade: ' + pyData.grade + ' (' + pyData.riskLevel + ') | OWASP Findings: ' + pyData.totalFindings);
+                    if (pyData.summaryReport) currentScanData.report += '\n\n' + pyData.summaryReport;
+                    if (pyData.grade) {
+                        appendTerm('[INFO]', 'Python Risk Grade: ' + pyData.grade + ' (' + pyData.riskLevel + ') | OWASP Findings: ' + (pyData.totalFindings || 0));
+                    }
                     (pyData.prioritizedFixes || []).slice(0, 3).forEach(f => {
                         appendTerm('[VULN]', '[' + f.priority + '] ' + f.control + ' (' + f.owasp + ') -> ' + f.action);
                     });
@@ -352,6 +354,52 @@ async function executeTargetAssessment(customTarget) {
             }
         } catch (pyErr) {}
         // === নতুন Python অ্যানালাইসিস শেষ ===
+
+        // Deep scan: crawl the site and run the safe active probes.
+        const deepBox = document.getElementById('deep-scan-check');
+        if (deepBox && deepBox.checked) {
+            try {
+                appendTerm('[RECON]', 'Deep scan: crawling pages and sending read-only probes...');
+                const deepRes = await fetchWithTimeout('/api/deep-scan', {
+                    method: 'POST',
+                    headers: authHeaders,
+                    body: JSON.stringify({ target: target, confirm: true })
+                }, 45000);
+                const deep = await deepRes.json();
+
+                if (deep.success) {
+                    appendTerm('[INFO]', deep.summary);
+                    if (deep.platform && deep.platform !== 'unknown') {
+                        appendTerm('[INFO]', 'Platform detected: ' + deep.platform + '. Fix advice is tailored to it.');
+                    }
+                    (deep.pages || []).forEach(function (pg) {
+                        appendTerm('[RECON]', 'Crawled ' + pg.status + ' ' + pg.url);
+                    });
+                    (deep.checks || []).forEach(function (c) {
+                        if (c.status === 'SECURE') return;
+                        appendTerm(c.status === 'CRITICAL' ? '[VULN]' : '[INFO]',
+                            '[' + c.status + '] ' + c.name + ': ' + c.detail);
+                    });
+
+                    // merge the deeper findings into the scan the dashboard renders
+                    currentScanData.checks = deep.checks || currentScanData.checks;
+                    currentScanData.score = deep.score;
+                    currentScanData.deep = {
+                        grade: deep.grade,
+                        pages: deep.pages || [],
+                        platform: deep.platform
+                    };
+                    currentScanData.report += '\n\nDEEP SCAN — ' + deep.summary + '\n' +
+                        (deep.checks || []).map(function (c) {
+                            return '[' + c.status + '] ' + c.name + ': ' + c.detail + '\n    Fix: ' + c.fix;
+                        }).join('\n');
+                } else {
+                    appendTerm('[ERROR]', 'Deep scan: ' + (deep.error || 'failed.'));
+                }
+            } catch (deepErr) {
+                appendTerm('[ERROR]', 'Deep scan could not complete: ' + (deepErr.message || 'network error'));
+            }
+        }
 
         localStorage.setItem('triscout_target', target);
         localStorage.setItem('triscout_report', currentScanData.report);
@@ -470,7 +518,10 @@ function updateAllDashboardWidgets(scan) {
                 '</div>' +
                 '<p class="text-xs text-[#bae0ff] font-sans mb-1">' + escapeHtml(c.detail) + '</p>' +
                 '<div class="rem-box hidden mt-2.5 pt-2.5 border-t border-[#bae0ff]/25 text-xs text-[#7ce0ff]">' +
-                    '<strong>Fix:</strong> ' + escapeHtml(getRemediationAdvice(String(c.name || ''))) +
+                    '<strong>Fix:</strong> ' + escapeHtml(c.fix || getRemediationAdvice(String(c.name || ''))) +
+                    (c.whoCanFix ? '<div class="mt-1.5 text-[11px] text-[#bae0ff]"><strong>Who can fix it:</strong> ' +
+                        escapeHtml({ host: 'your host or CDN', code: 'your website code', content: 'your content' }[c.whoCanFix] || c.whoCanFix) + '</div>' : '') +
+                    (c.platformHint ? '<div class="mt-1 text-[11px] text-[#bae0ff]/80">' + escapeHtml(c.platformHint) + '</div>' : '') +
                 '</div>' +
             '</div>';
         }).join('');
