@@ -884,6 +884,9 @@ app.post('/api/auth/login', async (req, res) => {
     try {
         await ensureUsersTable();
         const [rows] = await runRlsBatch('__SYSTEM_AUTH__', () => [
+            // Parameterised, not spliced: the neon tagged template sends ${username}
+            // as a bound parameter ($1), so quotes, comment markers and UNION payloads
+            // are matched as literal text. See test/sql-injection.test.js.
             sql`
                 SELECT username, email, password_hash, avatar_url, provider
                 FROM users
