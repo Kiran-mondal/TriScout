@@ -663,10 +663,9 @@ async function handleForgotStep2(e) {
         } else if (action === 'peek') {
             e.preventDefault();
             togglePasskeyPeek(el.getAttribute('data-target'), el);
-        } else if (action === 'github-oauth') {
-            e.preventDefault();
-            handleGithubOAuth(e);
         }
+        // GitHub sign-in is a plain link to /api/auth/github. It must not be
+        // intercepted: preventing the default here cancels the navigation.
     });
 
     var formHandlers = {
