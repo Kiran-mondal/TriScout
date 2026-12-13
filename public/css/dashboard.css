@@ -485,3 +485,27 @@ main {
         animation: none !important;
     }
 }
+
+/* =====================================================================
+   TELEGRAM IN-APP BROWSER / MINI APP
+   Telegram reports the usable viewport height and the safe-area insets
+   differ from a normal browser tab, so the layout has to stop assuming
+   100vh and keep clear of the notch and the client's bottom bar.
+   ===================================================================== */
+body.telegram-app {
+    min-height: var(--tg-viewport-stable-height, 100vh);
+    overscroll-behavior-y: contain;
+}
+
+body.telegram-app main {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+}
+
+body.telegram-mini-app {
+    padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* The sticky header should sit below the client chrome, not under it */
+body.telegram-app header.fixed {
+    top: env(safe-area-inset-top, 0px);
+}
