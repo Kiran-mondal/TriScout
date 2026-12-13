@@ -13,6 +13,7 @@ const https = require('https');
 
 const { requireHTTPAuth, signAuthToken, JWT_SECRET, getEnv } = require('./middleware/auth.js');
 const { isMailerConfigured, sendTriScoutEmail } = require('./lib/mailer.js');
+const SEO = require('./content/seo.js');
 const { deepScan } = require('./scanner/deep-scan.js');
 
 const app = express();
@@ -246,7 +247,34 @@ function wantsMarkdown(req) {
     return htmlIdx === -1 || mdIdx < htmlIdx;
 }
 
-function renderLegalHtml(title, heading, items) {
+function jsonLdBlock(...blocks) {
+    return blocks
+        .filter(Boolean)
+        .map((b) => `<script type="application/ld+json">${JSON.stringify(b)}</script>`)
+        .join('\n    ');
+}
+
+// Fills the __SEO_*__ tokens in a page template for one route.
+function fillSeoTokens(template, routePath, extraJsonLd) {
+    const meta = SEO.PAGES[routePath] || SEO.PAGES['/'];
+    const canonical = SEO.SITE.origin + (routePath === '/' ? '/' : routePath);
+    const crumbs = meta.breadcrumb
+        ? SEO.breadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: meta.breadcrumb, path: routePath }
+        ])
+        : null;
+
+    return template
+        .replaceAll('__SEO_TITLE__', escapeHtml(meta.title))
+        .replaceAll('__SEO_DESCRIPTION__', escapeHtml(meta.description))
+        .replaceAll('__SEO_ROBOTS__', meta.robots || 'index,follow')
+        .replaceAll('__SEO_CANONICAL__', canonical)
+        .replaceAll('__SEO_H1__', escapeHtml(meta.h1))
+        .replaceAll('__SEO_JSONLD__', jsonLdBlock(crumbs, extraJsonLd));
+}
+
+function renderLegalHtml(title, heading, items, routePath) {
     const listHtml = items
         .map((i) => `<li class="mb-2"><strong class="text-[#39ff88]">${escapeHtml(i.label)}:</strong> ${escapeHtml(i.text)}</li>`)
         .join('');
@@ -255,8 +283,14 @@ function renderLegalHtml(title, heading, items) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(title)} — TriScout</title>
+  <title>${escapeHtml((SEO.PAGES[routePath] || {}).title || title + ' — TriScout')}</title>
+  <meta name="description" content="${escapeHtml((SEO.PAGES[routePath] || {}).description || '')}" />
+  <meta name="robots" content="${escapeHtml((SEO.PAGES[routePath] || {}).robots || 'index,follow')}" />
+  <link rel="canonical" href="${SEO.SITE.origin}${routePath === '/' ? '/' : routePath}" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  ${jsonLdBlock(SEO.PAGES[routePath] && SEO.PAGES[routePath].breadcrumb
+        ? SEO.breadcrumbSchema([{ name: 'Home', path: '/' }, { name: SEO.PAGES[routePath].breadcrumb, path: routePath }])
+        : null)}
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-[#0d2850] text-[#e6f3ff] font-mono min-h-screen flex items-center justify-center p-4">
@@ -310,7 +344,7 @@ app.get('/privacy', (req, res) => {
         { label: 'Database Isolation', text: 'Multi-tenant Neon PostgreSQL Row-Level Security (RLS) isolates every user account.' },
         { label: 'Email & OAuth', text: 'Transactional SMTP delivers 2FA OTPs and requested scan reports; GitHub OAuth is optional.' },
         { label: 'Account Deletion', text: 'Permanently delete your account and scan logs anytime from Account & System -> Delete Account Data.' }
-    ]));
+    ], '/privacy'));
 });
 
 app.get('/terms', (req, res) => {
@@ -325,7 +359,7 @@ app.get('/terms', (req, res) => {
         { label: 'Authorized Scope Only', text: 'Only assess domains and systems that you own or have explicit permission to test.' },
         { label: 'No Internal Scanning', text: 'Probing private, loopback, or internal network ranges is strictly prohibited.' },
         { label: 'Passive Assessment', text: 'TriScout performs non-intrusive HTTP header, DNS, and public source posture audits.' }
-    ]));
+    ], '/terms'));
 });
 
 app.use(express.static(path.join(__dirname, '../public'), { index: false }));
@@ -1282,14 +1316,130 @@ app.get(['/dashboard', '/reports', '/cli', '/about', '/project', '/profile'], (r
         return res.status(200).send(md);
     }
 
-    const routeUrl = `https://triscout.quarry.dpdns.org${req.path}`;
-    const htmlWithCanonical = DASHBOARD_HTML_CONTENT.replaceAll(
-        'https://triscout.quarry.dpdns.org/dashboard',
-        routeUrl
+    // Each route now carries its own title, description, H1, canonical and
+    // breadcrumb instead of six URLs sharing one set of metadata.
+    const html = fillSeoTokens(DASHBOARD_HTML_CONTENT, req.path);
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.status(200).send(html);
+});
+
+// ============================================================================
+// 7b. Help & Guides (AEO/GEO answer pages)
+// ============================================================================
+function helpPageShell({ title, description, canonical, jsonLd, bodyHtml }) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)}</title>
+  <meta name="description" content="${escapeHtml(description)}" />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="${canonical}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="${escapeHtml(title)}" />
+  <meta property="og:description" content="${escapeHtml(description)}" />
+  <meta property="og:url" content="${canonical}" />
+  <meta property="og:image" content="${SEO.SITE.image}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtml(title)}" />
+  <meta name="twitter:description" content="${escapeHtml(description)}" />
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  ${jsonLd}
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#0d2850] text-[#e6f3ff] font-mono min-h-screen p-4 sm:p-8">
+  <main class="max-w-3xl w-full mx-auto bg-[#113466] border border-[#bae0ff]/60 p-6 sm:p-8 rounded-sm shadow-2xl">
+    <div class="flex items-center justify-between border-b border-[#bae0ff]/40 pb-3 mb-5 text-xs">
+      <a href="/" class="text-[#39ff88] hover:underline">&larr; TriScout</a>
+      <a href="/help" class="text-[#bae0ff] hover:text-white">All guides</a>
+    </div>
+    ${bodyHtml}
+    <div class="mt-8 pt-3 border-t border-[#bae0ff]/30 flex justify-between text-[11px] text-[#bae0ff]/70">
+      <span>TriScout v2.4 TAC-OPS</span>
+      <span><a href="/privacy" class="hover:text-white">Privacy</a> | <a href="/terms" class="hover:text-white">Terms</a></span>
+    </div>
+  </main>
+</body>
+</html>`;
+}
+
+app.get('/help', (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    const meta = SEO.PAGES['/help'];
+    const items = SEO.HELP_ARTICLES.map((a) => `<li class="mb-3">
+        <a href="${SEO.helpPath(a.slug)}" class="text-[#7ce0ff] hover:underline text-sm">${escapeHtml(a.question)}</a>
+      </li>`).join('');
+
+    const bodyHtml = `<h1 class="text-xl sm:text-2xl font-bold text-white uppercase mb-2">${escapeHtml(meta.h1)}</h1>
+    <p class="text-sm text-[#bae0ff] mb-6">Short, direct answers to the questions people ask before running a passive security scan.</p>
+    <ul class="list-disc pl-5 text-sm leading-relaxed">${items}</ul>`;
+
+    const jsonLd = jsonLdBlock(
+        SEO.breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Help & Guides', path: '/help' }])
     );
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.status(200).send(htmlWithCanonical);
+    res.status(200).send(helpPageShell({
+        title: meta.title,
+        description: meta.description,
+        canonical: SEO.SITE.origin + '/help',
+        jsonLd,
+        bodyHtml
+    }));
+});
+
+app.get('/help/:slug', (req, res) => {
+    const article = SEO.HELP_ARTICLES.find((a) => a.slug === req.params.slug);
+    if (!article) {
+        return res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8').send(
+            renderLegalHtml('404 Not Found', '404 // Guide Not Found', [
+                { label: 'Status', text: 'That guide does not exist.' },
+                { label: 'Navigation', text: 'Browse all guides at /help.' }
+            ], '/404')
+        );
+    }
+
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    const canonical = SEO.SITE.origin + SEO.helpPath(article.slug);
+    const title = `${article.question} — TriScout`;
+
+    const sections = article.sections.map((sec) => `
+      <h2 class="text-base font-bold text-white mt-6 mb-2">${escapeHtml(sec.heading)}</h2>
+      <p class="text-sm text-[#bae0ff] leading-relaxed">${escapeHtml(sec.body)}</p>`).join('');
+
+    const faq = article.faq.map((f) => `
+      <div class="mt-4">
+        <h3 class="text-sm font-bold text-[#7ce0ff]">${escapeHtml(f.q)}</h3>
+        <p class="text-sm text-[#bae0ff] leading-relaxed mt-1">${escapeHtml(f.a)}</p>
+      </div>`).join('');
+
+    const bodyHtml = `<h1 class="text-lg sm:text-xl font-bold text-white mb-3">${escapeHtml(article.question)}</h1>
+    <p class="text-sm text-[#e6f3ff] leading-relaxed border-l-2 border-[#39ff88] pl-3">${escapeHtml(article.answer)}</p>
+    ${sections}
+    <h2 class="text-base font-bold text-white mt-8 mb-2">Questions</h2>
+    ${faq}
+    <p class="text-[11px] text-[#bae0ff]/70 mt-6">Updated ${escapeHtml(SEO.HELP_DATE)}</p>
+    <p class="text-sm mt-4"><a href="${article.related.href}" class="text-[#39ff88] hover:underline">${escapeHtml(article.related.label)} &rarr;</a></p>`;
+
+    const jsonLd = jsonLdBlock(
+        SEO.breadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Help & Guides', path: '/help' },
+            { name: article.question, path: SEO.helpPath(article.slug) }
+        ]),
+        SEO.faqSchema(article.faq)
+    );
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.status(200).send(helpPageShell({
+        title,
+        description: article.answer.slice(0, 155),
+        canonical,
+        jsonLd,
+        bodyHtml
+    }));
 });
 
 // ============================================================================
@@ -1838,7 +1988,7 @@ app.use((req, res) => {
         renderLegalHtml('404 Not Found', '404 // Route Not Found', [
             { label: 'Status', text: 'The requested page does not exist on TriScout.' },
             { label: 'Navigation', text: 'Return to the main console at https://triscout.quarry.dpdns.org/.' }
-        ])
+        ], '/404')
     );
 });
 

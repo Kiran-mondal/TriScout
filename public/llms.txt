@@ -18,3 +18,11 @@
 
 ## Responsible Use
 TriScout is intended strictly for defensive security testing on systems you own or have explicit authorization to assess.
+
+## Help & Guides
+- [What does a TriScout security score actually measure?](https://triscout.quarry.dpdns.org/help/what-the-security-score-means): What the 0-100 grade covers, and what it does not.
+- [Which HTTP security headers should every site send?](https://triscout.quarry.dpdns.org/help/which-security-headers-to-send): The six headers that cover the basics.
+- [How do I read the HSTS, CSP and X-Frame-Options findings?](https://triscout.quarry.dpdns.org/help/reading-hsts-csp-findings): What SECURE, NOTICE, MISSING and CRITICAL mean.
+- [How do I run a TriScout scan from the terminal?](https://triscout.quarry.dpdns.org/help/run-a-scan-from-terminal): npx usage and CI notes.
+- [Is TriScout safe to run, and what am I allowed to scan?](https://triscout.quarry.dpdns.org/help/what-you-may-scan): Authorisation, scope and the built-in limits.
+- [Which export formats does TriScout support?](https://triscout.quarry.dpdns.org/help/export-formats): PDF, JSON, CSV and email.
