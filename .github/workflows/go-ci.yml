@@ -1,5 +1,9 @@
 name: TriScout Go CI & CLI Build
 
+# Least privilege: the build only needs to read the repository.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
