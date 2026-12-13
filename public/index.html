@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TriScout — Ethical Passive Reconnaissance & Security Posture Console</title>
+    <title>TriScout — Passive Security Header Scanner</title>
     <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NGN9WK5Z"></script>
     <script src="/js/gtm.js?v=2.4.3"></script>
-    <meta name="description" content="TriScout v2.4 TAC-OPS is an on-demand passive cybersecurity reconnaissance dashboard and CLI tool for auditing HTTP security headers, DNS topology, and source leaks." />
+    <meta name="description" content="Audit HTTP security headers, DNS topology and leaked secrets on any site you own. Free passive recon console and NPM CLI." />
         <!-- Canonical & Theme Color -->
     <link rel="canonical" href="https://triscout.quarry.dpdns.org/" />
     <meta name="theme-color" content="#0d2850" />
@@ -16,8 +16,8 @@
     <meta property="og:site_name" content="TriScout v2.4 TAC-OPS" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://triscout.quarry.dpdns.org/" />
-    <meta property="og:title" content="TriScout v2.4 TAC-OPS — Passive Cybersecurity Recon Console" />
-    <meta property="og:description" content="On-demand passive cybersecurity reconnaissance console and NPM CLI toolkit for auditing HTTP security headers, DNS topology, and exposed secrets." />
+    <meta property="og:title" content="TriScout — Passive Security Header Scanner" />
+    <meta property="og:description" content="Audit HTTP security headers, DNS topology and leaked secrets on any site you own. Free passive recon console and NPM CLI." />
     <meta property="og:image" content="https://triscout.quarry.dpdns.org/og-image.png" />
     <meta property="og:image:secure_url" content="https://triscout.quarry.dpdns.org/og-image.png" />
     <meta property="og:image:type" content="image/png" />
@@ -28,11 +28,33 @@
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://triscout.quarry.dpdns.org/" />
-    <meta name="twitter:title" content="TriScout v2.4 TAC-OPS — Passive Cybersecurity Recon Console" />
-    <meta name="twitter:description" content="On-demand passive cybersecurity reconnaissance console and NPM CLI toolkit for auditing HTTP security headers, DNS topology, and exposed secrets." />
+    <meta name="twitter:title" content="TriScout — Passive Security Header Scanner" />
+    <meta name="twitter:description" content="Audit HTTP security headers, DNS topology and leaked secrets on any site you own. Free passive recon console and NPM CLI." />
     <meta name="twitter:image" content="https://triscout.quarry.dpdns.org/og-image.png" />
     <meta name="twitter:image:alt" content="TriScout v2.4 TAC-OPS Blueprint Command Center" />
       
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "TriScout",
+      "url": "https://triscout.quarry.dpdns.org/",
+      "logo": "https://triscout.quarry.dpdns.org/logo.svg",
+      "description": "On-demand ethical passive cybersecurity reconnaissance console and NPM CLI toolkit for auditing HTTP security headers, DNS topology and source leaks.",
+      "founder": { "@type": "Person", "name": "Kiran Mondal", "url": "https://github.com/Kiran-mondal" },
+      "sameAs": ["https://github.com/Kiran-mondal/TriScout"]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "TriScout v2.4 TAC-OPS",
+      "url": "https://triscout.quarry.dpdns.org/",
+      "description": "Passive security header, DNS and leak scanner with a web console and CLI.",
+      "inLanguage": "en"
+    }
+    </script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -708,7 +730,18 @@
     <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
     <span>Continue with GitHub</span>
             </a>
-                
+
+                <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-3 mt-1 border-t border-[#bae0ff]/30 text-[10px] text-[#bae0ff]/80">
+                    <a href="/help" class="hover:text-[#39ff88] hover:underline">Guides</a>
+                    <span aria-hidden="true">·</span>
+                    <a href="/cli" class="hover:text-[#39ff88] hover:underline">CLI</a>
+                    <span aria-hidden="true">·</span>
+                    <a href="/privacy" class="hover:text-[#39ff88] hover:underline">Privacy</a>
+                    <span aria-hidden="true">·</span>
+                    <a href="/terms" class="hover:text-[#39ff88] hover:underline">Terms</a>
+                    <span aria-hidden="true">·</span>
+                    <a href="/llms.txt" class="hover:text-[#7ce0ff] hover:underline">llms.txt</a>
+                </div>
             </div>
 
         </div>

@@ -8,6 +8,7 @@ Allow: /reports
 Allow: /privacy
 Allow: /terms
 Allow: /llms.txt
+Allow: /help
 Disallow: /profile
 Disallow: /api/
 Disallow: /health

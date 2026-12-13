@@ -5,7 +5,9 @@
   "main": "web_dashboard/server.js",
   "scripts": {
     "start": "node web_dashboard/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build:sitemap": "node scripts/build-sitemap.js",
+    "indexnow": "node scripts/indexnow.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
