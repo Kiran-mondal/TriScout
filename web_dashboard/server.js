@@ -14,6 +14,7 @@ const https = require('https');
 const { requireHTTPAuth, signAuthToken, JWT_SECRET, getEnv } = require('./middleware/auth.js');
 const { isMailerConfigured, sendTriScoutEmail } = require('./lib/mailer.js');
 const SEO = require('./content/seo.js');
+const { deepScan } = require('./scanner/deep-scan.js');
 
 const app = express();
 app.disable('x-powered-by');
@@ -162,12 +163,26 @@ const CSP_POLICY = [
     "object-src 'none'"
 ].join('; ');
 
+const IS_PRODUCTION = getEnv('NODE_ENV') === 'production' || getEnv('VERCEL_ENV') === 'production';
+
 app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
     res.setHeader('Content-Security-Policy', CSP_POLICY);
+
+    // Isolation headers: CSP frame-ancestors covers modern browsers, these cover
+    // older ones and embedded webviews. COEP is deliberately not set — it would
+    // block the Google Fonts and avatar images the UI loads.
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+
+    // HSTS only over TLS: browsers ignore it on http, and sending it from a local
+    // run can pin a developer's own host. Preload stays an explicit production choice.
+    if (IS_PRODUCTION || req.secure || req.headers['x-forwarded-proto'] === 'https') {
+        res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+    }
 
     if (req.path.startsWith('/api/')) {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -175,10 +190,15 @@ app.use((req, res, next) => {
     }
 
     const origin = req.headers.origin;
-    const hostOrigin = req.headers.host ? `https://${req.headers.host}` : '';
+    // Same-origin is allowed, but only when Host is one we recognise: taking it
+    // straight from the header let an attacker-chosen Host reflect into the CORS
+    // decision. Preview deployments stay covered by the .vercel.app suffix.
+    const rawHost = String(req.headers.host || '').toLowerCase();
+    const trustedHost = ALLOWED_OAUTH_HOSTS.has(rawHost) || rawHost.endsWith('.vercel.app');
+    const hostOrigin = trustedHost ? `https://${rawHost}` : '';
 
     if (origin) {
-        if (ALLOWED_ORIGINS.has(origin) || origin === hostOrigin) {
+        if (ALLOWED_ORIGINS.has(origin) || (hostOrigin && origin === hostOrigin)) {
             res.setHeader('Access-Control-Allow-Origin', origin);
             res.setHeader('Vary', 'Origin');
             res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -351,44 +371,24 @@ app.get('/favicon.ico', (req, res) => {
 // ============================================================================
 // Health Check Endpoint (DB + SMTP Readiness)
 // ============================================================================
+// Public health check: reachable, and whether the database answers. Deliberately
+// says nothing about versions or which integrations are wired up — that was useful
+// reconnaissance for anyone timing an attack.
 app.get(['/health', '/api/health'], async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const smtpStatus = isMailerConfigured() ? 'configured' : 'unconfigured';
 
     if (!DATABASE_URL) {
-        return res.status(503).json({
-            status: 'degraded',
-            service: 'triscout-web-dashboard',
-            version: '2.4.1',
-            db: 'unconfigured',
-            smtp: smtpStatus,
-            timestamp: new Date().toISOString()
-        });
+        return res.status(503).json({ status: 'degraded' });
     }
     try {
         await Promise.race([
             sql`SELECT 1 AS ok`,
             new Promise((_, reject) => setTimeout(() => reject(new Error('DB health timeout')), 3000))
         ]);
-        return res.status(200).json({
-            status: 'ok',
-            service: 'triscout-web-dashboard',
-            version: '2.4.1',
-            db: 'connected',
-            smtp: smtpStatus,
-            uptimeSec: Math.round(process.uptime()),
-            timestamp: new Date().toISOString()
-        });
+        return res.status(200).json({ status: 'ok' });
     } catch (err) {
         logFlow('ERROR', 'HEALTH_CHECK_FAILED', { message: err.message });
-        return res.status(503).json({
-            status: 'degraded',
-            service: 'triscout-web-dashboard',
-            version: '2.4.1',
-            db: 'unreachable',
-            smtp: smtpStatus,
-            timestamp: new Date().toISOString()
-        });
+        return res.status(503).json({ status: 'degraded' });
     }
 });
 
@@ -400,6 +400,7 @@ const tokenBuckets = new Map();
 const authVerifyBuckets = new Map();
 const reportBuckets = new Map();
 const scanBuckets = new Map();
+const deepScanBuckets = new Map();
 
 function checkRateLimit(store, key, capacity, windowMs) {
     const now = Date.now();
@@ -591,6 +592,41 @@ async function runRlsBatch(username, buildQueries) {
     return results.slice(1);
 }
 
+const MIN_PASSWORD_LENGTH = 12;
+
+// Small blocklist of the passwords that show up first in every credential dump.
+// Not a substitute for a breach-corpus check, but it removes the worst choices.
+const COMMON_PASSWORDS = new Set([
+    'password', 'password1', 'password123', 'passw0rd', '123456', '12345678',
+    '123456789', '1234567890', 'qwerty', 'qwerty123', 'abc123', 'iloveyou',
+    'admin', 'admin123', 'administrator', 'letmein', 'welcome', 'welcome1',
+    'monkey', 'dragon', 'football', 'baseball', 'sunshine', 'princess',
+    'trustno1', 'changeme', 'secret', 'master', 'login', 'triscout'
+]);
+
+function validatePasswordPolicy(password, username, email) {
+    if (typeof password !== 'string') return 'Passkey is required.';
+    if (password.length < MIN_PASSWORD_LENGTH) {
+        return `Passkey must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+    }
+    if (password.length > 128) return 'Passkey must be 128 characters or fewer.';
+    const lower = password.toLowerCase();
+    // Also catch the padded variants (password1234, qwerty2024) that top the dumps.
+    const stripped = lower.replace(/[0-9!@#$%^&*._-]+$/, '');
+    if (COMMON_PASSWORDS.has(lower) || (stripped.length >= 4 && COMMON_PASSWORDS.has(stripped))) {
+        return 'That passkey is too common. Choose another.';
+    }
+    if (username && lower.includes(String(username).toLowerCase()) && String(username).length >= 3) {
+        return 'Passkey must not contain your username.';
+    }
+    const local = email ? String(email).split('@')[0].toLowerCase() : '';
+    if (local && local.length >= 3 && lower.includes(local)) {
+        return 'Passkey must not contain your email address.';
+    }
+    if (/^(.)\1+$/.test(password)) return 'Passkey must not be a single repeated character.';
+    return null;
+}
+
 function hashPassword(password) {
     const salt = crypto.randomBytes(16).toString('hex');
     const derived = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -731,8 +767,9 @@ app.post('/api/auth/register-request', async (req, res) => {
     if (!emailRegex.test(email)) {
         return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
     }
-    if (password.length < 6 || password.length > 128) {
-        return res.status(400).json({ success: false, error: 'Passkey must be between 6 and 128 characters long.' });
+    const policyError = validatePasswordPolicy(password, username, email);
+    if (policyError) {
+        return res.status(400).json({ success: false, error: policyError });
     }
     if (ADMIN_USER && username.toLowerCase() === ADMIN_USER.toLowerCase()) {
         return res.status(409).json({ success: false, error: 'This username is reserved. Please choose a different name.' });
@@ -1205,8 +1242,9 @@ app.post('/api/auth/reset-password', async (req, res) => {
     if (!otp || !newPassword) {
         return res.status(400).json({ success: false, error: 'All fields are required.' });
     }
-    if (newPassword.length < 6 || newPassword.length > 128) {
-        return res.status(400).json({ success: false, error: 'New passkey must be between 6 and 128 characters.' });
+    const resetPolicyError = validatePasswordPolicy(newPassword, null, null);
+    if (resetPolicyError) {
+        return res.status(400).json({ success: false, error: resetPolicyError });
     }
 
     const rate = await consumeRateLimit(authVerifyBuckets, `resetv:${getClientIp(req)}`, 8, 60000);
@@ -1415,56 +1453,7 @@ async function checkScanRateLimit(userKey) {
     return consumeRateLimit(scanBuckets, userKey, 10, 60000);
 }
 
-const isPrivateIp = (ipStr) => {
-    let cleanIp = String(ipStr || '').toLowerCase().replace(/^\[|\]$/g, '');
-    if (cleanIp.startsWith('::ffff:')) {
-        cleanIp = cleanIp.substring(7);
-    }
-    if (
-        cleanIp === '::1' ||
-        cleanIp === '::' ||
-        cleanIp === '0.0.0.0' ||
-        cleanIp.startsWith('0.') ||
-        cleanIp.startsWith('127.') ||
-        cleanIp.startsWith('10.') ||
-        cleanIp.startsWith('192.168.') ||
-        cleanIp.startsWith('169.254.')
-    ) {
-        return true;
-    }
-    if (cleanIp.startsWith('172.')) {
-        const secondOctet = parseInt(cleanIp.split('.')[1], 10);
-        if (secondOctet >= 16 && secondOctet <= 31) return true;
-    }
-    if (cleanIp.startsWith('100.')) {
-        const secondOctet = parseInt(cleanIp.split('.')[1], 10);
-        if (secondOctet >= 64 && secondOctet <= 127) return true;
-    }
-    return (
-        cleanIp.startsWith('fc') ||
-        cleanIp.startsWith('fd') ||
-        /^fe[89ab]/i.test(cleanIp)
-    );
-};
-
-const safeLookup = (hostname, options, callback) => {
-    dns.lookup(hostname, options, (err, address, family) => {
-        if (err) return callback(err);
-
-        const addresses = Array.isArray(address) ? address : [{ address, family }];
-        for (const addrObj of addresses) {
-            const ipStr = addrObj.address;
-            if (ipStr && isPrivateIp(ipStr)) {
-                return callback(new Error(`DNS Rebinding blocked: ${hostname} resolved to private IP`));
-            }
-        }
-
-        callback(null, address, family);
-    });
-};
-
-const safeHttpAgent = new http.Agent({ lookup: safeLookup });
-const safeHttpsAgent = new https.Agent({ lookup: safeLookup });
+const { isPrivateIp, safeHttpAgent, safeHttpsAgent, assertPublicTarget } = require('./lib/ssrf.js');
 
 function maskLeakedSecrets(rawHtml) {
     const matches = rawHtml.match(secretRegex);
@@ -1692,6 +1681,52 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
 // ============================================================================
 // 9. RLS-Protected Scan History (Read + Persist Go Engine Scans)
 // ============================================================================
+// ============================================================================
+// Deep scan — crawl the site and run safe, read-only active probes.
+// Requires an authenticated operator and an explicit authorisation tick; every
+// probe is a single GET/HEAD/OPTIONS with a canary string, never a payload that
+// writes, and the target must resolve to a public address.
+// ============================================================================
+app.post('/api/deep-scan', requireHTTPAuth, async (req, res) => {
+    const operator = req.user && req.user.user ? req.user.user : 'anonymous';
+
+    const rate = await consumeRateLimit(deepScanBuckets, `deep:${operator}`, 5, 60000);
+    if (!rate.allowed) {
+        return res.status(429).json({
+            success: false,
+            error: `Deep scan rate limit reached. Wait ${rate.waitSec}s before trying again.`
+        });
+    }
+
+    const target = cleanInput(req.body.target, 512);
+    if (!target) {
+        return res.status(400).json({ success: false, error: 'A target domain is required.' });
+    }
+    if (req.body.confirm !== true) {
+        return res.status(400).json({
+            success: false,
+            error: 'Confirm that you own this site or have written permission to scan it.'
+        });
+    }
+
+    try {
+        const result = await deepScan(target, { active: req.body.active !== false });
+        logFlow('INFO', 'DEEP_SCAN_COMPLETED', {
+            operator,
+            target,
+            score: result.score,
+            checks: result.checks.length,
+            pages: result.pagesCrawled
+        });
+        return res.json({ success: true, ...result });
+    } catch (err) {
+        const message = String(err && err.message ? err.message : 'Deep scan failed.');
+        const isGuardrail = /guardrail|private|only http|resolve|not allowed/i.test(message);
+        if (!isGuardrail) logFlow('ERROR', 'DEEP_SCAN_FAILED', { operator, target, message });
+        return res.status(isGuardrail ? 400 : 502).json({ success: false, error: message });
+    }
+});
+
 app.get('/api/scan-history', requireHTTPAuth, async (req, res) => {
     try {
         await ensureDatabaseIndexesAndCleanup();
