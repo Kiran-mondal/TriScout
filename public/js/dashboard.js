@@ -726,10 +726,7 @@ async function deleteUserAccount() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.expand();
-        window.Telegram.WebApp.ready();
-    }
+    // Telegram init lives in /js/telegram.js so both pages share one path.
 
     const token = localStorage.getItem('token');
     if (!token) {
