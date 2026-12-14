@@ -13,6 +13,7 @@ const https = require('https');
 
 const { requireHTTPAuth, signAuthToken, JWT_SECRET, getEnv } = require('./middleware/auth.js');
 const { isMailerConfigured, sendTriScoutEmail } = require('./lib/mailer.js');
+const { bindStatement } = require('./lib/sql.js');
 const { buildReportEmail } = require('./lib/report-email.js');
 const SEO = require('./content/seo.js');
 const { deepScan } = require('./scanner/deep-scan.js');
@@ -601,43 +602,6 @@ async function ensureUsersTable() {
     isDbInitialized = true;
 }
 
-// ----------------------------------------------------------------------------
-// Prepared statements
-// A statement is a constant SQL text with $n placeholders plus a values array.
-// bindStatement() turns that pair into the driver's tagged query, so the values
-// travel as bound parameters and the text can never be built by concatenation.
-// The Neon HTTP driver cannot hold a named server-side PREPARE, and its
-// transaction API only accepts tagged queries — this keeps both properties.
-// ----------------------------------------------------------------------------
-function bindStatement(text, values) {
-    if (typeof text !== 'string' || !Array.isArray(values)) {
-        throw new TypeError('bindStatement(text, values) expects a string and an array');
-    }
-    const parts = [];
-    const bound = [];
-    const seen = new Set();
-    const re = /\$(\d+)/g;
-    let last = 0;
-    let match;
-
-    while ((match = re.exec(text)) !== null) {
-        const index = Number(match[1]) - 1;
-        if (!Number.isInteger(index) || index < 0 || index >= values.length) {
-            throw new Error(`bindStatement: placeholder $${match[1]} has no value`);
-        }
-        parts.push(text.slice(last, match.index));
-        last = match.index + match[0].length;
-        bound.push(values[index]);
-        seen.add(index);
-    }
-    parts.push(text.slice(last));
-
-    if (seen.size !== values.length) {
-        throw new Error('bindStatement: every value must be referenced by a placeholder');
-    }
-    return sql(parts, ...bound);
-}
-
 async function runRlsBatch(username, buildQueries) {
     const safeUser = String(username || '').replace(/[^a-zA-Z0-9_@.-]/g, '');
     const results = await sql.transaction([
@@ -1013,7 +977,7 @@ app.post('/api/auth/login', async (req, res) => {
         // Quotes, comment markers and UNION payloads are matched as literal text.
         // See test/sql-injection.test.js.
         const [rows] = await runRlsBatch('__SYSTEM_AUTH__', () => [
-            bindStatement(LOGIN_LOOKUP_SQL, [username, username])
+            bindStatement(sql, LOGIN_LOOKUP_SQL, [username, username])
         ]);
 
         if (rows.length === 0) {
