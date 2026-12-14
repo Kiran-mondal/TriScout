@@ -76,8 +76,8 @@ test('login binds the username as a parameter, never splices it into the SQL', a
         assert.ok(res.status >= 400 && res.status < 500,
             `payload ${JSON.stringify(payload)} should be rejected, got ${res.status}`);
 
-        const loginQuery = captured.find((q) => /FROM users/i.test(q.text));
-        assert.ok(loginQuery, 'expected a users query to be sent');
+        const loginQuery = captured.find((q) => /username_lookup = \$1/i.test(q.text));
+        assert.ok(loginQuery, 'expected the login lookup to be sent');
 
         assert.ok(!loginQuery.text.includes(payload),
             `SQL text must not contain the payload: ${loginQuery.text}`);
@@ -94,8 +94,8 @@ test('login binds the username as a parameter, never splices it into the SQL', a
 test('login query uses placeholders rather than literal values', async () => {
     captured.length = 0;
     await post('/api/auth/login', { username: 'operator', password: 'x' });
-    const loginQuery = captured.find((q) => /FROM users/i.test(q.text));
-    assert.ok(loginQuery, 'expected a users query');
+    const loginQuery = captured.find((q) => /username_lookup = \$1/i.test(q.text));
+    assert.ok(loginQuery, 'expected the login lookup');
     assert.match(loginQuery.text, /\$\d+/, 'expected at least one bound parameter');
     assert.ok(!loginQuery.text.includes('operator'), 'the username must not appear in the SQL text');
 });
@@ -109,12 +109,15 @@ test('the login statement is a constant with $1/$2 placeholders', async () => {
     const text = loginQuery.text.replace(/\s+/g, ' ').trim();
     assert.strictEqual(
         text,
-        'SELECT username, email, password_hash, avatar_url, provider FROM users '
-        + 'WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2) LIMIT 1',
+        'SELECT username, display_name, email, password_hash, avatar_url, provider FROM users '
+        + 'WHERE username_lookup = $1 OR LOWER(email) = LOWER($2) LIMIT 1',
         'the login statement text must stay a constant with bound placeholders'
     );
-    assert.deepStrictEqual(loginQuery.values, ['probe_user', 'probe_user'],
-        'the username should travel as the bound value, once per placeholder');
+    // $1 is the blind index of the username, $2 is the raw input for the email
+    // comparison — neither is spliced into the statement text.
+    assert.strictEqual(loginQuery.values.length, 2, 'expected two bound values');
+    assert.match(loginQuery.values[0], /^[a-f0-9]{64}$/, '$1 should be the blind index');
+    assert.strictEqual(loginQuery.values[1], 'probe_user', '$2 should carry the raw input');
 });
 
 test('other auth endpoints bind their inputs too', async () => {
