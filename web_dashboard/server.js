@@ -13,6 +13,15 @@ const https = require('https');
 
 const { requireHTTPAuth, signAuthToken, JWT_SECRET, getEnv } = require('./middleware/auth.js');
 const { isMailerConfigured, sendTriScoutEmail } = require('./lib/mailer.js');
+const { bindStatement } = require('./lib/sql.js');
+const { hashSecret, verifySecret, blindIndex } = require('./lib/secret-hash.js');
+
+// Pepper for the username blind index. Keep it separate from JWT_SECRET so the
+// signing key can be rotated without invalidating every lookup — but set it
+// once, before the first deploy: changing it later means recomputing every
+// username_lookup or nobody can sign in.
+const USERNAME_PEPPER = getEnv('USERNAME_PEPPER') || JWT_SECRET;
+const { buildReportEmail } = require('./lib/report-email.js');
 const SEO = require('./content/seo.js');
 const { deepScan } = require('./scanner/deep-scan.js');
 
@@ -56,6 +65,17 @@ function logFlow(level, event, meta = {}) {
 function cleanInput(val, maxLen = 2048) {
     if (typeof val !== 'string') return '';
     return val.replace(/[\x00-\x1F\x7F]/g, '').trim().slice(0, maxLen);
+}
+
+// Report text keeps its line breaks: cleanInput() strips every control
+// character including \n, which turned the emailed report into one paragraph.
+function cleanReportText(val, maxLen = 25000) {
+    if (typeof val !== 'string') return '';
+    return val
+        .replace(/\r\n?/g, '\n')
+        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+        .slice(0, maxLen)
+        .trim();
 }
 
 function escapeHtml(val) {
@@ -503,9 +523,9 @@ async function checkTokenBucket(key) {
 // 3. Database Tables, Atomic RLS & Cryptographic OTP Helpers
 // ============================================================================
 // Login lookup. Kept as a constant so it can never be assembled from input.
-const LOGIN_LOOKUP_SQL = `SELECT username, email, password_hash, avatar_url, provider
+const LOGIN_LOOKUP_SQL = `SELECT username, display_name, email, password_hash, avatar_url, provider
     FROM users
-    WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2)
+    WHERE username_lookup = $1 OR LOWER(email) = LOWER($2)
     LIMIT 1`;
 
 const MAX_OTP_ATTEMPTS = 5;
@@ -529,6 +549,27 @@ async function ensureUsersTable() {
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255)`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_verified BOOLEAN DEFAULT TRUE`;
+
+    // Usernames are stored as a salted scrypt hash; the readable name lives in
+    // display_name, and lookups match username_lookup (a peppered HMAC), because
+    // a salted hash is non-deterministic and cannot be queried.
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS username_hash TEXT`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS username_lookup VARCHAR(64)`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name VARCHAR(255)`;
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lookup ON users (username_lookup)`;
+
+    // Backfill existing rows once, from the plaintext column.
+    const pending = await sql`SELECT id, username FROM users WHERE username_lookup IS NULL LIMIT 500`;
+    for (const row of pending) {
+        if (!row || !row.username) continue;
+        await sql`
+            UPDATE users
+            SET username_hash = ${hashSecret(row.username)},
+                username_lookup = ${blindIndex(row.username, USERNAME_PEPPER)},
+                display_name = COALESCE(display_name, ${row.username})
+            WHERE id = ${row.id}
+        `;
+    }
 
     await sql`
         CREATE TABLE IF NOT EXISTS auth_otps (
@@ -589,43 +630,6 @@ async function ensureUsersTable() {
     isDbInitialized = true;
 }
 
-// ----------------------------------------------------------------------------
-// Prepared statements
-// A statement is a constant SQL text with $n placeholders plus a values array.
-// bindStatement() turns that pair into the driver's tagged query, so the values
-// travel as bound parameters and the text can never be built by concatenation.
-// The Neon HTTP driver cannot hold a named server-side PREPARE, and its
-// transaction API only accepts tagged queries — this keeps both properties.
-// ----------------------------------------------------------------------------
-function bindStatement(text, values) {
-    if (typeof text !== 'string' || !Array.isArray(values)) {
-        throw new TypeError('bindStatement(text, values) expects a string and an array');
-    }
-    const parts = [];
-    const bound = [];
-    const seen = new Set();
-    const re = /\$(\d+)/g;
-    let last = 0;
-    let match;
-
-    while ((match = re.exec(text)) !== null) {
-        const index = Number(match[1]) - 1;
-        if (!Number.isInteger(index) || index < 0 || index >= values.length) {
-            throw new Error(`bindStatement: placeholder $${match[1]} has no value`);
-        }
-        parts.push(text.slice(last, match.index));
-        last = match.index + match[0].length;
-        bound.push(values[index]);
-        seen.add(index);
-    }
-    parts.push(text.slice(last));
-
-    if (seen.size !== values.length) {
-        throw new Error('bindStatement: every value must be referenced by a placeholder');
-    }
-    return sql(parts, ...bound);
-}
-
 async function runRlsBatch(username, buildQueries) {
     const safeUser = String(username || '').replace(/[^a-zA-Z0-9_@.-]/g, '');
     const results = await sql.transaction([
@@ -670,24 +674,16 @@ function validatePasswordPolicy(password, username, email) {
     return null;
 }
 
+// Salted scrypt hash, format "<salt hex>:<derived hex>". Shared with the
+// username hash so both secrets are stored the same way.
 function hashPassword(password) {
-    const salt = crypto.randomBytes(16).toString('hex');
-    const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-    return `${salt}:${derived}`;
+    return hashSecret(password);
 }
 
 async function verifyPassword(password, storedHash) {
-    if (!storedHash || !storedHash.includes(':')) return false;
-    const [salt, key] = storedHash.split(':');
-    const keyBuffer = Buffer.from(key, 'hex');
-    return new Promise((resolve, reject) => {
-        crypto.scrypt(password, salt, 64, (err, derivedBuffer) => {
-            if (err) return reject(err);
-            if (keyBuffer.length !== derivedBuffer.length) return resolve(false);
-            resolve(crypto.timingSafeEqual(keyBuffer, derivedBuffer));
-        });
-    });
+    return verifySecret(password, storedHash);
 }
+
 
 function generateOTP() {
     // Upper bound is exclusive in crypto.randomInt, so 1000000 covers 100000..999999
@@ -851,7 +847,7 @@ app.post('/api/auth/register-request', async (req, res) => {
         const [existingUser] = await runRlsBatch('__SYSTEM_AUTH__', () => [
             sql`
                 SELECT username, email FROM users
-                WHERE LOWER(username) = LOWER(${username}) OR LOWER(email) = LOWER(${email})
+                WHERE username_lookup = ${blindIndex(username, USERNAME_PEPPER)} OR LOWER(email) = LOWER(${email})
                 LIMIT 1
             `
         ]);
@@ -935,7 +931,7 @@ app.post('/api/auth/register-verify', async (req, res) => {
 
         const pending = check.record;
         const [nameTaken] = await runRlsBatch('__SYSTEM_AUTH__', () => [
-            sql`SELECT id FROM users WHERE LOWER(username) = LOWER(${pending.username}) OR LOWER(email) = LOWER(${pending.email}) LIMIT 1`
+            sql`SELECT id FROM users WHERE username_lookup = ${blindIndex(pending.username, USERNAME_PEPPER)} OR LOWER(email) = LOWER(${pending.email}) LIMIT 1`
         ]);
         if (nameTaken.length > 0) {
             return res.status(409).json({ success: false, error: 'Username or email was just taken. Please register again.' });
@@ -943,8 +939,8 @@ app.post('/api/auth/register-verify', async (req, res) => {
 
         await runRlsBatch('__SYSTEM_AUTH__', () => [
             sql`
-                INSERT INTO users (username, email, password_hash, provider, is_verified, last_login)
-                VALUES (${pending.username}, ${pending.email}, ${pending.password_hash}, 'registered', TRUE, NOW())
+                INSERT INTO users (username, username_hash, username_lookup, display_name, email, password_hash, provider, is_verified, last_login)
+                VALUES (${pending.username}, ${hashSecret(pending.username)}, ${blindIndex(pending.username, USERNAME_PEPPER)}, ${pending.username}, ${pending.email}, ${pending.password_hash}, 'registered', TRUE, NOW())
             `
         ]);
 
@@ -1001,7 +997,7 @@ app.post('/api/auth/login', async (req, res) => {
         // Quotes, comment markers and UNION payloads are matched as literal text.
         // See test/sql-injection.test.js.
         const [rows] = await runRlsBatch('__SYSTEM_AUTH__', () => [
-            bindStatement(LOGIN_LOOKUP_SQL, [username, username])
+            bindStatement(sql, LOGIN_LOOKUP_SQL, [blindIndex(username, USERNAME_PEPPER), username])
         ]);
 
         if (rows.length === 0) {
@@ -1140,7 +1136,7 @@ app.post('/api/auth/login-verify', async (req, res) => {
         const [userRows] = await runRlsBatch('__SYSTEM_AUTH__', () => [
             sql`
                 SELECT username, email, avatar_url, provider FROM users
-                WHERE LOWER(username) = LOWER(${check.record.username}) OR LOWER(email) = LOWER(${email})
+                WHERE username_lookup = ${blindIndex(check.record.username, USERNAME_PEPPER)} OR LOWER(email) = LOWER(${email})
                 LIMIT 1
             `
         ]);
@@ -1201,7 +1197,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
         const [rows] = await runRlsBatch('__SYSTEM_AUTH__', () => [
             sql`
                 SELECT username, email, provider FROM users
-                WHERE LOWER(email) = LOWER(${identifier}) OR LOWER(username) = LOWER(${identifier})
+                WHERE LOWER(email) = LOWER(${identifier}) OR username_lookup = ${blindIndex(identifier, USERNAME_PEPPER)}
                 LIMIT 1
             `
         ]);
@@ -1838,16 +1834,37 @@ app.post('/api/send-report', requireHTTPAuth, async (req, res) => {
     }
 
     const target = cleanInput(req.body.target, 512);
-    const reportData = cleanInput(req.body.reportData, 25000);
+    const reportData = cleanReportText(req.body.reportData, 25000);
     const emailTo = cleanInput(req.body.emailTo, 254);
-    if (!target || !reportData || !emailTo) return res.status(400).json({ success: false, error: 'Missing information.' });
+    if (!target || !emailTo) return res.status(400).json({ success: false, error: 'Missing information.' });
     if (!emailRegex.test(emailTo)) return res.status(400).json({ success: false, error: 'Invalid recipient email address.' });
 
+    const checks = Array.isArray(req.body.checks) ? req.body.checks.slice(0, 60).map((c) => ({
+        name: cleanInput(c && c.name, 120),
+        status: cleanInput(c && c.status, 20).toUpperCase(),
+        detail: cleanReportText(c && c.detail, 600),
+        fix: cleanReportText(c && c.fix, 600)
+    })) : undefined;
+    const score = Number.isFinite(Number(req.body.score)) ? Number(req.body.score) : undefined;
+
+    if (!reportData && !(checks && checks.length)) {
+        return res.status(400).json({ success: false, error: 'Run a scan before sending a report.' });
+    }
+
     try {
+        const email = buildReportEmail({
+            target,
+            score,
+            checks,
+            reportText: reportData,
+            generatedAt: new Date().toISOString(),
+            operator: operator
+        });
         await sendTriScoutEmail({
             to: emailTo,
-            subject: `[TriScout] Security Assessment Report: ${target}`,
-            text: `TriScout Defensive Cyber Security System\n\nTarget Analyzed: ${target}\n\n${reportData}\n\n--------------------\nConfidential Report Generated by TriScout.`
+            subject: email.subject,
+            text: email.text,
+            html: email.html
         }, { logger: logFlow });
         return res.json({ success: true, message: 'Email sent successfully' });
     } catch (mailErr) {
@@ -1976,10 +1993,14 @@ app.get('/api/auth/github/callback', async (req, res) => {
         await ensureDatabaseIndexesAndCleanup();
         await runRlsBatch('__SYSTEM_AUTH__', () => [
             sql`
-                INSERT INTO users (username, avatar_url, provider, is_verified, last_login)
-                VALUES (${userData.login}, ${userData.avatar_url}, 'github', TRUE, NOW())
+                INSERT INTO users (username, username_hash, username_lookup, display_name, avatar_url, provider, is_verified, last_login)
+                VALUES (${userData.login}, ${hashSecret(userData.login)}, ${blindIndex(userData.login, USERNAME_PEPPER)}, ${userData.login}, ${userData.avatar_url}, 'github', TRUE, NOW())
                 ON CONFLICT (username) DO UPDATE
-                SET avatar_url = EXCLUDED.avatar_url, last_login = NOW()
+                SET avatar_url = EXCLUDED.avatar_url,
+                    last_login = NOW(),
+                    username_hash = COALESCE(users.username_hash, EXCLUDED.username_hash),
+                    username_lookup = COALESCE(users.username_lookup, EXCLUDED.username_lookup),
+                    display_name = COALESCE(users.display_name, EXCLUDED.display_name)
             `
         ]);
 
@@ -2025,7 +2046,7 @@ app.post('/api/account/delete', requireHTTPAuth, async (req, res) => {
 
         await runRlsBatch(username, () => [
             sql`DELETE FROM scan_logs WHERE LOWER(owner_username) = LOWER(${username})`,
-            sql`DELETE FROM users WHERE LOWER(username) = LOWER(${username})`
+            sql`DELETE FROM users WHERE username_lookup = ${blindIndex(username, USERNAME_PEPPER)}`
         ]);
 
         res.json({

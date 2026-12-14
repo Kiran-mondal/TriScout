@@ -650,7 +650,17 @@ async function sendReportEmail() {
                 'Content-Type': 'application/json',
                 'Authorization': 'Bearer ' + localStorage.getItem('token')
             },
-            body: JSON.stringify({ target: target, reportData: reportData, emailTo: email })
+            body: JSON.stringify({
+                target: target,
+                reportData: reportData,
+                emailTo: email,
+                score: currentScanData && typeof currentScanData.score === 'number' ? currentScanData.score : undefined,
+                checks: currentScanData && Array.isArray(currentScanData.checks)
+                    ? currentScanData.checks.map(function (c) {
+                        return { name: c.name, status: c.status, detail: c.detail, fix: c.fix };
+                    })
+                    : undefined
+            })
         }, 15000);
         const d = await res.json();
         alert(d.success ? 'SUCCESS: Report sent to ' + email : ('FAILED: ' + d.error));
@@ -716,10 +726,7 @@ async function deleteUserAccount() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.expand();
-        window.Telegram.WebApp.ready();
-    }
+    // Telegram init lives in /js/telegram.js so both pages share one path.
 
     const token = localStorage.getItem('token');
     if (!token) {
