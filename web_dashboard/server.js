@@ -2009,7 +2009,27 @@ app.get('/api/auth/github/callback', async (req, res) => {
             avatar: userData.avatar_url,
             provider: 'github'
         });
-        res.send(`<script>localStorage.setItem('token', ${JSON.stringify(token)}); sessionStorage.setItem('active_session', '1'); window.location.href = '/dashboard';</script>`);
+        // The token is handed to an external script, not an inline one: the CSP
+        // forbids inline scripts, and putting it in the URL would leak it into
+        // history and Referer headers.
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).send(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Signing in — TriScout</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <script src="/js/oauth-callback.js" data-token="${escapeHtml(token)}"></script>
+</head>
+<body style="margin:0;background:#0d2850;color:#e6f3ff;font-family:ui-monospace,monospace;min-height:100vh;display:flex;align-items:center;justify-content:center">
+  <p style="text-align:center">
+    Signing you in&hellip;<br />
+    <noscript>JavaScript is required to finish sign-in. <a href="/" style="color:#39ff88">Return to sign in</a>.</noscript>
+  </p>
+</body>
+</html>`);
     } catch (error) {
         logFlow('ERROR', 'GITHUB_OAUTH_CALLBACK_FAILED', { message: error.message });
         res.status(500).send('<h3 style="color:red; text-align:center;">[!] OAUTH FAILURE. <a href="/">RETRY</a></h3>');
