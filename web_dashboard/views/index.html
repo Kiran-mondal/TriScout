@@ -8,7 +8,7 @@
     <meta name="robots" content="__SEO_ROBOTS__"/>
     <!-- Canonical & Theme Color -->
     <link rel="canonical" href="__SEO_CANONICAL__" />
-    <meta name="theme-color" content="#0d2850" />
+    <meta name="theme-color" content="#14181d" />
 
     <!-- Open Graph / Social Link Preview -->
     <meta property="og:type" content="website" />
@@ -63,102 +63,102 @@
     </script>
     __SEO_JSONLD__
 </head>
-<body class="blueprint-canvas font-['JetBrains_Mono'] text-[#e6f3ff] antialiased selection:bg-[#39ff88] selection:text-[#003918]">
+<body class="blueprint-canvas font-['JetBrains_Mono'] text-[#e8edf2] antialiased selection:bg-[#39ff88] selection:text-[#003918]">
 
     <div id="sidebarOverlay" data-action="toggle-sidebar" class="fixed inset-0 bg-[#05142b]/75 backdrop-blur-sm z-40 hidden lg:hidden"></div>
 
     <!-- BLUEPRINT SIDEBAR -->
-    <aside id="mobileSidebar" class="fixed left-0 top-0 h-full w-64 bg-[#0d2850]/95 backdrop-blur-md z-50 flex flex-col justify-between select-none shadow-[4px_0_24px_rgba(4,15,35,0.75)] transform -translate-x-full lg:translate-x-0 border-r border-[#bae0ff]/60">
+    <aside id="mobileSidebar" class="fixed left-0 top-0 h-full w-64 bg-[#14181d]/95 backdrop-blur-md z-50 flex flex-col justify-between select-none shadow-[4px_0_24px_rgba(4,15,35,0.75)] transform -translate-x-full lg:translate-x-0 border-r border-[#9aa4b2]/60">
         <div class="flex flex-col flex-1 min-h-0">
-            <div class="h-16 px-4 flex items-center justify-between bg-[#091e3d]/95 border-b border-[#bae0ff]/60">
+            <div class="h-16 px-4 flex items-center justify-between bg-[#0f1318]/95 border-b border-[#9aa4b2]/60">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded bg-[#e6f3ff] border border-[#39ff88] p-1 flex items-center justify-center shadow-[0_0_10px_rgba(124,224,255,0.4)]">
+                    <div class="w-7 h-7 rounded bg-[#e8edf2] border border-[#39ff88] p-1 flex items-center justify-center shadow-[0_0_10px_rgba(124,224,255,0.4)]">
                         <img src="/logo.svg" alt="TriScout" width="20" height="20" fetchpriority="high" class="w-full h-full object-contain" />
                     </div>
                     <div>
-                        <span class="font-bold text-sm tracking-wider text-white block leading-none uppercase">TRISCOUT</span>
-                        <span class="text-[9px] text-[#39ff88] uppercase tracking-widest font-bold">v2.4 TAC-OPS</span>
+                        <span class="font-bold text-sm text-white block leading-none">TRISCOUT</span>
+                        <span class="text-[9px] text-[#39ff88] font-bold">v2.4 TAC-OPS</span>
                     </div>
                 </div>
-                <button data-action="toggle-sidebar" aria-label="Close navigation menu" class="lg:hidden text-[#bae0ff] hover:text-white p-1 cursor-pointer">
+                <button data-action="toggle-sidebar" aria-label="Close navigation menu" class="lg:hidden text-[#9aa4b2] hover:text-white p-1 cursor-pointer">
                     <span class="material-symbols-outlined text-lg">close</span>
                 </button>
             </div>
 
             <div class="px-4 pt-4 pb-2 flex items-center justify-between">
-                <span class="text-[10px] text-[#bae0ff]/80 uppercase tracking-wider font-bold">WORKSPACES (6)</span>
-                <span class="text-[9px] text-[#7ce0ff] border border-[#bae0ff]/40 px-1.5 py-0.5">CAD-HUD</span>
+                <span class="text-[10px] text-[#9aa4b2]/80 font-bold">Workspaces (6)</span>
+                <span class="text-[9px] text-[#c8d2de] border border-[#9aa4b2]/40 px-1.5 py-0.5">Cad HUD</span>
             </div>
 
             <nav class="flex-1 px-2.5 space-y-1 text-xs overflow-y-auto" id="sidebar-nav" aria-label="Primary navigation">
-                <a href="#overview" data-action="tab" data-tab="overview" data-tab="overview" class="sidebar-item sidebar-active flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#overview" data-action="tab" data-tab="overview" data-tab="overview" class="sidebar-item sidebar-active flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#9aa4b2] hover:bg-[#232a33]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">grid_view</span><span>Overview</span></div>
-                    <span class="text-[9px] px-1.5 py-0.5 bg-[#091e3d] border border-[#bae0ff]/40 text-[#7ce0ff]">HUD</span>
+                    <span class="text-[9px] px-1.5 py-0.5 bg-[#0f1318] border border-[#9aa4b2]/40 text-[#c8d2de]">HUD</span>
                 </a>
-                <a href="#scanner" data-action="tab" data-tab="scanner" data-tab="scanner" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#scanner" data-action="tab" data-tab="scanner" data-tab="scanner" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#9aa4b2] hover:bg-[#232a33]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">radar</span><span>Target Scanner</span></div>
-                    <span id="nav-badge-vulns" class="text-[9px] px-1.5 py-0.5 bg-[#091e3d] border border-[#39ff88]/60 text-[#39ff88] font-bold">SCAN</span>
+                    <span id="nav-badge-vulns" class="text-[9px] px-1.5 py-0.5 bg-[#0f1318] border border-[#39ff88]/60 text-[#39ff88] font-bold">Scan</span>
                 </a>
-                <a href="#reports" data-action="tab" data-tab="reports" data-tab="reports" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#reports" data-action="tab" data-tab="reports" data-tab="reports" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#9aa4b2] hover:bg-[#232a33]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">description</span><span>Reports &amp; Export</span></div>
-                    <span class="text-[9px] px-1.5 py-0.5 bg-[#091e3d] border border-[#bae0ff]/40 text-[#7ce0ff]">MAIL</span>
+                    <span class="text-[9px] px-1.5 py-0.5 bg-[#0f1318] border border-[#9aa4b2]/40 text-[#c8d2de]">Mail</span>
                 </a>
-                <a href="#cli" data-action="tab" data-tab="cli" data-tab="cli" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#cli" data-action="tab" data-tab="cli" data-tab="cli" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#9aa4b2] hover:bg-[#232a33]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">terminal</span><span>CLI Tool</span></div>
-                    <span class="text-[9px] px-1.5 py-0.5 bg-[#091e3d] border border-[#bae0ff]/40 text-[#bae0ff]">NPM</span>
+                    <span class="text-[9px] px-1.5 py-0.5 bg-[#0f1318] border border-[#9aa4b2]/40 text-[#9aa4b2]">NPM</span>
                 </a>
-                <a href="#project" data-action="tab" data-tab="project" data-tab="project" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#project" data-action="tab" data-tab="project" data-tab="project" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#9aa4b2] hover:bg-[#232a33]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">work</span><span>My Projects</span></div>
                 </a>
-                <a href="#profile" data-action="tab" data-tab="profile" data-tab="profile" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#bae0ff] hover:bg-[#1c539e]/60 hover:text-white border border-transparent">
+                <a href="#profile" data-action="tab" data-tab="profile" data-tab="profile" class="sidebar-item flex items-center justify-between px-3 py-2.5 rounded-sm transition-all text-[#9aa4b2] hover:bg-[#232a33]/60 hover:text-white border border-transparent">
                     <div class="flex items-center gap-2.5"><span class="nav-icon material-symbols-outlined text-lg">manage_accounts</span><span>Account &amp; System</span></div>
                 </a>
             </nav>
         </div>
 
-        <div class="p-3 bg-[#091e3d]/95 border-t border-[#bae0ff]/50 space-y-2.5">
-            <div class="p-3 rounded-sm bg-[#113466]/90 border border-[#bae0ff]/50">
+        <div class="p-3 bg-[#0f1318]/95 border-t border-[#9aa4b2]/50 space-y-2.5">
+            <div class="p-3 rounded-sm bg-[#1b2027]/90 border border-[#9aa4b2]/50">
                 <div class="flex items-center justify-between mb-1">
-                    <span class="text-[9px] text-[#bae0ff] uppercase">ACTIVE TARGET</span>
-                    <span id="sidebar-defcon-status" class="text-[9px] text-[#39ff88] font-bold">STANDBY</span>
+                    <span class="text-[9px] text-[#9aa4b2]">Active target</span>
+                    <span id="sidebar-defcon-status" class="text-[9px] text-[#39ff88] font-bold">Standby</span>
                 </div>
-                <div id="sidebar-active-target" class="text-xs text-[#7ce0ff] font-semibold truncate mb-2">No Target Scanned</div>
-                <button data-action="signout" type="button" class="w-full py-1.5 rounded-sm bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-400/60 text-[11px] font-bold uppercase flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <div id="sidebar-active-target" class="text-xs text-[#c8d2de] font-semibold truncate mb-2">No Target Scanned</div>
+                <button data-action="signout" type="button" class="w-full py-1.5 rounded-sm bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-400/60 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
                     <span class="material-symbols-outlined text-sm">logout</span> Sign Out
                 </button>
             </div>
-            <div class="flex items-center justify-between text-[10px] text-[#bae0ff]/75 px-1">
+            <div class="flex items-center justify-between text-[10px] text-[#9aa4b2]/75 px-1">
                 <a href="/help" class="hover:text-[#39ff88] underline-offset-2 hover:underline">Guides</a>
                 <span>•</span>
                 <a href="/privacy" class="hover:text-[#39ff88] underline-offset-2 hover:underline">Privacy</a>
                 <span>•</span>
                 <a href="/terms" class="hover:text-[#39ff88] underline-offset-2 hover:underline">Terms</a>
                 <span>•</span>
-                <a href="/llms.txt" class="hover:text-[#7ce0ff] underline-offset-2 hover:underline">llms.txt</a>
+                <a href="/llms.txt" class="hover:text-[#c8d2de] underline-offset-2 hover:underline">llms.txt</a>
             </div>
         </div>
     </aside>
 
     <!-- MAIN VIEWPORT -->
     <div class="lg:pl-64">
-        <header class="fixed top-0 left-0 lg:left-64 right-0 h-16 bg-[#0d2850]/90 backdrop-blur-md z-30 flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-8 border-b border-[#bae0ff]/60">
+        <header class="fixed top-0 left-0 lg:left-64 right-0 h-16 bg-[#14181d]/90 backdrop-blur-md z-30 flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-8 border-b border-[#9aa4b2]/60">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <button id="mobileMenuBtn" data-action="toggle-sidebar" aria-label="Open navigation menu" aria-expanded="false" class="lg:hidden shrink-0 p-2 -ml-1 rounded-sm border border-[#bae0ff]/40 text-[#e6f3ff] hover:bg-[#1c539e] cursor-pointer">
+                <button id="mobileMenuBtn" data-action="toggle-sidebar" aria-label="Open navigation menu" aria-expanded="false" class="lg:hidden shrink-0 p-2 -ml-1 rounded-sm border border-[#9aa4b2]/40 text-[#e8edf2] hover:bg-[#232a33] cursor-pointer">
                     <span class="material-symbols-outlined text-xl block">menu</span>
                 </button>
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-[#39ff88] animate-pulse"></span>
-                    <span id="top-page-title" class="text-xs sm:text-sm font-bold text-white uppercase tracking-wider truncate">OVERVIEW // COMMAND CENTER</span>
+                    <span id="top-page-title" class="text-xs sm:text-sm font-bold text-white truncate">Overview // Command center</span>
                 </div>
             </div>
 
             <div class="flex items-center gap-2.5 shrink-0">
-                <button data-action="tab" data-tab="scanner" class="flex items-center gap-1.5 px-3 py-2 rounded-sm bg-[#39ff88] text-[#003918] text-[11px] sm:text-xs uppercase font-bold hover:bg-[#63ff95] transition-all shadow-[0_0_12px_rgba(57,255,136,0.35)] cursor-pointer whitespace-nowrap" type="button">
+                <button data-action="tab" data-tab="scanner" class="flex items-center gap-1.5 px-3 py-2 rounded-sm bg-[#e8edf2] text-[#101418] text-[11px] sm:text-xs font-bold hover:bg-white transition-all cursor-pointer whitespace-nowrap" type="button">
                     <span class="material-symbols-outlined text-sm font-bold">radar</span>
                     <span>Launch Scan</span>
                 </button>
-                <button data-action="tab" data-tab="profile" type="button" class="flex items-center gap-2 pl-2.5 py-1 border-l border-[#bae0ff]/40 cursor-pointer shrink-0">
-                    <div id="navProfileAvatar" class="w-8 h-8 rounded-sm bg-[#1c539e] text-[#39ff88] flex items-center justify-center font-bold border border-[#bae0ff]/70 overflow-hidden">
+                <button data-action="tab" data-tab="profile" type="button" class="flex items-center gap-2 pl-2.5 py-1 border-l border-[#9aa4b2]/40 cursor-pointer shrink-0">
+                    <div id="navProfileAvatar" class="w-8 h-8 rounded-sm bg-[#232a33] text-[#39ff88] flex items-center justify-center font-bold border border-[#9aa4b2]/70 overflow-hidden">
                         <span class="material-symbols-outlined text-base">person</span>
                     </div>
                     <span id="navProfileName" class="hidden sm:inline text-xs text-white font-semibold">Operator</span>
@@ -173,7 +173,7 @@
                     <span class="material-symbols-outlined text-base text-red-300">error</span>
                     <span id="runtime-error-text">An unexpected UI error occurred.</span>
                 </div>
-                <button type="button" data-action="dismiss-parent" class="px-2 py-0.5 border border-red-300/60 hover:bg-red-900 text-[10px] uppercase cursor-pointer">Dismiss</button>
+                <button type="button" data-action="dismiss-parent" class="px-2 py-0.5 border border-red-300/60 hover:bg-red-900 text-[10px] cursor-pointer">Dismiss</button>
             </div>
 
             <!-- =================================================================
@@ -184,16 +184,16 @@
                 <div data-mascot-ledge class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 bp-frame p-5 sm:p-6 rounded-sm">
                     <div class="max-w-3xl">
                         <div class="flex flex-wrap items-center gap-2 mb-2">
-                            <span class="px-2 py-0.5 border border-[#39ff88]/60 bg-[#091e3d] text-[10px] text-[#39ff88] uppercase font-bold">PASSIVE ETHICAL RECON</span>
-                            <span id="mission-status-badge" class="px-2 py-0.5 border border-[#bae0ff]/50 bg-[#0d2850] text-[10px] text-[#7ce0ff]">STATE: ON-DEMAND STANDBY</span>
+                            <span class="px-2 py-0.5 border border-[#39ff88]/60 bg-[#0f1318] text-[10px] text-[#39ff88] font-bold">Passive ethical recon</span>
+                            <span id="mission-status-badge" class="px-2 py-0.5 border border-[#9aa4b2]/50 bg-[#14181d] text-[10px] text-[#c8d2de]">State: on-demand standby</span>
                         </div>
-                        <h1 class="text-xl sm:text-2xl text-white font-bold tracking-wide uppercase mb-1">__SEO_H1__</h1>
-                        <p class="text-xs sm:text-sm text-[#bae0ff] font-sans">
+                        <h1 class="text-xl sm:text-2xl text-white font-bold tracking-wide mb-1">__SEO_H1__</h1>
+                        <p class="text-xs sm:text-sm text-[#9aa4b2] font-sans">
                             Zero pre-generated reports are loaded. Launch an on-demand scan in the Target Scanner tab to sync the live tree topology with only the actual components detected on your target.
                         </p>
                     </div>
                     <div class="flex items-center gap-3 w-full xl:w-auto shrink-0">
-                        <button data-action="tab" data-tab="scanner" type="button" class="flex-1 xl:flex-initial flex items-center justify-center gap-2 px-5 py-3 rounded-sm bg-[#39ff88] text-[#003918] text-xs uppercase font-bold hover:bg-[#63ff95] transition-all shadow-[0_0_18px_rgba(57,255,136,0.3)] cursor-pointer">
+                        <button data-action="tab" data-tab="scanner" type="button" class="flex-1 xl:flex-initial flex items-center justify-center gap-2 px-5 py-3 rounded-sm bg-[#e8edf2] text-[#101418] text-xs font-bold hover:bg-white transition-all cursor-pointer">
                             <span class="material-symbols-outlined text-lg">bolt</span>
                             <span>Open Target Scanner</span>
                         </button>
@@ -202,59 +202,59 @@
 
                 <!-- 4 Blueprint Metric Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                    <div data-mascot-ledge data-action="tab" data-tab="scanner" class="bp-panel p-5 rounded-sm hover:border-[#7ce0ff] cursor-pointer transition-all">
+                    <div data-mascot-ledge data-action="tab" data-tab="scanner" class="bp-panel p-5 rounded-sm hover:border-[#c8d2de] cursor-pointer transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <span class="text-[10px] text-[#bae0ff] uppercase">Evaluated Controls</span>
-                            <span id="metric-assets-tag" class="text-[10px] text-[#7ce0ff] bg-[#091e3d] border border-[#bae0ff]/40 px-2 py-0.5">Idle</span>
+                            <span class="text-[10px] text-[#9aa4b2]">Evaluated Controls</span>
+                            <span id="metric-assets-tag" class="text-[10px] text-[#c8d2de] bg-[#0f1318] border border-[#9aa4b2]/40 px-2 py-0.5">Idle</span>
                         </div>
                         <div class="flex items-baseline justify-between mb-3">
                             <span id="metric-assets-count" class="text-3xl text-white font-bold">0</span>
-                            <span class="material-symbols-outlined text-[#7ce0ff] text-2xl">hub</span>
+                            <span class="material-symbols-outlined text-[#c8d2de] text-2xl">hub</span>
                         </div>
-                        <div class="text-[10px] text-[#bae0ff]/80 pt-2 border-t border-[#bae0ff]/30">IDN, HTTP Headers, DNS &amp; Source Probes</div>
+                        <div class="text-[10px] text-[#9aa4b2]/80 pt-2 border-t border-[#9aa4b2]/30">IDN, HTTP Headers, DNS &amp; Source Probes</div>
                     </div>
 
                     <div data-mascot-ledge data-action="tab" data-tab="scanner" class="bp-panel p-5 rounded-sm hover:border-amber-300 cursor-pointer transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <span class="text-[10px] text-[#bae0ff] uppercase">Missing / Warnings</span>
-                            <span id="metric-vuln-tag" class="text-[10px] text-[#bae0ff] bg-[#091e3d] border border-[#bae0ff]/40 px-2 py-0.5">No Scan</span>
+                            <span class="text-[10px] text-[#9aa4b2]">Missing / Warnings</span>
+                            <span id="metric-vuln-tag" class="text-[10px] text-[#9aa4b2] bg-[#0f1318] border border-[#9aa4b2]/40 px-2 py-0.5">No Scan</span>
                         </div>
                         <div class="flex items-baseline justify-between mb-3">
                             <span id="metric-vuln-total" class="text-3xl text-amber-300 font-bold">0</span>
                             <span class="material-symbols-outlined text-amber-300 text-2xl">warning</span>
                         </div>
-                        <div class="flex items-center gap-1.5 pt-2 border-t border-[#bae0ff]/30 text-[10px]">
+                        <div class="flex items-center gap-1.5 pt-2 border-t border-[#9aa4b2]/30 text-[10px]">
                             <span class="px-2 py-0.5 bg-red-950/80 border border-red-400/70 text-red-200 font-bold"><span id="pill-crit">0</span> Crit</span>
-                            <span class="px-2 py-0.5 bg-[#091e3d] border border-amber-300/60 text-amber-300"><span id="pill-high">0</span> Warn</span>
-                            <span class="px-2 py-0.5 bg-[#091e3d] border border-[#39ff88]/60 text-[#39ff88]"><span id="pill-low">0</span> Secure</span>
+                            <span class="px-2 py-0.5 bg-[#0f1318] border border-amber-300/60 text-amber-300"><span id="pill-high">0</span> Warn</span>
+                            <span class="px-2 py-0.5 bg-[#0f1318] border border-[#39ff88]/60 text-[#39ff88]"><span id="pill-low">0</span> Secure</span>
                         </div>
                     </div>
 
                     <div data-mascot-ledge data-action="tab" data-tab="scanner" class="bp-panel p-5 rounded-sm hover:border-red-400 cursor-pointer transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <span class="text-[10px] text-[#bae0ff] uppercase">Critical Leaks</span>
-                            <span id="crit-status-label" class="text-[10px] text-[#ffb4ab] font-bold">0 EXPOSED</span>
+                            <span class="text-[10px] text-[#9aa4b2]">Critical Leaks</span>
+                            <span id="crit-status-label" class="text-[10px] text-[#ffb4ab] font-bold">0 exposed</span>
                         </div>
                         <div class="flex items-baseline justify-between mb-3">
                             <span id="metric-crit-big" class="text-3xl text-[#ffb4ab] font-bold">00</span>
                             <span class="material-symbols-outlined text-[#ffb4ab] text-2xl">gpp_bad</span>
                         </div>
-                        <div class="text-[10px] text-[#bae0ff]/80 pt-2 border-t border-[#bae0ff]/30">Homograph Spoofs, API Keys &amp; Stack Leaks</div>
+                        <div class="text-[10px] text-[#9aa4b2]/80 pt-2 border-t border-[#9aa4b2]/30">Homograph Spoofs, API Keys &amp; Stack Leaks</div>
                     </div>
 
                     <div data-mascot-ledge class="bp-panel p-5 rounded-sm">
                         <div class="flex items-center justify-between mb-2">
-                            <span class="text-[10px] text-[#bae0ff] uppercase">Security Posture</span>
-                            <span id="scan-state-badge" class="text-[10px] text-[#7ce0ff] bg-[#091e3d] border border-[#7ce0ff]/50 px-2 py-0.5 font-bold">READY</span>
+                            <span class="text-[10px] text-[#9aa4b2]">Security Posture</span>
+                            <span id="scan-state-badge" class="text-[10px] text-[#c8d2de] bg-[#0f1318] border border-[#c8d2de]/50 px-2 py-0.5 font-bold">Ready</span>
                         </div>
                         <div class="flex items-baseline justify-between mb-2">
                             <span id="metric-score-big" class="text-3xl text-[#39ff88] font-bold">--%</span>
                             <span class="material-symbols-outlined text-[#39ff88] text-2xl">verified_user</span>
                         </div>
-                        <div class="w-full bg-[#091e3d] border border-[#bae0ff]/30 h-2 overflow-hidden my-2">
+                        <div class="w-full bg-[#0f1318] border border-[#9aa4b2]/30 h-2 overflow-hidden my-2">
                             <div id="metric-score-bar" class="bg-[#39ff88] h-full transition-all duration-700" style="width: 0%;"></div>
                         </div>
-                        <div class="flex items-center justify-between text-[10px] text-[#bae0ff]/80">
+                        <div class="flex items-center justify-between text-[10px] text-[#9aa4b2]/80">
                             <span id="scans-executed-count">0 scans in session</span>
                             <span id="scan-latency-text">Latency: -- ms</span>
                         </div>
@@ -263,107 +263,107 @@
 
                 <!-- SYNCHRONIZED COLLAPSIBLE TREE TOPOLOGY HUD -->
                 <div data-mascot-ledge class="bp-frame p-4 sm:p-5 rounded-sm relative overflow-hidden flex flex-col gap-3.5">
-                    <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 pb-3 border-b border-[#bae0ff]/25">
+                    <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 pb-3 border-b border-[#9aa4b2]/25">
                         <div>
                             <div class="flex flex-wrap items-center gap-2 mb-0.5">
-                                <span class="material-symbols-outlined text-[#7ce0ff] text-xl">account_tree</span>
-                                <h2 class="text-sm sm:text-base text-white font-bold uppercase tracking-wide">Synchronized Target Tree Topology</h2>
-                                <span class="text-[10px] text-[#39ff88]/90 bg-[#091e3d]/70 px-2 py-0.5 border border-[#39ff88]/30 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[#c8d2de] text-xl">account_tree</span>
+                                <h2 class="text-sm sm:text-base text-white font-bold tracking-wide">Synchronized Target Tree Topology</h2>
+                                <span class="text-[10px] text-[#39ff88]/90 bg-[#0f1318]/70 px-2 py-0.5 border border-[#39ff88]/30 flex items-center gap-1">
                                     <span class="h-1.5 w-1.5 rounded-full bg-[#39ff88] animate-ping"></span>
-                                    <span id="hud-ping-badge">LIVE PING: STANDBY</span>
+                                    <span id="hud-ping-badge">Live ping: standby</span>
                                 </span>
                             </div>
-                            <p class="text-xs text-[#bae0ff]/75 font-sans">Click any node card to inspect live Go/Python telemetry or toggle branch expansion.</p>
+                            <p class="text-xs text-[#9aa4b2]/75 font-sans">Click any node card to inspect live Go/Python telemetry or toggle branch expansion.</p>
                         </div>
 
                         <!-- Muted utility controls so SVG graph stays the visual focal point -->
                         <div class="flex flex-wrap items-center gap-1.5 text-[10px] opacity-75 hover:opacity-100 transition-opacity">
-                            <button data-action="toggle-branches" data-expand="true" type="button" class="px-2.5 py-1 bg-[#091e3d]/80 hover:bg-[#1c539e]/70 text-[#bae0ff] hover:text-white border border-[#bae0ff]/25 cursor-pointer transition-colors">Expand</button>
-                            <button data-action="toggle-branches" data-expand="false" type="button" class="px-2.5 py-1 bg-[#091e3d]/80 hover:bg-[#1c539e]/70 text-[#bae0ff] hover:text-white border border-[#bae0ff]/25 cursor-pointer transition-colors">Collapse</button>
-                            <div class="flex items-center gap-1 bg-[#091e3d]/70 border border-[#bae0ff]/25 px-1.5 py-0.5 text-[#bae0ff]/80">
+                            <button data-action="toggle-branches" data-expand="true" type="button" class="px-2.5 py-1 bg-[#0f1318]/80 hover:bg-[#232a33]/70 text-[#9aa4b2] hover:text-white border border-[#9aa4b2]/25 cursor-pointer transition-colors">Expand</button>
+                            <button data-action="toggle-branches" data-expand="false" type="button" class="px-2.5 py-1 bg-[#0f1318]/80 hover:bg-[#232a33]/70 text-[#9aa4b2] hover:text-white border border-[#9aa4b2]/25 cursor-pointer transition-colors">Collapse</button>
+                            <div class="flex items-center gap-1 bg-[#0f1318]/70 border border-[#9aa4b2]/25 px-1.5 py-0.5 text-[#9aa4b2]/80">
                                 <button data-action="zoom" data-delta="0.15" class="hover:text-[#39ff88] p-0.5 cursor-pointer" title="Zoom In" type="button"><span class="material-symbols-outlined text-sm">zoom_in</span></button>
-                                <span id="topo-zoom-level" class="text-[#e6f3ff]/85 px-1">100%</span>
+                                <span id="topo-zoom-level" class="text-[#e8edf2]/85 px-1">100%</span>
                                 <button data-action="zoom" data-delta="-0.15" class="hover:text-[#39ff88] p-0.5 cursor-pointer" title="Zoom Out" type="button"><span class="material-symbols-outlined text-sm">zoom_out</span></button>
-                                <button data-action="zoom" data-delta="0" class="hover:text-[#7ce0ff] p-0.5 cursor-pointer" title="Reset Zoom" type="button"><span class="material-symbols-outlined text-sm">center_focus_strong</span></button>
+                                <button data-action="zoom" data-delta="0" class="hover:text-[#c8d2de] p-0.5 cursor-pointer" title="Reset Zoom" type="button"><span class="material-symbols-outlined text-sm">center_focus_strong</span></button>
                             </div>
                         </div>
                     </div>
 
                     <!-- Subtle status strip -->
-                    <div class="px-3 py-2 bg-[#071832]/75 border border-[#bae0ff]/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-2">
-                        <div class="text-[11px] text-[#bae0ff]/85">
-                            <span id="topo-banner-tag" class="text-[#7ce0ff] font-semibold uppercase tracking-wide mr-1">[DEMO TREE // INTERACTIVE SVG]</span>
+                    <div class="px-3 py-2 bg-[#071832]/75 border border-[#9aa4b2]/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-2">
+                        <div class="text-[11px] text-[#9aa4b2]/85">
+                            <span id="topo-banner-tag" class="text-[#c8d2de] font-semibold tracking-wide mr-1">[Demo tree // interactive SVG]</span>
                             <span id="topo-banner-desc" class="font-sans">Run a scan in Target Scanner to auto-sync live IDN/Punycode, Go &amp; Python signals into this diagram.</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 text-[10px] shrink-0 opacity-85">
-                            <span id="topo-probe-count" class="px-2 py-0.5 bg-[#0d2850]/80 text-[#7ce0ff] border border-[#bae0ff]/25">DEMO TREE</span>
-                            <span id="topo-scan-clock" class="px-2 py-0.5 bg-[#091e3d]/80 text-[#bae0ff]/80 border border-[#bae0ff]/20">LATENCY: -- ms</span>
+                            <span id="topo-probe-count" class="px-2 py-0.5 bg-[#14181d]/80 text-[#c8d2de] border border-[#9aa4b2]/25">Demo tree</span>
+                            <span id="topo-scan-clock" class="px-2 py-0.5 bg-[#0f1318]/80 text-[#9aa4b2]/80 border border-[#9aa4b2]/20">LATENCY: -- ms</span>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
                         <!-- Primary SVG Topology Focal Stage (Mobile-safe left-aligned scroll) -->
-                        <div id="topology-scroll-wrap" class="xl:col-span-8 bg-[#06152c] p-2 sm:p-3 relative overflow-x-auto border border-[#7ce0ff]/45 shadow-[inset_0_0_40px_rgba(57,255,136,0.06)] flex items-center justify-start xl:justify-center min-h-[320px]">
+                        <div id="topology-scroll-wrap" class="xl:col-span-8 bg-[#06152c] p-2 sm:p-3 relative overflow-x-auto border border-[#c8d2de]/45 shadow-[inset_0_0_40px_rgba(57,255,136,0.06)] flex items-center justify-start xl:justify-center min-h-[320px]">
                             <svg id="topology-svg" class="w-full min-w-[620px] shrink-0 select-none" fill="none" viewBox="0 0 880 380" aria-label="Interactive target tree topology"></svg>
                         </div>
 
                         <!-- Quieter Secondary Telemetry Sidebar -->
-                        <div data-mascot-ledge class="xl:col-span-4 bg-[#091e3d]/75 p-4 border border-[#bae0ff]/25 flex flex-col justify-between">
+                        <div data-mascot-ledge class="xl:col-span-4 bg-[#0f1318]/75 p-4 border border-[#9aa4b2]/25 flex flex-col justify-between">
                             <div>
-                                <div class="flex items-center justify-between pb-2 border-b border-[#bae0ff]/20 mb-3">
+                                <div class="flex items-center justify-between pb-2 border-b border-[#9aa4b2]/20 mb-3">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="material-symbols-outlined text-[#7ce0ff]/85 text-base">radar</span>
-                                        <span class="text-[11px] text-[#e6f3ff] font-bold uppercase tracking-wider">NODE TELEMETRY</span>
+                                        <span class="material-symbols-outlined text-[#c8d2de]/85 text-base">radar</span>
+                                        <span class="text-[11px] text-[#e8edf2] font-bold ">Node telemetry</span>
                                     </div>
-                                    <span id="tele-status-pill" class="px-2 py-0.5 bg-[#0d2850] text-[#7ce0ff] border border-[#7ce0ff]/30 text-[10px] font-semibold">STANDBY</span>
+                                    <span id="tele-status-pill" class="px-2 py-0.5 bg-[#14181d] text-[#c8d2de] border border-[#c8d2de]/30 text-[10px] font-semibold">Standby</span>
                                 </div>
-                                <div class="bg-[#071730]/90 p-3 mb-3 border border-[#bae0ff]/25">
+                                <div class="bg-[#071730]/90 p-3 mb-3 border border-[#9aa4b2]/25">
                                     <div id="tele-target-title" class="text-sm text-white font-bold truncate">Target: Demo Tree</div>
-                                    <div class="flex items-center justify-between text-[10px] text-[#bae0ff]/75 mt-1">
+                                    <div class="flex items-center justify-between text-[10px] text-[#9aa4b2]/75 mt-1">
                                         <span>Hybrid: Go + Python + Node</span>
-                                        <span id="tele-suite-pct" class="text-[#7ce0ff]">Ready</span>
+                                        <span id="tele-suite-pct" class="text-[#c8d2de]">Ready</span>
                                     </div>
                                 </div>
                                 <div class="space-y-1.5 mb-3 text-xs">
-                                    <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">IDN &amp; Punycode Guard:</span><span id="tele-row-idn" class="text-[#39ff88] font-semibold">STANDBY</span></div>
-                                    <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">Safe Error &amp; Rollback:</span><span id="tele-row-error" class="text-[#39ff88] font-semibold">STANDBY</span></div>
-                                    <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">Locked Origin (CORS):</span><span id="tele-row-origin" class="text-[#39ff88] font-semibold">STANDBY</span></div>
-                                    <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">SSL/TLS &amp; HSTS Grade:</span><span id="tele-row-tls" class="text-[#39ff88] font-semibold">STANDBY</span></div>
-                                    <div class="flex justify-between py-1 border-b border-[#bae0ff]/15"><span class="text-[#bae0ff]/80">Secret &amp; Key Exposure:</span><span id="tele-row-keys" class="text-[#7ce0ff] font-semibold">STANDBY</span></div>
-                                    <div class="flex justify-between py-1"><span class="text-[#bae0ff]/80">Calculated Posture:</span><span id="tele-row-score" class="text-[#39ff88] font-bold">-- / 100</span></div>
+                                    <div class="flex justify-between py-1 border-b border-[#9aa4b2]/15"><span class="text-[#9aa4b2]/80">IDN &amp; Punycode Guard:</span><span id="tele-row-idn" class="text-[#39ff88] font-semibold">Standby</span></div>
+                                    <div class="flex justify-between py-1 border-b border-[#9aa4b2]/15"><span class="text-[#9aa4b2]/80">Safe Error &amp; Rollback:</span><span id="tele-row-error" class="text-[#39ff88] font-semibold">Standby</span></div>
+                                    <div class="flex justify-between py-1 border-b border-[#9aa4b2]/15"><span class="text-[#9aa4b2]/80">Locked Origin (CORS):</span><span id="tele-row-origin" class="text-[#39ff88] font-semibold">Standby</span></div>
+                                    <div class="flex justify-between py-1 border-b border-[#9aa4b2]/15"><span class="text-[#9aa4b2]/80">SSL/TLS &amp; HSTS Grade:</span><span id="tele-row-tls" class="text-[#39ff88] font-semibold">Standby</span></div>
+                                    <div class="flex justify-between py-1 border-b border-[#9aa4b2]/15"><span class="text-[#9aa4b2]/80">Secret &amp; Key Exposure:</span><span id="tele-row-keys" class="text-[#c8d2de] font-semibold">Standby</span></div>
+                                    <div class="flex justify-between py-1"><span class="text-[#9aa4b2]/80">Calculated Posture:</span><span id="tele-row-score" class="text-[#39ff88] font-bold">-- / 100</span></div>
                                 </div>
-                                <div class="p-3 bg-[#071730]/85 border border-[#bae0ff]/20 mb-3">
-                                    <span class="text-[10px] text-[#7ce0ff]/90 uppercase font-semibold block mb-1">Selected Node Detail:</span>
-                                    <p id="tele-inspector-detail" class="text-xs text-[#bae0ff]/85 font-sans leading-relaxed">Click any card in the SVG tree to inspect live telemetry or expand branches.</p>
+                                <div class="p-3 bg-[#071730]/85 border border-[#9aa4b2]/20 mb-3">
+                                    <span class="text-[10px] text-[#c8d2de]/90 font-semibold block mb-1">Selected Node Detail:</span>
+                                    <p id="tele-inspector-detail" class="text-xs text-[#9aa4b2]/85 font-sans leading-relaxed">Click any card in the SVG tree to inspect live telemetry or expand branches.</p>
                                 </div>
                             </div>
-                            <button data-action="tab" data-tab="scanner" type="button" class="w-full flex items-center justify-center gap-2 py-2 bg-[#113466]/80 hover:bg-[#39ff88] hover:text-[#003918] text-[#e6f3ff] uppercase font-bold border border-[#bae0ff]/35 cursor-pointer text-xs transition-colors">
+                            <button data-action="tab" data-tab="scanner" type="button" class="w-full flex items-center justify-center gap-2 py-2 bg-[#1b2027]/80 hover:bg-[#39ff88] hover:text-[#003918] text-[#e8edf2] font-bold border border-[#9aa4b2]/35 cursor-pointer text-xs transition-colors">
                                 <span class="material-symbols-outlined text-base">autorenew</span>
                                 <span>Scan / Sync New Target</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#bae0ff]/20 text-[10px] text-[#bae0ff]/75">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#9aa4b2]/20 text-[10px] text-[#9aa4b2]/75">
                         <div class="flex flex-wrap items-center gap-4">
-                            <span>LEGEND:</span>
-                            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-[#7ce0ff] bg-[#0e2b54]"></span> Module Group</span>
+                            <span>Legend</span>
+                            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-[#c8d2de] bg-[#0e2b54]"></span> Module Group</span>
                             <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-[#39ff88] bg-[#0a2a24]"></span> Active / Secure</span>
                             <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-[#fcd34d] bg-[#331c08]"></span> Warning</span>
                             <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-[#ffb4ab] bg-[#3b0d14]"></span> Critical</span>
                         </div>
-                        <div id="topo-footer-summary" class="text-[#39ff88]/90 font-semibold">DEMO PREVIEW // CLICK ANY NODE CARD TO INSPECT</div>
+                        <div id="topo-footer-summary" class="text-[#39ff88]/90 font-semibold">Demo preview // click any node card to inspect</div>
                     </div>
                 </div>
 
                 <!-- Recent Scan History -->
                 <div data-mascot-ledge class="bp-panel p-5 sm:p-6 rounded-sm cv-section">
-                    <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#bae0ff]/40">
-                        <h3 class="text-sm sm:text-base text-white font-bold uppercase">Recent Scan History</h3>
-                        <button data-action="clear-history" type="button" class="px-2.5 py-1 bg-red-950/70 hover:bg-red-900 border border-red-400/60 text-red-200 text-[11px] uppercase cursor-pointer">Clear Local</button>
+                    <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#9aa4b2]/40">
+                        <h3 class="text-sm sm:text-base text-white font-bold">Recent Scan History</h3>
+                        <button data-action="clear-history" type="button" class="px-2.5 py-1 bg-red-950/70 hover:bg-red-900 border border-red-400/60 text-red-200 text-[11px] cursor-pointer">Clear Local</button>
                     </div>
                     <div class="space-y-2 text-xs" id="scan-history-list">
-                        <div class="p-4 text-center text-[#bae0ff]/80 bg-[#091e3d]/70 border border-[#bae0ff]/25">No scan history recorded in this session yet.</div>
+                        <div class="p-4 text-center text-[#9aa4b2]/80 bg-[#0f1318]/70 border border-[#9aa4b2]/25">No scan history recorded in this session yet.</div>
                     </div>
                 </div>
             </section>
@@ -375,100 +375,100 @@
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
                     <div data-mascot-ledge class="xl:col-span-5 bp-frame p-5 sm:p-6 rounded-sm flex flex-col justify-between">
                         <div>
-                            <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#bae0ff]/45">
+                            <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#9aa4b2]/45">
                                 <div class="flex items-center gap-2">
                                     <span class="material-symbols-outlined text-[#39ff88]">radar</span>
-                                    <h2 class="text-sm sm:text-base text-white font-bold uppercase">Target Recon Launcher</h2>
+                                    <h2 class="text-sm sm:text-base text-white font-bold">Target Recon Launcher</h2>
                                 </div>
-                                <span class="text-[9px] text-[#39ff88] bg-[#091e3d] border border-[#39ff88]/60 px-2 py-0.5 font-bold">ETHICAL-ROE</span>
+                                <span class="text-[9px] text-[#39ff88] bg-[#0f1318] border border-[#39ff88]/60 px-2 py-0.5 font-bold">Ethical ROE</span>
                             </div>
 
-                            <label for="target-domain-input" class="text-[10px] text-[#bae0ff] uppercase tracking-wider mb-1.5 block">Authorized Target Domain / URL</label>
-                            <div class="flex bg-[#091e3d] p-1 mb-4 border border-[#bae0ff]/55 focus-within:border-[#39ff88]">
-                                <span class="px-2.5 py-1.5 text-[10px] text-[#7ce0ff] bg-[#113466] border border-[#bae0ff]/40 mr-1 flex items-center font-bold">TARGET</span>
-                                <input class="w-full bg-transparent px-2 text-sm text-white placeholder:text-[#bae0ff]/40 focus:outline-none" id="target-domain-input" placeholder="https://example.com or xn--..." type="text"/>
-                                <button data-action="paste-target" class="px-2 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer" title="Paste URL" type="button">
+                            <label for="target-domain-input" class="text-[10px] text-[#9aa4b2] mb-1.5 block">Authorized Target Domain / URL</label>
+                            <div class="flex bg-[#0f1318] p-1 mb-4 border border-[#9aa4b2]/55 focus-within:border-[#39ff88]">
+                                <span class="px-2.5 py-1.5 text-[10px] text-[#c8d2de] bg-[#1b2027] border border-[#9aa4b2]/40 mr-1 flex items-center font-bold">Target</span>
+                                <input class="w-full bg-transparent px-2 text-sm text-white placeholder:text-[#9aa4b2]/40 focus:outline-none" id="target-domain-input" placeholder="https://example.com or xn--..." type="text"/>
+                                <button data-action="paste-target" class="px-2 text-[#9aa4b2] hover:text-[#39ff88] cursor-pointer" title="Paste URL" type="button">
                                     <span class="material-symbols-outlined text-base">content_paste</span>
                                 </button>
                             </div>
 
-                            <span class="text-[10px] text-[#bae0ff] uppercase tracking-wider mb-2 block">Active Scanning Modules</span>
+                            <span class="text-[10px] text-[#9aa4b2] mb-2 block">Active Scanning Modules</span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4 text-xs">
-                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#39ff88]/50 cursor-pointer"><input checked id="mod-idn" type="checkbox" class="accent-[#39ff88]"/><span class="text-white font-semibold">IDN &amp; Punycode Guard</span></label>
-                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#bae0ff]/35 cursor-pointer"><input checked id="mod-dns" type="checkbox" class="accent-[#39ff88]"/><span>DNS, TLS &amp; Port Recon</span></label>
-                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#bae0ff]/35 cursor-pointer"><input checked id="mod-headers" type="checkbox" class="accent-[#39ff88]"/><span>HTTP Header Audit</span></label>
-                                <label class="flex items-center gap-2 p-2.5 bg-[#091e3d]/85 border border-[#bae0ff]/35 cursor-pointer"><input checked id="mod-secrets" type="checkbox" class="accent-[#39ff88]"/><span>API Secret &amp; Leak Scan</span></label>
+                                <label class="flex items-center gap-2 p-2.5 bg-[#0f1318]/85 border border-[#39ff88]/50 cursor-pointer"><input checked id="mod-idn" type="checkbox" class="accent-[#39ff88]"/><span class="text-white font-semibold">IDN &amp; Punycode Guard</span></label>
+                                <label class="flex items-center gap-2 p-2.5 bg-[#0f1318]/85 border border-[#9aa4b2]/35 cursor-pointer"><input checked id="mod-dns" type="checkbox" class="accent-[#39ff88]"/><span>DNS, TLS &amp; Port Recon</span></label>
+                                <label class="flex items-center gap-2 p-2.5 bg-[#0f1318]/85 border border-[#9aa4b2]/35 cursor-pointer"><input checked id="mod-headers" type="checkbox" class="accent-[#39ff88]"/><span>HTTP Header Audit</span></label>
+                                <label class="flex items-center gap-2 p-2.5 bg-[#0f1318]/85 border border-[#9aa4b2]/35 cursor-pointer"><input checked id="mod-secrets" type="checkbox" class="accent-[#39ff88]"/><span>API Secret &amp; Leak Scan</span></label>
                             </div>
 
-                            <div class="p-3 bg-[#091e3d]/85 mb-5 border border-[#bae0ff]/40">
-                                <label for="compliance-check" class="flex items-start gap-2 cursor-pointer text-xs text-[#bae0ff] font-sans">
+                            <div class="p-3 bg-[#0f1318]/85 mb-5 border border-[#9aa4b2]/40">
+                                <label for="compliance-check" class="flex items-start gap-2 cursor-pointer text-xs text-[#9aa4b2] font-sans">
                                     <input checked class="mt-0.5 accent-[#39ff88]" id="compliance-check" type="checkbox"/>
                                     <span>I confirm authorization to test this target under passive ethical reconnaissance rules.</span>
                                 </label>
-                                <label for="deep-scan-check" class="flex items-start gap-2 cursor-pointer text-xs text-[#7ce0ff] font-sans">
+                                <label for="deep-scan-check" class="flex items-start gap-2 cursor-pointer text-xs text-[#c8d2de] font-sans">
                                     <input class="mt-0.5 accent-[#39ff88]" id="deep-scan-check" type="checkbox"/>
                                     <span><strong class="text-white">Deep scan</strong> — crawl up to 8 pages and send safe read-only probes (exposed files, CORS, open redirect, reflected input, error pages). Nothing is written or brute-forced.</span>
                                 </label>
                             </div>
     </div>
 
-                        <button data-action="run-scan" class="w-full flex items-center justify-center gap-2 py-3 bg-[#39ff88] text-[#003918] text-xs uppercase font-bold hover:bg-[#63ff95] shadow-[0_0_16px_rgba(57,255,136,0.3)] cursor-pointer" id="dispatch-recon-btn" type="button">
+                        <button data-action="run-scan" class="w-full flex items-center justify-center gap-2 py-3 bg-[#e8edf2] text-[#101418] text-xs font-bold hover:bg-white cursor-pointer" id="dispatch-recon-btn" type="button">
                             <span class="material-symbols-outlined text-base">rocket_launch</span>
                             <span>Initiate Target Scan</span>
                         </button>
                     </div>
 
-                    <div id="terminal-card" data-mascot-ledge class="xl:col-span-7 bp-frame bg-[#091e3d]/90 rounded-sm overflow-hidden flex flex-col justify-between">
-                        <div class="bg-[#0d2850] px-4 py-2.5 flex items-center justify-between border-b border-[#bae0ff]/50 text-xs">
+                    <div id="terminal-card" data-mascot-ledge class="xl:col-span-7 bp-frame bg-[#0f1318]/90 rounded-sm overflow-hidden flex flex-col justify-between">
+                        <div class="bg-[#14181d] px-4 py-2.5 flex items-center justify-between border-b border-[#9aa4b2]/50 text-xs">
                             <div class="flex items-center gap-2">
                                 <span class="h-2.5 w-2.5 rounded-full bg-red-400 inline-block"></span>
                                 <span class="h-2.5 w-2.5 rounded-full bg-amber-300 inline-block"></span>
                                 <span class="h-2.5 w-2.5 rounded-full bg-[#39ff88] inline-block"></span>
-                                <span class="text-[#bae0ff] ml-2">triscout-scanner@bp-node: ~</span>
+                                <span class="text-[#9aa4b2] ml-2">triscout-scanner@bp-node: ~</span>
                             </div>
                             <div class="flex items-center gap-2">
-                                <span id="term-stream-badge" class="px-2 py-0.5 bg-[#091e3d] border border-[#39ff88]/60 text-[#39ff88] text-[10px] font-bold">READY</span>
-                                <button data-action="clear-terminal" type="button" class="text-[#bae0ff] hover:text-white cursor-pointer p-1" title="Clear Console">
+                                <span id="term-stream-badge" class="px-2 py-0.5 bg-[#0f1318] border border-[#39ff88]/60 text-[#39ff88] text-[10px] font-bold">Ready</span>
+                                <button data-action="clear-terminal" type="button" class="text-[#9aa4b2] hover:text-white cursor-pointer p-1" title="Clear Console">
                                     <span class="material-symbols-outlined text-base">delete</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div class="p-4 pr-24 text-xs space-y-1.5 overflow-y-auto h-72 bg-[#081933] text-[#e6f3ff] flex-1" id="terminal-body">
+                        <div class="p-4 pr-24 text-xs space-y-1.5 overflow-y-auto h-72 bg-[#081933] text-[#e8edf2] flex-1" id="terminal-body">
                             <div class="term-log-line"><span class="text-[#39ff88] font-bold">[SYSTEM]</span> TriScout v2.4 On-Demand Scanner Ready.</div>
-                            <div class="term-log-line"><span class="text-[#7ce0ff] font-bold">[INFO]</span> Enter a domain on the left or type <span class="text-white font-bold">scan example.com</span> below.</div>
+                            <div class="term-log-line"><span class="text-[#c8d2de] font-bold">[INFO]</span> Enter a domain on the left or type <span class="text-white font-bold">scan example.com</span> below.</div>
                             <div id="terminal-append-point"></div>
                         </div>
 
-                        <form data-action="terminal-submit" class="bg-[#0d2850] px-4 py-2.5 flex items-center gap-2 border-t border-[#bae0ff]/50 text-xs">
+                        <form data-action="terminal-submit" class="bg-[#14181d] px-4 py-2.5 flex items-center gap-2 border-t border-[#9aa4b2]/50 text-xs">
                             <label for="terminal-input" class="sr-only">CLI Input</label>
                             <span class="text-[#39ff88] font-bold">&gt;</span>
-                            <input class="w-full bg-transparent text-white placeholder:text-[#bae0ff]/45 focus:outline-none" id="terminal-input" placeholder="Type command ('scan example.com', 'help', 'status', 'clear')..." type="text"/>
-                            <button class="px-3 py-1 bg-[#1c539e] hover:bg-[#39ff88] hover:text-[#003918] text-white border border-[#bae0ff]/70 uppercase font-bold cursor-pointer" type="submit">Run</button>
+                            <input class="w-full bg-transparent text-white placeholder:text-[#9aa4b2]/45 focus:outline-none" id="terminal-input" placeholder="Type command ('scan example.com', 'help', 'status', 'clear')..." type="text"/>
+                            <button class="px-3 py-1 bg-[#232a33] hover:bg-[#39ff88] hover:text-[#003918] text-white border border-[#9aa4b2]/70 font-bold cursor-pointer" type="submit">Run</button>
                         </form>
                     </div>
                 </div>
 
                 <div data-mascot-ledge class="bp-panel p-5 sm:p-6 rounded-sm cv-section">
-                    <div class="flex flex-wrap items-center justify-between gap-4 pb-3 mb-4 border-b border-[#bae0ff]/45">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-3 mb-4 border-b border-[#9aa4b2]/45">
                         <div>
-                            <h3 class="text-sm sm:text-base text-white font-bold uppercase flex items-center gap-2">
-                                <span class="material-symbols-outlined text-[#7ce0ff]">security</span>
+                            <h3 class="text-sm sm:text-base text-white font-bold flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[#c8d2de]">security</span>
                                 Security Controls &amp; Vulnerability Ledger
                             </h3>
-                            <p class="text-xs text-[#bae0ff] font-sans">Filter controls by status and click any card to reveal remediation guidance.</p>
+                            <p class="text-xs text-[#9aa4b2] font-sans">Filter controls by status and click any card to reveal remediation guidance.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
-                            <button data-action="filter-ledger" data-status="ALL" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#1c539e] text-white border border-[#bae0ff]/80 font-bold cursor-pointer">ALL (<span id="lf-all">0</span>)</button>
-                            <button data-action="filter-ledger" data-status="CRITICAL" type="button" class="ledger-filter-btn px-2.5 py-1 bg-red-950/80 text-red-200 border border-red-400/70 font-bold cursor-pointer">CRITICAL (<span id="lf-crit">0</span>)</button>
-                            <button data-action="filter-ledger" data-status="MISSING" type="button" class="ledger-filter-btn px-2.5 py-1 bg-amber-950/60 text-amber-300 border border-amber-300/60 font-bold cursor-pointer">MISSING / WARN (<span id="lf-high">0</span>)</button>
-                            <button data-action="filter-ledger" data-status="NOTICE" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#091e3d] text-[#7ce0ff] border border-[#7ce0ff]/50 cursor-pointer">NOTICE (<span id="lf-med">0</span>)</button>
-                            <button data-action="filter-ledger" data-status="SECURE" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#0b2f24]/80 text-[#39ff88] border border-[#39ff88]/60 font-bold cursor-pointer">SECURE (<span id="lf-low">0</span>)</button>
+                            <button data-action="filter-ledger" data-status="ALL" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#232a33] text-white border border-[#9aa4b2]/80 font-bold cursor-pointer">All (<span id="lf-all">0</span>)</button>
+                            <button data-action="filter-ledger" data-status="CRITICAL" type="button" class="ledger-filter-btn px-2.5 py-1 bg-red-950/80 text-red-200 border border-red-400/70 font-bold cursor-pointer">Critical (<span id="lf-crit">0</span>)</button>
+                            <button data-action="filter-ledger" data-status="MISSING" type="button" class="ledger-filter-btn px-2.5 py-1 bg-amber-950/60 text-amber-300 border border-amber-300/60 font-bold cursor-pointer">Missing / Warn (<span id="lf-high">0</span>)</button>
+                            <button data-action="filter-ledger" data-status="NOTICE" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#0f1318] text-[#c8d2de] border border-[#c8d2de]/50 cursor-pointer">Notice (<span id="lf-med">0</span>)</button>
+                            <button data-action="filter-ledger" data-status="SECURE" type="button" class="ledger-filter-btn px-2.5 py-1 bg-[#0b2f24]/80 text-[#39ff88] border border-[#39ff88]/60 font-bold cursor-pointer">Secure (<span id="lf-low">0</span>)</button>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="ledger-items-container">
-                        <div class="md:col-span-2 p-8 text-center text-[#bae0ff] text-xs bg-[#091e3d]/80 border border-[#bae0ff]/35">
+                        <div class="md:col-span-2 p-8 text-center text-[#9aa4b2] text-xs bg-[#0f1318]/80 border border-[#9aa4b2]/35">
                             [AWAITING SCAN] Initiate a scan above to inspect IDN/Punycode spoofing, HTTP headers, missing protections, and color-coded security cards.
                         </div>
                     </div>
@@ -481,32 +481,32 @@
             <section id="tab-reports" class="tab-view hidden flex flex-col gap-6 max-w-5xl mx-auto">
                 <div data-mascot-ledge class="bp-panel p-5 sm:p-6 rounded-sm flex flex-col md:flex-row items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
-                        <div class="p-3 bg-[#091e3d] border border-[#7ce0ff]/60 text-[#7ce0ff]"><span class="material-symbols-outlined text-2xl">file_download</span></div>
+                        <div class="p-3 bg-[#0f1318] border border-[#c8d2de]/60 text-[#c8d2de]"><span class="material-symbols-outlined text-2xl">file_download</span></div>
                         <div>
-                            <h2 class="text-sm sm:text-base text-white font-bold uppercase">Instant Local Report Export</h2>
-                            <p class="text-xs text-[#bae0ff] font-sans">Download the active scan findings directly to your device.</p>
+                            <h2 class="text-sm sm:text-base text-white font-bold">Instant Local Report Export</h2>
+                            <p class="text-xs text-[#9aa4b2] font-sans">Download the active scan findings directly to your device.</p>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 w-full md:w-auto text-xs">
-                        <button data-action="export" data-format="pdf" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#ffb4ab]">picture_as_pdf</span> Print / PDF</button>
-                        <button data-action="export" data-format="json" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#7ce0ff]">data_object</span> JSON</button>
-                        <button data-action="export" data-format="csv" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#091e3d] hover:bg-[#1c539e] text-white border border-[#bae0ff]/60 uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#39ff88]">table_chart</span> CSV</button>
+                        <button data-action="export" data-format="pdf" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#0f1318] hover:bg-[#232a33] text-white border border-[#9aa4b2]/60 font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#ffb4ab]">picture_as_pdf</span> Print / PDF</button>
+                        <button data-action="export" data-format="json" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#0f1318] hover:bg-[#232a33] text-white border border-[#9aa4b2]/60 font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#c8d2de]">data_object</span> JSON</button>
+                        <button data-action="export" data-format="csv" type="button" class="flex-1 md:flex-initial px-4 py-2 bg-[#0f1318] hover:bg-[#232a33] text-white border border-[#9aa4b2]/60 font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#39ff88]">table_chart</span> CSV</button>
                     </div>
                 </div>
 
                 <div data-mascot-ledge class="bp-frame p-5 sm:p-6 rounded-sm">
-                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#bae0ff]/45">
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#9aa4b2]/45">
                         <div class="flex items-center gap-2">
                             <span class="material-symbols-outlined text-[#39ff88]">mail</span>
-                            <h3 class="text-sm sm:text-base text-white font-bold uppercase">Dispatch Security Report via Gmail</h3>
+                            <h3 class="text-sm sm:text-base text-white font-bold">Dispatch Security Report via Gmail</h3>
                         </div>
-                        <span class="text-[10px] text-[#7ce0ff] bg-[#091e3d] border border-[#7ce0ff]/50 px-2.5 py-0.5 font-bold">SMTP RELAY</span>
+                        <span class="text-[10px] text-[#c8d2de] bg-[#0f1318] border border-[#c8d2de]/50 px-2.5 py-0.5 font-bold">SMTP relay</span>
                     </div>
-                    <div id="reportPreview" class="bg-[#081933] text-[#e6f3ff] p-4 mb-4 text-xs border border-[#bae0ff]/40 h-64 overflow-y-auto leading-relaxed whitespace-pre-wrap">No recent scan report found in session buffer. Run a scan in the Target Scanner tab first.</div>
+                    <div id="reportPreview" class="bg-[#081933] text-[#e8edf2] p-4 mb-4 text-xs border border-[#9aa4b2]/40 h-64 overflow-y-auto leading-relaxed whitespace-pre-wrap">No recent scan report found in session buffer. Run a scan in the Target Scanner tab first.</div>
                     <div class="flex flex-col sm:flex-row gap-3">
                         <label for="emailInput" class="sr-only">Recipient email address</label>
                         <input type="email" id="emailInput" class="flex-1 bp-input px-4 py-2.5 text-xs" placeholder="Enter recipient email address (e.g. client@domain.com)"/>
-                        <button id="reportBtn" data-action="send-report" type="button" class="bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] text-xs uppercase font-bold px-6 py-2.5 flex items-center justify-center gap-2 cursor-pointer">
+                        <button id="reportBtn" data-action="send-report" type="button" class="bg-[#39ff88] hover:bg-white text-[#003918] text-xs font-bold px-6 py-2.5 flex items-center justify-center gap-2 cursor-pointer">
                             <span class="material-symbols-outlined text-base">send</span><span>Send Report</span>
                         </button>
                     </div>
@@ -518,21 +518,21 @@
                  ================================================================= -->
             <section id="tab-cli" class="tab-view hidden max-w-4xl mx-auto">
                 <div data-mascot-ledge class="bp-frame p-6 sm:p-8 rounded-sm">
-                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#bae0ff]/45">
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#9aa4b2]/45">
                         <div class="flex items-center gap-2">
                             <span class="material-symbols-outlined text-[#39ff88] text-2xl">terminal</span>
-                            <h2 class="text-base sm:text-lg text-white font-bold uppercase">TriScout CLI Edition</h2>
+                            <h2 class="text-base sm:text-lg text-white font-bold">TriScout CLI Edition</h2>
                         </div>
-                        <span class="text-[10px] text-[#39ff88] bg-[#091e3d] border border-[#39ff88]/60 px-2.5 py-0.5 font-bold">NPM GLOBAL</span>
+                        <span class="text-[10px] text-[#39ff88] bg-[#0f1318] border border-[#39ff88]/60 px-2.5 py-0.5 font-bold">NPM global</span>
                     </div>
-                    <p class="text-sm text-[#bae0ff] font-sans mb-6 leading-relaxed">Execute passive security header checks and leak assessments directly from your terminal or automated CI/CD workflows.</p>
-                    <div class="bg-[#081933] p-5 border border-[#bae0ff]/50 text-xs sm:text-sm text-[#e6f3ff] mb-6 leading-relaxed">
-                        <span class="text-[#bae0ff]/65"># Install globally via NPM</span><br>
+                    <p class="text-sm text-[#9aa4b2] font-sans mb-6 leading-relaxed">Execute passive security header checks and leak assessments directly from your terminal or automated CI/CD workflows.</p>
+                    <div class="bg-[#081933] p-5 border border-[#9aa4b2]/50 text-xs sm:text-sm text-[#e8edf2] mb-6 leading-relaxed">
+                        <span class="text-[#9aa4b2]/65"># Install globally via NPM</span><br>
                         <span class="text-[#39ff88] font-bold">$</span> npm install -g @kiran-mondal/triscout<br><br>
-                        <span class="text-[#bae0ff]/65"># Run a quick passive scan</span><br>
+                        <span class="text-[#9aa4b2]/65"># Run a quick passive scan</span><br>
                         <span class="text-[#39ff88] font-bold">$</span> triscout example.com
                     </div>
-                    <a href="https://github.com/Kiran-mondal/triscout/packages" target="_blank" rel="noopener noreferrer" class="w-full py-3 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] text-xs uppercase font-bold flex items-center justify-center gap-2">
+                    <a href="https://github.com/Kiran-mondal/triscout/packages" target="_blank" rel="noopener noreferrer" class="w-full py-3 bg-[#39ff88] hover:bg-white text-[#003918] text-xs font-bold flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined text-base">open_in_new</span><span>View Package on GitHub</span>
                     </a>
                 </div>
@@ -543,21 +543,21 @@
                  ================================================================= -->
             <section id="tab-project" class="tab-view hidden max-w-6xl mx-auto">
                 <div data-mascot-ledge class="bp-frame p-6 sm:p-8 mb-6 flex flex-col items-center justify-center text-center rounded-sm">
-                    <div class="p-1 rounded-full bg-gradient-to-tr from-[#39ff88] to-[#7ce0ff] mb-3 shadow-[0_0_24px_rgba(124,224,255,0.35)]">
-                        <img src="https://github.com/Kiran-mondal.png" alt="Kiran Mondal" width="80" height="80" loading="lazy" decoding="async" class="w-20 h-20 rounded-full border-4 border-[#0d2850] object-cover">
+                    <div class="p-1 rounded-full bg-gradient-to-tr from-[#39ff88] to-[#c8d2de] mb-3 shadow-[0_0_24px_rgba(124,224,255,0.35)]">
+                        <img src="https://github.com/Kiran-mondal.png" alt="Kiran Mondal" width="80" height="80" loading="lazy" decoding="async" class="w-20 h-20 rounded-full border-4 border-[#14181d] object-cover">
                     </div>
-                    <h2 class="text-xl sm:text-2xl text-white font-bold uppercase tracking-wider mb-1">Kiran Mondal</h2>
-                    <p class="text-[#bae0ff] text-xs mb-4 flex items-center gap-1.5">
+                    <h2 class="text-xl sm:text-2xl text-white font-bold mb-1">Kiran Mondal</h2>
+                    <p class="text-[#9aa4b2] text-xs mb-4 flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-sm text-[#39ff88]">code</span>
                         Full-Stack Developer &amp; Cyber Security Enthusiast
                     </p>
-                    <a href="https://github.com/Kiran-mondal" target="_blank" rel="noopener noreferrer" class="bg-[#1c539e] hover:bg-[#39ff88] hover:text-[#003918] text-white px-5 py-2 border border-[#bae0ff]/75 flex items-center gap-2 text-xs uppercase font-bold">
+                    <a href="https://github.com/Kiran-mondal" target="_blank" rel="noopener noreferrer" class="bg-[#232a33] hover:bg-[#39ff88] hover:text-[#003918] text-white px-5 py-2 border border-[#9aa4b2]/75 flex items-center gap-2 text-xs font-bold">
                         <span class="material-symbols-outlined text-base">open_in_new</span><span>View GitHub Profile</span>
                     </a>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    <div data-mascot-ledge class="bp-panel p-5 flex flex-col rounded-sm hover:border-[#7ce0ff]">
+                    <div data-mascot-ledge class="bp-panel p-5 flex flex-col rounded-sm hover:border-[#c8d2de]">
                         <div class="flex items-center gap-3 mb-3">
                             <svg width="32" height="32" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                                 <rect width="512" height="512" rx="120" fill="#0D4FF0"/>
@@ -565,72 +565,72 @@
                                 <circle cx="256" cy="255" r="70" fill="#0D4FF0"/>
                                 <rect x="235" y="240" width="42" height="75" rx="8" fill="white"/>
                             </svg>
-                            <h3 class="text-sm text-white font-bold uppercase">Password Guard</h3>
+                            <h3 class="text-sm text-white font-bold">Password Guard</h3>
                         </div>
-                        <p class="text-xs text-[#bae0ff] font-sans flex-grow mb-4 leading-relaxed">Advanced AI-powered password protection &amp; vault management tool with 3D Cyber UI.</p>
+                        <p class="text-xs text-[#9aa4b2] font-sans flex-grow mb-4 leading-relaxed">Advanced AI-powered password protection &amp; vault management tool with 3D Cyber UI.</p>
                         <div class="flex gap-2 mt-auto text-xs">
-                            <a href="https://passwordguard.quarry.dpdns.org" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] text-center py-2 uppercase font-bold">Live App</a>
-                            <a href="https://github.com/Kiran-mondal/Password-Guard" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#091e3d] hover:bg-[#1c539e] text-[#7ce0ff] text-center py-2 uppercase font-bold border border-[#bae0ff]/55">Code</a>
+                            <a href="https://passwordguard.quarry.dpdns.org" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#39ff88] hover:bg-white text-[#003918] text-center py-2 font-bold">Live App</a>
+                            <a href="https://github.com/Kiran-mondal/Password-Guard" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#0f1318] hover:bg-[#232a33] text-[#c8d2de] text-center py-2 font-bold border border-[#9aa4b2]/55">Code</a>
                         </div>
                     </div>
 
-                    <div data-mascot-ledge class="bp-panel p-5 flex flex-col rounded-sm hover:border-[#7ce0ff]">
+                    <div data-mascot-ledge class="bp-panel p-5 flex flex-col rounded-sm hover:border-[#c8d2de]">
                         <div class="flex items-center gap-3 mb-3">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
                                 <path d="M 120 390 C 120 270, 392 350, 392 210 C 392 130, 310 90, 256 90" fill="none" stroke="#58a6ff" stroke-width="45" stroke-linecap="round" />
                                 <circle cx="256" cy="90" r="45" fill="#58a6ff" />
                             </svg>
-                            <h3 class="text-sm text-white font-bold uppercase">ZenDrift</h3>
+                            <h3 class="text-sm text-white font-bold">ZenDrift</h3>
                         </div>
-                        <p class="text-xs text-[#bae0ff] font-sans flex-grow mb-4 leading-relaxed">Dynamic performance tracking system built for an engaging and smooth web experience.</p>
+                        <p class="text-xs text-[#9aa4b2] font-sans flex-grow mb-4 leading-relaxed">Dynamic performance tracking system built for an engaging and smooth web experience.</p>
                         <div class="flex gap-2 mt-auto text-xs">
-                            <a href="https://zendrift.quarry.dpdns.org" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] text-center py-2 uppercase font-bold">Live App</a>
-                            <a href="https://github.com/Kiran-mondal" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#091e3d] hover:bg-[#1c539e] text-[#7ce0ff] text-center py-2 uppercase font-bold border border-[#bae0ff]/55">Code</a>
+                            <a href="https://zendrift.quarry.dpdns.org" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#39ff88] hover:bg-white text-[#003918] text-center py-2 font-bold">Live App</a>
+                            <a href="https://github.com/Kiran-mondal" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#0f1318] hover:bg-[#232a33] text-[#c8d2de] text-center py-2 font-bold border border-[#9aa4b2]/55">Code</a>
                         </div>
                     </div>
 
-                    <div data-mascot-ledge class="bp-panel p-5 flex flex-col rounded-sm hover:border-[#7ce0ff]">
+                    <div data-mascot-ledge class="bp-panel p-5 flex flex-col rounded-sm hover:border-[#c8d2de]">
                         <div class="flex items-center gap-3 mb-3">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="32" height="32" aria-hidden="true">
                                 <path d="M 280 250 C 420 250, 420 380, 350 400 C 450 420, 450 580, 280 580" stroke="#00f2fe" stroke-width="45" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
                                 <circle cx="450" cy="120" r="30" fill="#00f2fe" />
                             </svg>
-                            <h3 class="text-sm text-white font-bold uppercase">Omlang</h3>
+                            <h3 class="text-sm text-white font-bold">Omlang</h3>
                         </div>
-                        <p class="text-xs text-[#bae0ff] font-sans flex-grow mb-4 leading-relaxed">A modern language and communication-focused platform with an intuitive user interface.</p>
+                        <p class="text-xs text-[#9aa4b2] font-sans flex-grow mb-4 leading-relaxed">A modern language and communication-focused platform with an intuitive user interface.</p>
                         <div class="flex gap-2 mt-auto text-xs">
-                            <a href="https://omlang.quarry.dpdns.org" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] text-center py-2 uppercase font-bold">Live App</a>
-                            <a href="https://github.com/Kiran-mondal" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#091e3d] hover:bg-[#1c539e] text-[#7ce0ff] text-center py-2 uppercase font-bold border border-[#bae0ff]/55">Code</a>
+                            <a href="https://omlang.quarry.dpdns.org" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#39ff88] hover:bg-white text-[#003918] text-center py-2 font-bold">Live App</a>
+                            <a href="https://github.com/Kiran-mondal" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#0f1318] hover:bg-[#232a33] text-[#c8d2de] text-center py-2 font-bold border border-[#9aa4b2]/55">Code</a>
                         </div>
                     </div>
 
-                    <div data-mascot-ledge class="bp-panel p-5 flex flex-col rounded-sm hover:border-[#7ce0ff]">
+                    <div data-mascot-ledge class="bp-panel p-5 flex flex-col rounded-sm hover:border-[#c8d2de]">
                         <div class="flex items-center gap-3 mb-3">
                             <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" width="32" height="32" aria-hidden="true">
                                 <circle cx="50" cy="50" r="48" fill="#d97706" stroke="#ffffff" stroke-width="2"/>
                                 <path d="M50 20 L75 55 L50 80 L25 55 Z" fill="#ffffff" />
                             </svg>
-                            <h3 class="text-sm text-white font-bold uppercase">Chaturanga</h3>
+                            <h3 class="text-sm text-white font-bold">Chaturanga</h3>
                         </div>
-                        <p class="text-xs text-[#bae0ff] font-sans flex-grow mb-4 leading-relaxed">Interactive web-based application focused on deep logic, planning, and strategy.</p>
+                        <p class="text-xs text-[#9aa4b2] font-sans flex-grow mb-4 leading-relaxed">Interactive web-based application focused on deep logic, planning, and strategy.</p>
                         <div class="flex gap-2 mt-auto text-xs">
-                            <a href="https://chaturanga.quarry.dpdns.org" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] text-center py-2 uppercase font-bold">Live App</a>
-                            <a href="https://github.com/Kiran-mondal" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#091e3d] hover:bg-[#1c539e] text-[#7ce0ff] text-center py-2 uppercase font-bold border border-[#bae0ff]/55">Code</a>
+                            <a href="https://chaturanga.quarry.dpdns.org" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#39ff88] hover:bg-white text-[#003918] text-center py-2 font-bold">Live App</a>
+                            <a href="https://github.com/Kiran-mondal" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#0f1318] hover:bg-[#232a33] text-[#c8d2de] text-center py-2 font-bold border border-[#9aa4b2]/55">Code</a>
                         </div>
                     </div>
 
-                    <div data-mascot-ledge class="bp-panel p-5 flex flex-col rounded-sm hover:border-[#7ce0ff]">
+                    <div data-mascot-ledge class="bp-panel p-5 flex flex-col rounded-sm hover:border-[#c8d2de]">
                         <div class="flex items-center gap-3 mb-3">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
                                 <circle cx="256" cy="256" r="168" fill="none" stroke="#dc2626" stroke-width="48" />
                                 <circle cx="256" cy="256" r="56" fill="none" stroke="#dc2626" stroke-width="48" />
                             </svg>
-                            <h3 class="text-sm text-white font-bold uppercase">Pachisi</h3>
+                            <h3 class="text-sm text-white font-bold">Pachisi</h3>
                         </div>
-                        <p class="text-xs text-[#bae0ff] font-sans flex-grow mb-4 leading-relaxed">Play the ancient Indian epic board game of strategy, heritage, and royal culture.</p>
+                        <p class="text-xs text-[#9aa4b2] font-sans flex-grow mb-4 leading-relaxed">Play the ancient Indian epic board game of strategy, heritage, and royal culture.</p>
                         <div class="flex gap-2 mt-auto text-xs">
-                            <a href="https://pachisi.quarry.dpdns.org" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] text-center py-2 uppercase font-bold">Live App</a>
-                            <a href="https://github.com/Kiran-mondal" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#091e3d] hover:bg-[#1c539e] text-[#7ce0ff] text-center py-2 uppercase font-bold border border-[#bae0ff]/55">Code</a>
+                            <a href="https://pachisi.quarry.dpdns.org" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#39ff88] hover:bg-white text-[#003918] text-center py-2 font-bold">Live App</a>
+                            <a href="https://github.com/Kiran-mondal" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#0f1318] hover:bg-[#232a33] text-[#c8d2de] text-center py-2 font-bold border border-[#9aa4b2]/55">Code</a>
                         </div>
                     </div>
                 </div>
@@ -641,14 +641,14 @@
                  ================================================================= -->
             <section id="tab-profile" class="tab-view hidden max-w-4xl mx-auto flex flex-col gap-6">
                 <div data-mascot-ledge class="bp-frame p-6 rounded-sm">
-                    <div class="flex flex-col sm:flex-row items-center gap-5 pb-5 mb-5 border-b border-[#bae0ff]/45">
-                        <div class="w-20 h-20 rounded-sm bg-[#091e3d] flex items-center justify-center border-2 border-[#39ff88] overflow-hidden shrink-0" id="profileAvatar">
+                    <div class="flex flex-col sm:flex-row items-center gap-5 pb-5 mb-5 border-b border-[#9aa4b2]/45">
+                        <div class="w-20 h-20 rounded-sm bg-[#0f1318] flex items-center justify-center border-2 border-[#39ff88] overflow-hidden shrink-0" id="profileAvatar">
                             <span class="material-symbols-outlined text-4xl text-[#39ff88]">person</span>
                         </div>
                         <div class="text-center sm:text-left">
                             <h2 class="text-xl sm:text-2xl text-white font-bold" id="profileName">Operator</h2>
-                            <p class="text-xs text-[#7ce0ff] mt-0.5" id="profileRole">Authorized SecOps Session</p>
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#091e3d] border border-[#39ff88]/60 text-[#39ff88] text-[10px] mt-2 font-bold">
+                            <p class="text-xs text-[#c8d2de] mt-0.5" id="profileRole">Authorized SecOps Session</p>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#0f1318] border border-[#39ff88]/60 text-[#39ff88] text-[10px] mt-2 font-bold">
                                 <span class="h-2 w-2 rounded-full bg-[#39ff88] animate-pulse"></span> ACTIVE &amp; RLS SECURED
                             </span>
                         </div>
@@ -657,20 +657,20 @@
                 </div>
 
                 <div data-mascot-ledge class="bp-panel p-6 rounded-sm">
-                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#bae0ff]/45">
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#9aa4b2]/45">
                         <div class="flex items-center gap-2">
-                            <span class="material-symbols-outlined text-[#7ce0ff]">shield_lock</span>
-                            <h3 class="text-sm sm:text-base text-white font-bold uppercase">TriScout System Architecture</h3>
+                            <span class="material-symbols-outlined text-[#c8d2de]">shield_lock</span>
+                            <h3 class="text-sm sm:text-base text-white font-bold">TriScout System Architecture</h3>
                         </div>
-                        <span class="text-[10px] text-[#7ce0ff] bg-[#091e3d] border border-[#7ce0ff]/50 px-2.5 py-0.5 font-bold">v2.4 TAC-OPS</span>
+                        <span class="text-[10px] text-[#c8d2de] bg-[#0f1318] border border-[#c8d2de]/50 px-2.5 py-0.5 font-bold">v2.4 TAC-OPS</span>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
-                            <tbody class="divide-y divide-[#bae0ff]/25">
-                                <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Engine Build</td><td class="py-2.5 px-3 text-[#39ff88] font-bold">TriScout v2.4 (Polyglot Hybrid Recon)</td></tr>
-                                <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Core Stack</td><td class="py-2.5 px-3 text-white">Node.js (Gateway) / Go (Recon &amp; IDN) / Python (OWASP Risk) / Neon PostgreSQL (RLS)</td></tr>
-                                <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Capabilities</td><td class="py-2.5 px-3 text-white">IDN Homograph &amp; Punycode Decoder, TLS/Port Recon, SPF/DMARC, Header Audit, SSRF Guardrail</td></tr>
-                                <tr><td class="py-2.5 px-3 text-[#bae0ff] font-semibold">Lead Developer</td><td class="py-2.5 px-3 text-[#7ce0ff] font-bold">Kiran Mondal</td></tr>
+                            <tbody class="divide-y divide-[#9aa4b2]/25">
+                                <tr><td class="py-2.5 px-3 text-[#9aa4b2] font-semibold">Engine Build</td><td class="py-2.5 px-3 text-[#39ff88] font-bold">TriScout v2.4 (Polyglot Hybrid Recon)</td></tr>
+                                <tr><td class="py-2.5 px-3 text-[#9aa4b2] font-semibold">Core Stack</td><td class="py-2.5 px-3 text-white">Node.js (Gateway) / Go (Recon &amp; IDN) / Python (OWASP Risk) / Neon PostgreSQL (RLS)</td></tr>
+                                <tr><td class="py-2.5 px-3 text-[#9aa4b2] font-semibold">Capabilities</td><td class="py-2.5 px-3 text-white">IDN Homograph &amp; Punycode Decoder, TLS/Port Recon, SPF/DMARC, Header Audit, SSRF Guardrail</td></tr>
+                                <tr><td class="py-2.5 px-3 text-[#9aa4b2] font-semibold">Lead Developer</td><td class="py-2.5 px-3 text-[#c8d2de] font-bold">Kiran Mondal</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -687,7 +687,7 @@
             </defs>
 
             <!-- Blueprint Speed Wind-Streaks (Visible only when flying fast) -->
-            <g id="dash-wind-lines" opacity="0" stroke="#7ce0ff" stroke-linecap="round">
+            <g id="dash-wind-lines" opacity="0" stroke="#c8d2de" stroke-linecap="round">
                 <line x1="255" y1="88" x2="318" y2="88" stroke-width="2.2" stroke-opacity="0.75"/>
                 <line x1="264" y1="120" x2="338" y2="120" stroke-width="1.8" stroke-opacity="0.55" stroke-dasharray="18 8"/>
                 <line x1="255" y1="152" x2="312" y2="152" stroke-width="2.2" stroke-opacity="0.75"/>
@@ -698,57 +698,57 @@
 
             <!-- 2-Bone Articulated Arms -->
             <g id="dash-arm-l" class="mascot-hit" style="touch-action: none;">
-                <path id="dash-arm-l-outer" d="M136 118 Q106 145 104 183" stroke="#e6f3ff" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path id="dash-arm-l-inner" d="M136 118 Q106 145 104 183" stroke="#18498a" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <ellipse id="dash-hand-l" cx="104" cy="183" rx="10.5" ry="6.2" fill="#18498a" stroke="#e6f3ff" stroke-width="2"/>
+                <path id="dash-arm-l-outer" d="M136 118 Q106 145 104 183" stroke="#e8edf2" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path id="dash-arm-l-inner" d="M136 118 Q106 145 104 183" stroke="#232a33" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <ellipse id="dash-hand-l" cx="104" cy="183" rx="10.5" ry="6.2" fill="#232a33" stroke="#e8edf2" stroke-width="2"/>
             </g>
             <g id="dash-arm-r" class="mascot-hit" style="touch-action: none;">
-                <path id="dash-arm-r-outer" d="M244 118 Q274 145 276 183" stroke="#e6f3ff" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path id="dash-arm-r-inner" d="M244 118 Q274 145 276 183" stroke="#18498a" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <ellipse id="dash-hand-r" cx="276" cy="183" rx="10.5" ry="6.2" fill="#18498a" stroke="#e6f3ff" stroke-width="2"/>
+                <path id="dash-arm-r-outer" d="M244 118 Q274 145 276 183" stroke="#e8edf2" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path id="dash-arm-r-inner" d="M244 118 Q274 145 276 183" stroke="#232a33" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <ellipse id="dash-hand-r" cx="276" cy="183" rx="10.5" ry="6.2" fill="#232a33" stroke="#e8edf2" stroke-width="2"/>
             </g>
 
             <!-- Blueprint Torso -->
             <g id="dash-torso-group" class="mascot-hit" style="touch-action: none;">
-                <rect x="134" y="46" width="112" height="136" rx="34" fill="#174786" stroke="#e6f3ff" stroke-width="2.4"/>
+                <rect x="134" y="46" width="112" height="136" rx="34" fill="#232a33" stroke="#e8edf2" stroke-width="2.4"/>
                 <g clip-path="url(#dash-eye-clip)">
                     <circle cx="190" cy="88" r="22" fill="#d8ecff"/>
                     <g id="dash-pupil-group">
-                        <circle cx="190" cy="88" r="11" fill="#102a4c"/>
+                        <circle cx="190" cy="88" r="11" fill="#1b2027"/>
                         <g id="dash-iris-ring">
-                            <circle cx="190" cy="88" r="8.2" fill="none" stroke="#7ce0ff" stroke-width="1.4" stroke-dasharray="4 3"/>
+                            <circle cx="190" cy="88" r="8.2" fill="none" stroke="#c8d2de" stroke-width="1.4" stroke-dasharray="4 3"/>
                             <polygon points="190,76 187.8,80.5 192.2,80.5" fill="#39ff88"/>
                         </g>
                         <circle id="dash-pupil-core" cx="190" cy="88" r="5" fill="#00d9ff"/>
                         <circle cx="194" cy="84" r="2.4" fill="#ffffff"/>
                     </g>
-                    <rect id="dash-eyelid-top" x="164" y="42" width="52" height="24" fill="#133b70" stroke="#bae0ff" stroke-width="1.4"/>
-                    <rect id="dash-eyelid-bottom" x="164" y="110" width="52" height="24" fill="#133b70" stroke="#bae0ff" stroke-width="1.4"/>
+                    <rect id="dash-eyelid-top" x="164" y="42" width="52" height="24" fill="#1b2027" stroke="#9aa4b2" stroke-width="1.4"/>
+                    <rect id="dash-eyelid-bottom" x="164" y="110" width="52" height="24" fill="#1b2027" stroke="#9aa4b2" stroke-width="1.4"/>
                 </g>
-                <circle cx="190" cy="88" r="22" fill="none" stroke="#e6f3ff" stroke-width="2.2"/>
+                <circle cx="190" cy="88" r="22" fill="none" stroke="#e8edf2" stroke-width="2.2"/>
                 </g>
 
             <!-- 2-Bone Articulated Legs -->
             <g id="dash-leg-l" class="mascot-hit" style="touch-action: none;">
-                <path id="dash-thigh-l-outer" d="M164 176 Q158 184 156 192" stroke="#e6f3ff" stroke-width="13.5" stroke-linecap="round"/>
-                <path id="dash-thigh-l-inner" d="M164 176 Q158 184 156 192" stroke="#18498a" stroke-width="9.5" stroke-linecap="round"/>
-                <path id="dash-shin-l-outer" d="M156 192 Q154 214 154 238" stroke="#e6f3ff" stroke-width="12" stroke-linecap="round"/>
-                <path id="dash-shin-l-inner" d="M156 192 Q154 214 154 238" stroke="#18498a" stroke-width="8" stroke-linecap="round"/>
-                <circle id="dash-knee-l" cx="156" cy="192" r="7.5" fill="#1c539e" stroke="#e6f3ff" stroke-width="1.8"/>
+                <path id="dash-thigh-l-outer" d="M164 176 Q158 184 156 192" stroke="#e8edf2" stroke-width="13.5" stroke-linecap="round"/>
+                <path id="dash-thigh-l-inner" d="M164 176 Q158 184 156 192" stroke="#232a33" stroke-width="9.5" stroke-linecap="round"/>
+                <path id="dash-shin-l-outer" d="M156 192 Q154 214 154 238" stroke="#e8edf2" stroke-width="12" stroke-linecap="round"/>
+                <path id="dash-shin-l-inner" d="M156 192 Q154 214 154 238" stroke="#232a33" stroke-width="8" stroke-linecap="round"/>
+                <circle id="dash-knee-l" cx="156" cy="192" r="7.5" fill="#232a33" stroke="#e8edf2" stroke-width="1.8"/>
                 <g id="dash-shoe-l" transform="translate(154, 244)">
-                    <ellipse cx="0" cy="0" rx="13" ry="7.5" fill="#18498a" stroke="#e6f3ff" stroke-width="2"/>
-                    <line x1="-6" y1="2" x2="6" y2="2" stroke="#7ce0ff" stroke-width="1.2" stroke-opacity="0.7"/>
+                    <ellipse cx="0" cy="0" rx="13" ry="7.5" fill="#232a33" stroke="#e8edf2" stroke-width="2"/>
+                    <line x1="-6" y1="2" x2="6" y2="2" stroke="#c8d2de" stroke-width="1.2" stroke-opacity="0.7"/>
                 </g>
             </g>
             <g id="dash-leg-r" class="mascot-hit" style="touch-action: none;">
-                <path id="dash-thigh-r-outer" d="M216 176 Q222 184 224 192" stroke="#e6f3ff" stroke-width="13.5" stroke-linecap="round"/>
-                <path id="dash-thigh-r-inner" d="M216 176 Q222 184 224 192" stroke="#18498a" stroke-width="9.5" stroke-linecap="round"/>
-                <path id="dash-shin-r-outer" d="M224 192 Q226 214 226 238" stroke="#e6f3ff" stroke-width="12" stroke-linecap="round"/>
-                <path id="dash-shin-r-inner" d="M224 192 Q226 214 226 238" stroke="#18498a" stroke-width="8" stroke-linecap="round"/>
-                <circle id="dash-knee-r" cx="224" cy="192" r="7.5" fill="#1c539e" stroke="#e6f3ff" stroke-width="1.8"/>
+                <path id="dash-thigh-r-outer" d="M216 176 Q222 184 224 192" stroke="#e8edf2" stroke-width="13.5" stroke-linecap="round"/>
+                <path id="dash-thigh-r-inner" d="M216 176 Q222 184 224 192" stroke="#232a33" stroke-width="9.5" stroke-linecap="round"/>
+                <path id="dash-shin-r-outer" d="M224 192 Q226 214 226 238" stroke="#e8edf2" stroke-width="12" stroke-linecap="round"/>
+                <path id="dash-shin-r-inner" d="M224 192 Q226 214 226 238" stroke="#232a33" stroke-width="8" stroke-linecap="round"/>
+                <circle id="dash-knee-r" cx="224" cy="192" r="7.5" fill="#232a33" stroke="#e8edf2" stroke-width="1.8"/>
                 <g id="dash-shoe-r" transform="translate(226, 244)">
-                    <ellipse cx="0" cy="0" rx="13" ry="7.5" fill="#18498a" stroke="#e6f3ff" stroke-width="2"/>
-                    <line x1="-6" y1="2" x2="6" y2="2" stroke="#7ce0ff" stroke-width="1.2" stroke-opacity="0.7"/>
+                    <ellipse cx="0" cy="0" rx="13" ry="7.5" fill="#232a33" stroke="#e8edf2" stroke-width="2"/>
+                    <line x1="-6" y1="2" x2="6" y2="2" stroke="#c8d2de" stroke-width="1.2" stroke-opacity="0.7"/>
                 </g>
             </g>
         </svg>

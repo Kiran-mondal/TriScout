@@ -12,19 +12,19 @@
        and is deliberately low-contrast, so it never competes with the
        accent.
        -------------------------------------------------------------- */
-    --c-dominant: #0b2144;
-    --c-dominant-hi: #12315c;
-    --c-secondary: #1b4677;
-    --c-secondary-hi: #24578f;
+    --c-dominant: #14181d;
+    --c-dominant-hi: #191f26;
+    --c-secondary: #1b2027;
+    --c-secondary-hi: #232a33;
     --c-accent: #39ff88;
     --c-accent-ink: #003918;
-    --c-line: rgba(163, 200, 236, 0.5);
+    --c-line: rgba(232, 237, 242, 0.12);
 
     --bp-bg: var(--c-dominant);
     --bp-line: var(--c-line);
     --bp-line-soft: rgba(186, 224, 255, 0.34);
-    --bp-glass: rgba(27, 70, 119, 0.94);
-    --bp-glass-strong: rgba(20, 56, 97, 0.96);
+    --bp-glass: rgba(27, 32, 39, 0.94);
+    --bp-glass-strong: rgba(20, 24, 29, 0.96);
     --bp-grid-major: rgba(186, 224, 255, 0.16);
     --bp-grid-minor: rgba(186, 224, 255, 0.05);
     --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
@@ -102,7 +102,7 @@ body.blueprint-canvas {
 }
 
 .bp-panel:hover {
-    background-color: rgba(27, 70, 119, 0.94);
+    background-color: rgba(27, 32, 39, 0.94);
     background-image: var(--sheen);
     border-color: rgba(186, 224, 255, 0.62);
     transform: translateY(-2px);
@@ -158,7 +158,7 @@ header {
 }
 
 .bp-input {
-    background: rgba(20, 52, 90, 0.96);
+    background: rgba(23, 27, 33, 0.96);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border: 1.5px solid rgba(186, 224, 255, 0.45);
