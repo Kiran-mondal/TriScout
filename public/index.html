@@ -9,7 +9,7 @@
     <meta name="description" content="Audit HTTP security headers, DNS topology and leaked secrets on any site you own. Free passive recon console and NPM CLI." />
         <!-- Canonical & Theme Color -->
     <link rel="canonical" href="https://triscout.quarry.dpdns.org/" />
-    <meta name="theme-color" content="#0d2850" />
+    <meta name="theme-color" content="#14181d" />
 
     <!-- Open Graph / Social Link Preview -->
     <meta property="og:type" content="website" />
@@ -88,10 +88,10 @@
     <style>
         :root {
             /* 60-30-10: canvas (60) — card surface (30) — accent (10) */
-            --bp-bg: #0b2144;
-            --bp-line: rgba(163, 200, 236, 0.5);
-            --bp-grid-major: rgba(186, 224, 255, 0.16);
-            --bp-grid-minor: rgba(186, 224, 255, 0.05);
+            --bp-bg: #14181d;
+            --bp-line: rgba(232, 237, 242, 0.12);
+            --bp-grid-major: rgba(232, 237, 242, 0.06);
+            --bp-grid-minor: rgba(232, 237, 242, 0.03);
         }
         body.blueprint-canvas {
             background-color: var(--bp-bg);
@@ -100,7 +100,7 @@
                 linear-gradient(to bottom, var(--bp-grid-major) 1px, transparent 1px),
                 linear-gradient(to right, var(--bp-grid-minor) 1px, transparent 1px),
                 linear-gradient(to bottom, var(--bp-grid-minor) 1px, transparent 1px),
-                radial-gradient(circle at 50% 35%, #12315c 0%, #0b2144 100%);
+                radial-gradient(circle at 50% 35%, #191f26 0%, #14181d 100%);
             background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px, 100% 100%;
             background-position: center center;
         }
@@ -117,14 +117,14 @@
             box-shadow:
                 inset 0 1px 0 rgba(230, 243, 255, 0.3),
                 inset 0 -1px 0 rgba(4, 15, 35, 0.55),
-                0 0 0 3px rgba(14, 43, 84, 0.65),
+                0 0 0 1px rgba(232, 237, 242, 0.08),
                 0 3px 6px rgba(4, 15, 35, 0.45),
                 0 22px 46px -14px rgba(4, 15, 35, 0.7),
                 0 54px 90px -40px rgba(3, 10, 24, 0.85);
         }
         .bp-input {
-            background: rgba(11, 33, 68, 0.9);
-            border: 1.5px solid rgba(186, 224, 255, 0.45);
+            background: rgba(15, 19, 24, 0.9);
+            border: 1.5px solid rgba(232, 237, 242, 0.14);
             color: #ffffff;
             /* Pressed into the card rather than resting on it */
             box-shadow:
@@ -138,7 +138,7 @@
             outline: none;
         }
         .bp-input::placeholder {
-            color: rgba(186, 224, 255, 0.4);
+            color: rgba(232, 237, 242, 0.32);
         }
 
         /* Telegram in-app browser / Mini App: respect the notch and the
@@ -262,6 +262,32 @@
         .mascot-alarmed {
             animation: alarmedShake 0.42s ease-in-out !important;
         }
+
+        /* Additional modes. Each overrides the idle walk on the torso group. */
+        @keyframes mascotSleepBob {
+            0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+            50%      { transform: translateY(4px) rotate(1.5deg); }
+        }
+        .mascot-sleep { animation: mascotSleepBob 4.6s ease-in-out infinite !important; }
+
+        @keyframes mascotThinkTilt {
+            0%, 100% { transform: rotate(-4deg); }
+            50%      { transform: rotate(-8deg); }
+        }
+        .mascot-think { animation: mascotThinkTilt 2.8s ease-in-out infinite !important; }
+
+        @keyframes mascotScanSweep {
+            0%, 100% { transform: translateX(-3px) rotate(1deg); }
+            50%      { transform: translateX(3px) rotate(-1deg); }
+        }
+        .mascot-scan { animation: mascotScanSweep 1.2s ease-in-out infinite !important; }
+
+        @keyframes mascotSuccessHop {
+            0%, 100% { transform: translateY(0); }
+            28%      { transform: translateY(-9px); }
+            56%      { transform: translateY(0); }
+        }
+        .mascot-success { animation: mascotSuccessHop 0.72s ease-in-out 2 !important; }
         .eye-radar {
             transform-origin: 190px 88px;
             animation: radarSpin 8s linear infinite;
@@ -434,14 +460,14 @@
         }
     </style>
 </head>
-<body class="blueprint-canvas text-[#e6f3ff] font-['JetBrains_Mono'] min-h-screen flex items-center justify-center p-2.5 sm:p-4">
+<body class="blueprint-canvas text-[#e8edf2] font-['JetBrains_Mono'] min-h-screen flex items-center justify-center p-2.5 sm:p-4">
 
-    <div class="max-w-4xl w-full bg-[#1b4677]/95 backdrop-blur-md bp-frame rounded-sm overflow-hidden relative">
+    <div class="max-w-4xl w-full bg-[#1b2027]/95 backdrop-blur-md bp-frame rounded-sm overflow-hidden relative">
 
         <!-- Compact Top Header -->
-        <div class="border-b border-[#bae0ff]/70 px-4 py-2 flex items-center justify-between text-[11px] uppercase bg-[#1b4677]/95">
+        <div class="border-b border-[#9aa4b2]/70 px-4 py-2 flex items-center justify-between text-[11px] bg-[#1b2027]">
                         <div class="flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded bg-[#e6f3ff] border border-[#39ff88] p-1 flex items-center justify-center shadow-[0_0_10px_rgba(124,224,255,0.4)]">
+                <div class="w-7 h-7 rounded bg-[#e8edf2] border border-[#39ff88] p-1 flex items-center justify-center shadow-[0_0_10px_rgba(124,224,255,0.4)]">
                     <img src="/logo.svg" alt="TriScout" class="w-full h-full object-contain" />
                 </div>
                 <h1 class="m-0 flex items-center gap-2.5 font-bold text-white tracking-wider text-xs sm:text-sm">
@@ -449,10 +475,8 @@
                     <span class="px-1.5 py-0.5 border border-[#39ff88]/60 text-[#39ff88] text-[9px] font-bold">v2.4 TAC-OPS</span>
                 </h1>
                         </div>
-            <div class="flex items-center gap-3 text-[10px] text-[#bae0ff]">
-                <span id="mascot-state-badge" class="text-[#7ce0ff] font-bold">MOOD: CURIOUS WALK</span>
-                <span class="hidden sm:inline text-[#bae0ff]/60">|</span>
-                <span id="bp-cursor-coords" class="hidden sm:inline text-[#bae0ff]">ANG: 0°</span>
+            <div class="flex items-center gap-3 text-[10px] text-[#9aa4b2]">
+                <span id="mascot-state-badge" class="text-[#c8d2de] font-bold">CURIOUS WALK</span>
             </div>
         </div>
 
@@ -460,7 +484,7 @@
         <div class="grid grid-cols-1 md:grid-cols-12 items-center">
 
             <!-- LEFT: Interactive Walking / Standing Welcome Mascot -->
-            <div id="mascot-stage" class="md:col-span-5 p-3 sm:p-4 border-b md:border-b-0 md:border-r border-[#bae0ff]/60 flex flex-col items-center justify-center bg-[#1b4677]/55 relative select-none overflow-hidden">
+            <div id="mascot-stage" class="md:col-span-5 p-3 sm:p-4 border-b md:border-b-0 md:border-r border-[#9aa4b2]/60 flex flex-col items-center justify-center bg-[#1b2027]/60 relative select-none overflow-hidden">
                 <svg id="mascot-svg" class="w-full max-w-[260px] h-44 sm:h-60 select-none overflow-hidden cursor-pointer" viewBox="60 15 280 285" fill="none" xmlns="http://www.w3.org/2000/svg" title="Tap me!">
                     <defs>
                         <clipPath id="eye-clip">
@@ -473,31 +497,31 @@
 
                     <g clip-path="url(#stage-clip)">
                         <g class="bg-parallax-track" opacity="0.28">
-                            <line x1="90" y1="25" x2="90" y2="286" stroke="#bae0ff" stroke-width="1" stroke-dasharray="4 6"/>
-                            <circle cx="90" cy="70" r="3" stroke="#7ce0ff" stroke-width="1"/>
-                            <text x="95" y="275" fill="#bae0ff" font-family="JetBrains Mono" font-size="8">01m</text>
+                            <line x1="90" y1="25" x2="90" y2="286" stroke="#9aa4b2" stroke-width="1" stroke-dasharray="4 6"/>
+                            <circle cx="90" cy="70" r="3" stroke="#c8d2de" stroke-width="1"/>
+                            <text x="95" y="275" fill="#9aa4b2" font-family="JetBrains Mono" font-size="8">01m</text>
 
-                            <line x1="170" y1="25" x2="170" y2="286" stroke="#bae0ff" stroke-width="1" stroke-dasharray="4 6"/>
-                            <rect x="166" y="120" width="8" height="8" stroke="#7ce0ff" stroke-width="1"/>
-                            <text x="175" y="275" fill="#bae0ff" font-family="JetBrains Mono" font-size="8">02m</text>
+                            <line x1="170" y1="25" x2="170" y2="286" stroke="#9aa4b2" stroke-width="1" stroke-dasharray="4 6"/>
+                            <rect x="166" y="120" width="8" height="8" stroke="#c8d2de" stroke-width="1"/>
+                            <text x="175" y="275" fill="#9aa4b2" font-family="JetBrains Mono" font-size="8">02m</text>
 
-                            <line x1="250" y1="25" x2="250" y2="286" stroke="#bae0ff" stroke-width="1" stroke-dasharray="4 6"/>
-                            <circle cx="250" cy="70" r="3" stroke="#7ce0ff" stroke-width="1"/>
-                            <text x="255" y="275" fill="#bae0ff" font-family="JetBrains Mono" font-size="8">03m</text>
+                            <line x1="250" y1="25" x2="250" y2="286" stroke="#9aa4b2" stroke-width="1" stroke-dasharray="4 6"/>
+                            <circle cx="250" cy="70" r="3" stroke="#c8d2de" stroke-width="1"/>
+                            <text x="255" y="275" fill="#9aa4b2" font-family="JetBrains Mono" font-size="8">03m</text>
 
-                            <line x1="330" y1="25" x2="330" y2="286" stroke="#bae0ff" stroke-width="1" stroke-dasharray="4 6"/>
-                            <rect x="326" y="120" width="8" height="8" stroke="#7ce0ff" stroke-width="1"/>
-                            <text x="335" y="275" fill="#bae0ff" font-family="JetBrains Mono" font-size="8">04m</text>
+                            <line x1="330" y1="25" x2="330" y2="286" stroke="#9aa4b2" stroke-width="1" stroke-dasharray="4 6"/>
+                            <rect x="326" y="120" width="8" height="8" stroke="#c8d2de" stroke-width="1"/>
+                            <text x="335" y="275" fill="#9aa4b2" font-family="JetBrains Mono" font-size="8">04m</text>
 
-                            <line x1="410" y1="25" x2="410" y2="286" stroke="#bae0ff" stroke-width="1" stroke-dasharray="4 6"/>
-                            <circle cx="410" cy="70" r="3" stroke="#7ce0ff" stroke-width="1"/>
-                            <text x="415" y="275" fill="#bae0ff" font-family="JetBrains Mono" font-size="8">05m</text>
+                            <line x1="410" y1="25" x2="410" y2="286" stroke="#9aa4b2" stroke-width="1" stroke-dasharray="4 6"/>
+                            <circle cx="410" cy="70" r="3" stroke="#c8d2de" stroke-width="1"/>
+                            <text x="415" y="275" fill="#9aa4b2" font-family="JetBrains Mono" font-size="8">05m</text>
 
-                            <line x1="490" y1="25" x2="490" y2="286" stroke="#bae0ff" stroke-width="1" stroke-dasharray="4 6"/>
+                            <line x1="490" y1="25" x2="490" y2="286" stroke="#9aa4b2" stroke-width="1" stroke-dasharray="4 6"/>
                         </g>
 
-                        <line x1="60" y1="286" x2="340" y2="286" stroke="#bae0ff" stroke-width="1.8" stroke-opacity="0.9"/>
-                        <g class="ground-scroll-track" stroke="#bae0ff" stroke-width="1.2" stroke-opacity="0.65">
+                        <line x1="60" y1="286" x2="340" y2="286" stroke="#9aa4b2" stroke-width="1.8" stroke-opacity="0.9"/>
+                        <g class="ground-scroll-track" stroke="#9aa4b2" stroke-width="1.2" stroke-opacity="0.65">
                             <line x1="60" y1="286" x2="52" y2="295"/><line x1="80" y1="286" x2="72" y2="295"/>
                             <line x1="100" y1="286" x2="92" y2="295"/><line x1="120" y1="286" x2="112" y2="295"/>
                             <line x1="140" y1="286" x2="132" y2="295"/><line x1="160" y1="286" x2="152" y2="295"/>
@@ -510,28 +534,28 @@
                         </g>
                     </g>
 
-                    <line x1="205" y1="70" x2="240" y2="26" stroke="#bae0ff" stroke-width="1" stroke-opacity="0.8"/>
-                    <text x="232" y="22" fill="#e6f3ff" font-family="JetBrains Mono" font-size="10" font-weight="bold">EYE Ø 0.23</text>
+                    <line x1="205" y1="70" x2="240" y2="26" stroke="#9aa4b2" stroke-width="1" stroke-opacity="0.8"/>
+                    <text x="232" y="22" fill="#e8edf2" font-family="JetBrains Mono" font-size="10" font-weight="bold">EYE Ø 0.23</text>
 
-                    <line x1="280" y1="36" x2="280" y2="192" stroke="#e6f3ff" stroke-width="1" stroke-opacity="0.7"/>
-                    <text x="288" y="116" fill="#e6f3ff" font-family="JetBrains Mono" font-size="10" font-weight="bold">H 1.00</text>
+                    <line x1="280" y1="36" x2="280" y2="192" stroke="#e8edf2" stroke-width="1" stroke-opacity="0.7"/>
+                    <text x="288" y="116" fill="#e8edf2" font-family="JetBrains Mono" font-size="10" font-weight="bold">H 1.00</text>
 
-                    <text x="64" y="242" fill="#bae0ff" font-family="JetBrains Mono" font-size="9.5" font-weight="bold">LEG 0.57</text>
+                    <text x="64" y="242" fill="#9aa4b2" font-family="JetBrains Mono" font-size="9.5" font-weight="bold">LEG 0.57</text>
 
                     <g id="mascot-body-root" class="mascot-bob">
                         <g id="mascot-left-leg">
-                            <path d="M158 188 C146 216, 150 242, 160 268" stroke="#e6f3ff" stroke-width="13" stroke-linecap="round" fill="none"/>
-                            <path d="M158 188 C146 216, 150 242, 160 268" stroke="#18498a" stroke-width="9" stroke-linecap="round" fill="none"/>
-                            <ellipse cx="160" cy="276" rx="13" ry="7.5" fill="#18498a" stroke="#e6f3ff" stroke-width="2"/>
+                            <path d="M158 188 C146 216, 150 242, 160 268" stroke="#e8edf2" stroke-width="13" stroke-linecap="round" fill="none"/>
+                            <path d="M158 188 C146 216, 150 242, 160 268" stroke="#232a33" stroke-width="9" stroke-linecap="round" fill="none"/>
+                            <ellipse cx="160" cy="276" rx="13" ry="7.5" fill="#232a33" stroke="#e8edf2" stroke-width="2"/>
                         </g>
 
                         <g id="mascot-right-leg">
-                            <path d="M214 188 L218 272" stroke="#e6f3ff" stroke-width="13" stroke-linecap="round"/>
-                            <path d="M214 188 L218 272" stroke="#18498a" stroke-width="9" stroke-linecap="round"/>
-                            <ellipse cx="220" cy="278" rx="14" ry="7" fill="#18498a" stroke="#e6f3ff" stroke-width="2"/>
+                            <path d="M214 188 L218 272" stroke="#e8edf2" stroke-width="13" stroke-linecap="round"/>
+                            <path d="M214 188 L218 272" stroke="#232a33" stroke-width="9" stroke-linecap="round"/>
+                            <ellipse cx="220" cy="278" rx="14" ry="7" fill="#232a33" stroke="#e8edf2" stroke-width="2"/>
                         </g>
 
-                        <rect x="124" y="36" width="132" height="156" rx="38" fill="#174786" stroke="#e6f3ff" stroke-width="2.4"/>
+                        <rect x="124" y="36" width="132" height="156" rx="38" fill="#232a33" stroke="#e8edf2" stroke-width="2.4"/>
 
                         <g id="mascot-blush-l" opacity="0" stroke="#39ff88" stroke-width="1.4" stroke-linecap="round">
                             <line x1="146" y1="112" x2="152" y2="106"/>
@@ -542,60 +566,60 @@
                             <line x1="228" y1="112" x2="234" y2="106"/>
                         </g>
 
-                        <circle class="eye-radar" cx="190" cy="88" r="29" fill="none" stroke="#7ce0ff" stroke-width="1" stroke-dasharray="5 4" stroke-opacity="0.65"/>
+                        <circle class="eye-radar" cx="190" cy="88" r="29" fill="none" stroke="#c8d2de" stroke-width="1" stroke-dasharray="5 4" stroke-opacity="0.65"/>
 
-                        <path id="mascot-brow" d="M168 58 Q190 52 212 58" stroke="#7ce0ff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.5"/>
+                        <path id="mascot-brow" d="M168 58 Q190 52 212 58" stroke="#c8d2de" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.5"/>
 
                         <g clip-path="url(#eye-clip)">
-                            <circle cx="190" cy="88" r="24" fill="#d8ecff"/>
-                            <line x1="164" y1="88" x2="216" y2="88" stroke="#154078" stroke-width="0.7" stroke-opacity="0.3"/>
-                            <line x1="190" y1="62" x2="190" y2="114" stroke="#154078" stroke-width="0.7" stroke-opacity="0.3"/>
+                            <circle cx="190" cy="88" r="24" fill="#e8edf2"/>
+                            <line x1="164" y1="88" x2="216" y2="88" stroke="#232a33" stroke-width="0.7" stroke-opacity="0.3"/>
+                            <line x1="190" y1="62" x2="190" y2="114" stroke="#232a33" stroke-width="0.7" stroke-opacity="0.3"/>
 
                             <g id="mascot-pupil-group">
-                                <circle cx="190" cy="88" r="12" fill="#102a4c"/>
+                                <circle cx="190" cy="88" r="12" fill="#1b2027"/>
                                 <g id="pupil-iris-ring">
-                                    <circle cx="190" cy="88" r="9.2" fill="none" stroke="#7ce0ff" stroke-width="1.5" stroke-dasharray="4 3"/>
+                                    <circle cx="190" cy="88" r="9.2" fill="none" stroke="#c8d2de" stroke-width="1.5" stroke-dasharray="4 3"/>
                                     <polygon points="190,75 187.5,80 192.5,80" fill="#39ff88"/>
                                 </g>
-                                <circle id="pupil-core" cx="190" cy="88" r="5" fill="#00d9ff"/>
+                                <circle id="pupil-core" cx="190" cy="88" r="5" fill="#39ff88"/>
                                 <circle cx="194" cy="84" r="2.8" fill="#ffffff"/>
                             </g>
 
-                            <rect id="eyelid-top" x="160" y="38" width="60" height="26" fill="#133b70" stroke="#bae0ff" stroke-width="1.5"/>
-                            <rect id="eyelid-bottom" x="160" y="112" width="60" height="26" fill="#133b70" stroke="#bae0ff" stroke-width="1.5"/>
+                            <rect id="eyelid-top" x="160" y="38" width="60" height="26" fill="#1b2027" stroke="#9aa4b2" stroke-width="1.5"/>
+                            <rect id="eyelid-bottom" x="160" y="112" width="60" height="26" fill="#1b2027" stroke="#9aa4b2" stroke-width="1.5"/>
                             <line id="eye-closed-line" x1="166" y1="88" x2="214" y2="88" stroke="#39ff88" stroke-width="2.2" opacity="0"/>
-                            <line id="eye-peek-line" x1="168" y1="81" x2="212" y2="81" stroke="#7ce0ff" stroke-width="1.2" stroke-dasharray="3 2" opacity="0"/>
+                            <line id="eye-peek-line" x1="168" y1="81" x2="212" y2="81" stroke="#c8d2de" stroke-width="1.2" stroke-dasharray="3 2" opacity="0"/>
                             <path id="eye-happy-arc" d="M172 96 Q190 82 208 96" stroke="#39ff88" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0"/>
                         </g>
 
-                        <circle id="eye-rim" cx="190" cy="88" r="24" fill="none" stroke="#e6f3ff" stroke-width="2.2"/>
+                        <circle id="eye-rim" cx="190" cy="88" r="24" fill="none" stroke="#e8edf2" stroke-width="2.2"/>
 
                         <g id="mascot-left-arm">
-                            <path d="M128 112 L98 180" stroke="#e6f3ff" stroke-width="12" stroke-linecap="round"/>
-                            <path d="M128 112 L98 180" stroke="#18498a" stroke-width="8" stroke-linecap="round"/>
-                            <circle cx="96" cy="186" r="11" fill="#18498a" stroke="#e6f3ff" stroke-width="2"/>
+                            <path d="M128 112 L98 180" stroke="#e8edf2" stroke-width="12" stroke-linecap="round"/>
+                            <path d="M128 112 L98 180" stroke="#232a33" stroke-width="8" stroke-linecap="round"/>
+                            <circle cx="96" cy="186" r="11" fill="#232a33" stroke="#e8edf2" stroke-width="2"/>
                         </g>
 
                         <g id="mascot-right-arm">
-                            <path d="M252 112 L282 180" stroke="#e6f3ff" stroke-width="12" stroke-linecap="round"/>
-                            <path d="M252 112 L282 180" stroke="#18498a" stroke-width="8" stroke-linecap="round"/>
-                            <circle cx="284" cy="186" r="11" fill="#18498a" stroke="#e6f3ff" stroke-width="2"/>
+                            <path d="M252 112 L282 180" stroke="#e8edf2" stroke-width="12" stroke-linecap="round"/>
+                            <path d="M252 112 L282 180" stroke="#232a33" stroke-width="8" stroke-linecap="round"/>
+                            <circle cx="284" cy="186" r="11" fill="#232a33" stroke="#e8edf2" stroke-width="2"/>
                         </g>
                     </g>
                 </svg>
 
-                <div class="text-[10px] text-[#bae0ff]/80 text-center">
+                <div class="text-[10px] text-[#9aa4b2]/80 text-center">
                     Passive Recon Console • RLS Protected
                 </div>
             </div>
 
             <!-- RIGHT: Compact Authentication Forms -->
-            <div class="md:col-span-7 p-4 sm:p-6 bg-[#0d2850]/90">
-                <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#091e3d] border border-[#bae0ff]/50 mb-4 text-xs">
-                    <button id="tab-login-btn" type="button" data-action="auth-view" data-view="login" class="py-1.5 font-bold uppercase tracking-wider transition-all bg-[#39ff88]/15 text-[#39ff88] border border-[#39ff88]/70 cursor-pointer">
+            <div class="md:col-span-7 p-4 sm:p-6 bg-[#14181d]/92">
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#0f1318] border border-[#9aa4b2]/50 mb-4 text-xs">
+                    <button id="tab-login-btn" type="button" data-action="auth-view" data-view="login" class="py-1.5 font-bold transition-all bg-[#e8edf2]/8 text-[#e8edf2] border border-[#e8edf2]/20 cursor-pointer">
                         Sign In
                     </button>
-                    <button id="tab-register-btn" type="button" data-action="auth-view" data-view="register" class="py-1.5 font-bold uppercase tracking-wider transition-all text-[#bae0ff] hover:text-white cursor-pointer">
+                    <button id="tab-register-btn" type="button" data-action="auth-view" data-view="register" class="py-1.5 font-bold transition-all text-[#9aa4b2] hover:text-white cursor-pointer">
                         Create Account
                     </button>
                 </div>
@@ -605,21 +629,21 @@
                 <!-- FORM 1A: SIGN IN -->
                 <form id="login-form" data-action="form" data-form="login-1" class="space-y-3 text-xs">
                     <div>
-                        <label for="login-username" class="block text-[10px] text-[#bae0ff] uppercase mb-1">Username or Email</label>
+                        <label for="login-username" class="block text-[10px] text-[#9aa4b2] mb-1">Username or Email</label>
                         <input type="text" id="login-username" required placeholder="Enter Username or Email" class="w-full px-3 py-2 bp-input"/>
                     </div>
                     <div id="legacy-email-box" class="hidden">
-                        <label for="login-legacy-email" class="block text-[10px] text-[#7ce0ff] uppercase mb-1">Link Email (For 2FA OTP)</label>
-                        <input type="email" id="login-legacy-email" placeholder="operator@domain.com" class="w-full px-3 py-2 bp-input border-[#7ce0ff]"/>
+                        <label for="login-legacy-email" class="block text-[10px] text-[#c8d2de] mb-1">Link Email (For 2FA OTP)</label>
+                        <input type="email" id="login-legacy-email" placeholder="operator@domain.com" class="w-full px-3 py-2 bp-input border-[#c8d2de]"/>
                     </div>
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <label for="login-password" class="text-[10px] text-[#bae0ff] uppercase">Access Passkey</label>
-                            <button type="button" data-action="auth-view" data-view="forgot" class="text-[10px] text-[#7ce0ff] hover:underline cursor-pointer">Forgot Passkey?</button>
+                            <label for="login-password" class="text-[10px] text-[#9aa4b2]">Access Passkey</label>
+                            <button type="button" data-action="auth-view" data-view="forgot" class="text-[10px] text-[#c8d2de] hover:underline cursor-pointer">Forgot Passkey?</button>
                         </div>
                         <div class="relative flex items-center">
                             <input type="password" id="login-password" required placeholder="At least 12 characters" class="w-full pl-3 pr-10 py-2 bp-input passkey-field"/>
-                            <button type="button" data-action="peek" data-target="login-password" class="absolute right-2.5 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
+                            <button type="button" data-action="peek" data-target="login-password" class="absolute right-2.5 text-[#9aa4b2] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
                                 <svg class="w-4 h-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                     <circle cx="12" cy="12" r="3"/>
@@ -627,24 +651,24 @@
                             </button>
                         </div>
                     </div>
-                    <button id="login-submit-btn" type="submit" class="w-full py-2.5 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] font-bold uppercase tracking-wider transition-all cursor-pointer">
+                    <button id="login-submit-btn" type="submit" class="w-full py-2.5 bg-[#e8edf2] hover:bg-white text-[#101418] font-bold transition-all cursor-pointer">
                         Authenticate Session &rarr;
                     </button>
                 </form>
 
                 <!-- FORM 1B: SIGN IN 2FA OTP -->
                 <form id="login-otp-form" data-action="form" data-form="login-2" class="hidden space-y-3 text-xs">
-                    <div class="p-2.5 bg-[#091e3d] border border-[#bae0ff]/50 text-[#bae0ff]">
+                    <div class="p-2.5 bg-[#0f1318] border border-[#9aa4b2]/50 text-[#9aa4b2]">
                         OTP sent to <span id="login-otp-target-email" class="text-[#39ff88] font-bold"></span>
                     </div>
                     <div>
-                        <label for="login-otp-code" class="block text-[10px] text-[#bae0ff] uppercase mb-1">6-Digit Sign-In OTP</label>
+                        <label for="login-otp-code" class="block text-[10px] text-[#9aa4b2] mb-1">6-Digit Sign-In OTP</label>
                         <input type="text" id="login-otp-code" required maxlength="6" pattern="\d{6}" placeholder="123456" class="w-full px-3 py-2 bp-input text-center text-base tracking-[0.4em] text-[#39ff88] font-bold"/>
                     </div>
-                    <button id="login-verify-btn" type="submit" class="w-full py-2.5 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] font-bold uppercase tracking-wider cursor-pointer">
+                    <button id="login-verify-btn" type="submit" class="w-full py-2.5 bg-[#e8edf2] hover:bg-white text-[#101418] font-bold cursor-pointer">
                         Verify Sign-In OTP
                     </button>
-                    <button type="button" data-action="auth-view" data-view="login" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
+                    <button type="button" data-action="auth-view" data-view="login" class="w-full py-1 text-[#9aa4b2] hover:text-white text-[11px] cursor-pointer">
                         &larr; Back
                     </button>
                 </form>
@@ -652,18 +676,18 @@
                 <!-- FORM 2A: CREATE ACCOUNT -->
                 <form id="register-form" data-action="form" data-form="register-1" class="hidden space-y-2.5 text-xs">
                     <div>
-                        <label for="reg-username" class="block text-[10px] text-[#bae0ff] uppercase mb-1">Operator Username</label>
+                        <label for="reg-username" class="block text-[10px] text-[#9aa4b2] mb-1">Operator Username</label>
                         <input type="text" id="reg-username" required minlength="3" maxlength="30" pattern="[a-zA-Z0-9_\-]+" placeholder="e.g. cyber_sentinel" class="w-full px-3 py-2 bp-input"/>
                     </div>
                     <div>
-                        <label for="reg-email" class="block text-[10px] text-[#bae0ff] uppercase mb-1">Email Address</label>
+                        <label for="reg-email" class="block text-[10px] text-[#9aa4b2] mb-1">Email Address</label>
                         <input type="email" id="reg-email" required placeholder="operator@domain.com" class="w-full px-3 py-2 bp-input"/>
                     </div>
                     <div>
-                        <label for="reg-password" class="block text-[10px] text-[#bae0ff] uppercase mb-1">Create Passkey (Min 6 chars)</label>
+                        <label for="reg-password" class="block text-[10px] text-[#9aa4b2] mb-1">Create Passkey (Min 6 chars)</label>
                         <div class="relative flex items-center">
                             <input type="password" id="reg-password" required minlength="12" placeholder="At least 12 characters" class="w-full pl-3 pr-10 py-2 bp-input passkey-field"/>
-                            <button type="button" data-action="peek" data-target="reg-password" class="absolute right-2.5 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
+                            <button type="button" data-action="peek" data-target="reg-password" class="absolute right-2.5 text-[#9aa4b2] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
                                 <svg class="w-4 h-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                     <circle cx="12" cy="12" r="3"/>
@@ -671,23 +695,23 @@
                             </button>
                         </div>
                     </div>
-                    <button id="reg-submit-btn" type="submit" class="w-full py-2.5 bg-[#7ce0ff] hover:bg-white text-[#0d2850] font-bold uppercase tracking-wider transition-all cursor-pointer">
+                    <button id="reg-submit-btn" type="submit" class="w-full py-2.5 bg-[#c8d2de] hover:bg-white text-[#101418] font-bold transition-all cursor-pointer">
                         Send Verification Code &rarr;
                     </button>
     </form>
  <!-- FORM 2B: VERIFY ACCOUNT OTP -->
                 <form id="register-otp-form" data-action="form" data-form="register-2" class="hidden space-y-3 text-xs">
-                    <div class="p-2.5 bg-[#091e3d] border border-[#bae0ff]/50 text-[#bae0ff]">
-                        Code sent to <span id="otp-target-email" class="text-[#7ce0ff] font-bold"></span>
+                    <div class="p-2.5 bg-[#0f1318] border border-[#9aa4b2]/50 text-[#9aa4b2]">
+                        Code sent to <span id="otp-target-email" class="text-[#c8d2de] font-bold"></span>
                     </div>
                     <div>
-                        <label for="reg-otp-code" class="block text-[10px] text-[#bae0ff] uppercase mb-1">6-Digit Verification Code</label>
+                        <label for="reg-otp-code" class="block text-[10px] text-[#9aa4b2] mb-1">6-Digit Verification Code</label>
                         <input type="text" id="reg-otp-code" required maxlength="6" pattern="\d{6}" placeholder="123456" class="w-full px-3 py-2 bp-input text-center text-base tracking-[0.4em] text-[#39ff88] font-bold"/>
                     </div>
-                    <button id="reg-verify-btn" type="submit" class="w-full py-2.5 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] font-bold uppercase tracking-wider cursor-pointer">
+                    <button id="reg-verify-btn" type="submit" class="w-full py-2.5 bg-[#e8edf2] hover:bg-white text-[#101418] font-bold cursor-pointer">
                         Verify &amp; Activate
                     </button>
-                    <button type="button" data-action="auth-view" data-view="register" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
+                    <button type="button" data-action="auth-view" data-view="register" class="w-full py-1 text-[#9aa4b2] hover:text-white text-[11px] cursor-pointer">
                         &larr; Back
                     </button>
                 </form>
@@ -695,13 +719,13 @@
                 <!-- FORM 3A: FORGOT PASSKEY -->
                 <form id="forgot-form" data-action="form" data-form="forgot-1" class="hidden space-y-3 text-xs">
                     <div>
-                        <label for="forgot-identifier" class="block text-[10px] text-[#bae0ff] uppercase mb-1">Registered Email or Username</label>
+                        <label for="forgot-identifier" class="block text-[10px] text-[#9aa4b2] mb-1">Registered Email or Username</label>
                         <input type="text" id="forgot-identifier" required placeholder="operator@domain.com" class="w-full px-3 py-2 bp-input"/>
                     </div>
-                    <button id="forgot-submit-btn" type="submit" class="w-full py-2.5 bg-[#7ce0ff] hover:bg-white text-[#0d2850] font-bold uppercase tracking-wider cursor-pointer">
+                    <button id="forgot-submit-btn" type="submit" class="w-full py-2.5 bg-[#c8d2de] hover:bg-white text-[#101418] font-bold cursor-pointer">
                         Send Reset Code
                     </button>
-                    <button type="button" data-action="auth-view" data-view="login" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
+                    <button type="button" data-action="auth-view" data-view="login" class="w-full py-1 text-[#9aa4b2] hover:text-white text-[11px] cursor-pointer">
                         &larr; Back to Sign In
                     </button>
                 </form>
@@ -709,14 +733,14 @@
                 <!-- FORM 3B: RESET PASSKEY -->
                 <form id="reset-form" data-action="form" data-form="forgot-2" class="hidden space-y-3 text-xs">
                     <div>
-                        <label for="reset-otp-code" class="block text-[10px] text-[#bae0ff] uppercase mb-1">6-Digit Reset Code</label>
-                        <input type="text" id="reset-otp-code" required maxlength="6" pattern="\d{6}" placeholder="123456" class="w-full px-3 py-2 bp-input text-center text-base tracking-[0.4em] text-[#7ce0ff] font-bold"/>
+                        <label for="reset-otp-code" class="block text-[10px] text-[#9aa4b2] mb-1">6-Digit Reset Code</label>
+                        <input type="text" id="reset-otp-code" required maxlength="6" pattern="\d{6}" placeholder="123456" class="w-full px-3 py-2 bp-input text-center text-base tracking-[0.4em] text-[#c8d2de] font-bold"/>
                     </div>
                     <div>
-                        <label for="reset-new-password" class="block text-[10px] text-[#bae0ff] uppercase mb-1">New Passkey</label>
+                        <label for="reset-new-password" class="block text-[10px] text-[#9aa4b2] mb-1">New Passkey</label>
                         <div class="relative flex items-center">
                             <input type="password" id="reset-new-password" required minlength="12" placeholder="At least 12 characters" class="w-full pl-3 pr-10 py-2 bp-input passkey-field"/>
-                            <button type="button" data-action="peek" data-target="reset-new-password" class="absolute right-2.5 text-[#bae0ff] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
+                            <button type="button" data-action="peek" data-target="reset-new-password" class="absolute right-2.5 text-[#9aa4b2] hover:text-[#39ff88] cursor-pointer p-1" title="Show / Hide Passkey">
                                 <svg class="w-4 h-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                     <circle cx="12" cy="12" r="3"/>
@@ -724,30 +748,30 @@
                             </button>
                         </div>
                     </div>
-                    <button id="reset-submit-btn" type="submit" class="w-full py-2.5 bg-[#39ff88] hover:bg-[#63ff95] text-[#003918] font-bold uppercase tracking-wider cursor-pointer">
+                    <button id="reset-submit-btn" type="submit" class="w-full py-2.5 bg-[#e8edf2] hover:bg-white text-[#101418] font-bold cursor-pointer">
                         Update Passkey
                     </button>
-                    <button type="button" data-action="auth-view" data-view="login" class="w-full py-1 text-[#bae0ff] hover:text-white text-[11px] uppercase cursor-pointer">
+                    <button type="button" data-action="auth-view" data-view="login" class="w-full py-1 text-[#9aa4b2] hover:text-white text-[11px] cursor-pointer">
                         &larr; Cancel
                     </button>
                 </form>
 
                 <!-- Compact Divider & GitHub OAuth -->
                 <div class="relative flex py-3 items-center">
-                    <div class="flex-grow border-t border-[#bae0ff]/35"></div>
-                    <span class="flex-shrink mx-2 text-[#bae0ff]/75 text-[9px] uppercase">OR OAUTH</span>
-                    <div class="flex-grow border-t border-[#bae0ff]/35"></div>
+                    <div class="flex-grow border-t border-[#9aa4b2]/35"></div>
+                    <span class="flex-shrink mx-2 text-[#9aa4b2]/75 text-[9px]">or continue with</span>
+                    <div class="flex-grow border-t border-[#9aa4b2]/35"></div>
                 </div>
 
-            <a href="/api/auth/github" target="_top" data-external="true" data-action="github-oauth" class="w-full py-2 px-4 bg-[#154078] hover:bg-[#1e57a0] text-white text-xs uppercase font-bold flex items-center justify-center gap-2 transition-all">
+            <a href="/api/auth/github" target="_top" data-external="true" data-action="github-oauth" class="w-full py-2 px-4 bg-[#232a33] hover:bg-[#2b333d] text-white text-xs font-bold flex items-center justify-center gap-2 transition-all">
     <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
     <span>Continue with GitHub</span>
             </a>
-            <p id="telegram-hint" class="text-[10px] text-[#7ce0ff]/90 text-center leading-snug pt-1.5">
+            <p id="telegram-hint" class="text-[10px] text-[#c8d2de]/90 text-center leading-snug pt-1.5">
                 Inside Telegram, GitHub sign-in opens in your phone's browser so the login can finish.
             </p>
 
-                <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-3 mt-1 border-t border-[#bae0ff]/30 text-[10px] text-[#bae0ff]/80">
+                <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-3 mt-1 border-t border-[#9aa4b2]/30 text-[10px] text-[#9aa4b2]/80">
                     <a href="/help" class="hover:text-[#39ff88] hover:underline">Guides</a>
                     <span aria-hidden="true">·</span>
                     <a href="/cli" class="hover:text-[#39ff88] hover:underline">CLI</a>
@@ -756,7 +780,7 @@
                     <span aria-hidden="true">·</span>
                     <a href="/terms" class="hover:text-[#39ff88] hover:underline">Terms</a>
                     <span aria-hidden="true">·</span>
-                    <a href="/llms.txt" class="hover:text-[#7ce0ff] hover:underline">llms.txt</a>
+                    <a href="/llms.txt" class="hover:text-[#c8d2de] hover:underline">llms.txt</a>
                 </div>
             </div>
 

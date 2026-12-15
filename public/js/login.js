@@ -9,6 +9,49 @@ let emotionResetTimer = null;
 let lastInteractionTime = Date.now();
 
 // Preload /dashboard into browser cache once inputs are ready
+// ---------------------------------------------------------------------------
+// Mascot modes. The badge shows the state only — no "MOOD:" prefix, no debug
+// readouts. Existing flows keep setting the badge directly; new states go
+// through setMascotMode so the pose and the label stay in step.
+// ---------------------------------------------------------------------------
+const MASCOT_MODES = {
+    walk:    { label: 'CURIOUS WALK',   colour: 'text-[#7ce0ff] font-bold',        pose: null },
+    sleep:   { label: 'SLEEPING',       colour: 'text-[#bae0ff]/70 font-bold',     pose: 'mascot-sleep' },
+    think:   { label: 'THINKING',       colour: 'text-[#7ce0ff] font-bold',        pose: 'mascot-think' },
+    scan:    { label: 'SCANNING',       colour: 'text-[#39ff88] font-bold',        pose: 'mascot-scan' },
+    granted: { label: 'ACCESS GRANTED', colour: 'text-[#39ff88] font-bold',        pose: 'mascot-success' }
+};
+const MASCOT_POSES = ['mascot-hop', 'mascot-alarmed', 'mascot-giggle', 'mascot-naughty',
+                      'mascot-think', 'mascot-sleep', 'mascot-scan', 'mascot-success'];
+
+function setMascotMode(mode) {
+    const cfg = MASCOT_MODES[mode];
+    if (!cfg) return;
+    const badge = document.getElementById('mascot-state-badge');
+    const bodyRoot = document.getElementById('mascot-body-root');
+    if (badge) {
+        badge.innerText = cfg.label;
+        badge.className = cfg.colour;
+    }
+    if (bodyRoot) {
+        MASCOT_POSES.forEach((c) => bodyRoot.classList.remove(c));
+        if (cfg.pose) {
+            void bodyRoot.offsetWidth;   // restart the animation
+            bodyRoot.classList.add(cfg.pose);
+        }
+    }
+}
+
+// Falls asleep after a stretch of inactivity, wakes on the first sign of life.
+let mascotIdleTimer = null;
+function armMascotIdle() {
+    clearTimeout(mascotIdleTimer);
+    if (isPasswordFocused) return;
+    mascotIdleTimer = setTimeout(function () {
+        if (!document.hidden && !isPasswordFocused) setMascotMode('sleep');
+    }, 22000);
+}
+
 function preloadDashboardCache() {
     if (dashboardPreloaded) return;
     dashboardPreloaded = true;
@@ -60,7 +103,19 @@ function checkAllActiveInputsValid() {
             applyStandingWelcomePose();
         }
     } else {
-        const svgEl = document.getElementById('mascot-svg');
+        // Wake the mascot on any activity, and let it doze off again when idle.
+    ['keydown', 'pointerdown', 'focusin'].forEach(function (ev) {
+        document.addEventListener(ev, function () {
+            const bodyRoot = document.getElementById('mascot-body-root');
+            if (bodyRoot && bodyRoot.classList.contains('mascot-sleep')) {
+                setMascotMode('walk');
+            }
+            armMascotIdle();
+        }, true);
+    });
+    armMascotIdle();
+
+    const svgEl = document.getElementById('mascot-svg');
         if (svgEl) svgEl.classList.remove('welcome-standing');
         updateMascotPrivacyState();
     }
@@ -80,7 +135,7 @@ function applyStandingWelcomePose() {
 
     if (pupilCore) pupilCore.setAttribute('fill', '#39ff88');
     if (stateBadge) {
-        stateBadge.innerText = 'MOOD: WELCOME WAVE';
+        stateBadge.innerText = 'WELCOME WAVE';
         stateBadge.className = 'text-[#39ff88] font-bold';
     }
 }
@@ -102,7 +157,7 @@ function triggerMascotEmotion(emotion, durationMs = 700) {
         bodyRoot.classList.add('mascot-hop');
         if (pupilCore) pupilCore.setAttribute('fill', '#39ff88');
         if (stateBadge) {
-            stateBadge.innerText = 'MOOD: EXCITED!';
+            stateBadge.innerText = 'EXCITED!';
             stateBadge.className = 'text-[#39ff88] font-bold';
         }
     } else if (emotion === 'alarmed') {
@@ -111,7 +166,7 @@ function triggerMascotEmotion(emotion, durationMs = 700) {
         bodyRoot.classList.add('mascot-alarmed');
         if (pupilCore) pupilCore.setAttribute('fill', '#ffb4ab');
         if (stateBadge) {
-            stateBadge.innerText = 'MOOD: STARTLED!';
+            stateBadge.innerText = 'STARTLED!';
             stateBadge.className = 'text-[#ffb4ab] font-bold';
         }
     }
@@ -149,19 +204,19 @@ function updateMascotPrivacyState() {
             svgEl.classList.add('privacy-peek');
             if (bodyRoot) bodyRoot.classList.add('mascot-giggle');
             if (stateBadge) {
-                stateBadge.innerText = 'MOOD: PEEKING';
+                stateBadge.innerText = 'PEEKING';
                 stateBadge.className = 'text-[#39ff88] font-bold';
             }
         } else {
             svgEl.classList.add('privacy-shield');
             if (stateBadge) {
-                stateBadge.innerText = 'MOOD: EYES CLOSED';
+                stateBadge.innerText = 'EYES CLOSED';
                 stateBadge.className = 'text-[#7ce0ff] font-bold';
             }
         }
     } else {
         if (stateBadge) {
-            stateBadge.innerText = 'MOOD: CURIOUS WALK';
+            stateBadge.innerText = 'CURIOUS WALK';
             stateBadge.className = 'text-[#7ce0ff] font-bold';
         }
     }
@@ -221,10 +276,6 @@ function togglePasskeyPeek(inputId, btnEl) {
         irisRing.style.transform = `rotate(${angleDeg + 90}deg)`;
     }
 
-    if (coordsEl) {
-        coordsEl.innerText = `ANG: ${angleDeg}°`;
-    }
-
     if (isClickPulse && pupilCore) {
         pupilCore.setAttribute('fill', '#39ff88');
         pupilCore.setAttribute('r', '6.5');
@@ -254,7 +305,7 @@ function playNaughtyBurst() {
     bodyRoot.classList.remove('mascot-naughty');
     void bodyRoot.offsetWidth;
     bodyRoot.classList.add('mascot-naughty');
-    badge.innerText = 'MOOD: UP TO NO GOOD';
+    badge.innerText = 'UP TO NO GOOD';
     badge.className = 'text-[#39ff88] font-bold';
 
     setTimeout(() => {
@@ -449,6 +500,7 @@ async function handleLoginStep1(e) {
 
     btn.disabled = true;
     btn.innerText = 'VERIFYING...';
+    setMascotMode('scan');
 
     try {
         const res = await fetch('/api/auth/login', {
@@ -466,6 +518,7 @@ async function handleLoginStep1(e) {
         } else if (!data.success) {
             showAlert(data.error || 'Authentication failed.', true);
         } else if (data.requireOtp) {
+            setMascotMode('think');
             pendingLoginEmail = data.email;
             document.getElementById('login-otp-target-email').innerText = data.email;
             switchAuthView('login-otp');
@@ -473,6 +526,7 @@ async function handleLoginStep1(e) {
         } else if (data.token) {
             localStorage.setItem('token', data.token);
             sessionStorage.setItem('active_session', '1');
+            setMascotMode('granted');
             redirectToDashboardNow();
         }
     } catch (err) {
