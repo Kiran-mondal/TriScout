@@ -87,8 +87,9 @@
     
     <style>
         :root {
-            --bp-bg: #154078;
-            --bp-line: rgba(186, 224, 255, 0.78);
+            /* 60-30-10: canvas (60) — card surface (30) — accent (10) */
+            --bp-bg: #0b2144;
+            --bp-line: rgba(163, 200, 236, 0.5);
             --bp-grid-major: rgba(186, 224, 255, 0.16);
             --bp-grid-minor: rgba(186, 224, 255, 0.05);
         }
@@ -99,7 +100,7 @@
                 linear-gradient(to bottom, var(--bp-grid-major) 1px, transparent 1px),
                 linear-gradient(to right, var(--bp-grid-minor) 1px, transparent 1px),
                 linear-gradient(to bottom, var(--bp-grid-minor) 1px, transparent 1px),
-                radial-gradient(circle at 50% 35%, #235aa3 0%, #0e2d56 100%);
+                radial-gradient(circle at 50% 35%, #12315c 0%, #0b2144 100%);
             background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px, 100% 100%;
             background-position: center center;
         }
@@ -122,7 +123,7 @@
                 0 54px 90px -40px rgba(3, 10, 24, 0.85);
         }
         .bp-input {
-            background: rgba(10, 31, 64, 0.8);
+            background: rgba(11, 33, 68, 0.9);
             border: 1.5px solid rgba(186, 224, 255, 0.45);
             color: #ffffff;
             /* Pressed into the card rather than resting on it */
@@ -435,10 +436,10 @@
 </head>
 <body class="blueprint-canvas text-[#e6f3ff] font-['JetBrains_Mono'] min-h-screen flex items-center justify-center p-2.5 sm:p-4">
 
-    <div class="max-w-4xl w-full bg-[#113466]/90 backdrop-blur-md bp-frame rounded-sm overflow-hidden relative">
+    <div class="max-w-4xl w-full bg-[#1b4677]/95 backdrop-blur-md bp-frame rounded-sm overflow-hidden relative">
 
         <!-- Compact Top Header -->
-        <div class="border-b border-[#bae0ff]/70 px-4 py-2 flex items-center justify-between text-[11px] uppercase bg-[#0d2a54]/95">
+        <div class="border-b border-[#bae0ff]/70 px-4 py-2 flex items-center justify-between text-[11px] uppercase bg-[#1b4677]/95">
                         <div class="flex items-center gap-2.5">
                 <div class="w-7 h-7 rounded bg-[#e6f3ff] border border-[#39ff88] p-1 flex items-center justify-center shadow-[0_0_10px_rgba(124,224,255,0.4)]">
                     <img src="/logo.svg" alt="TriScout" class="w-full h-full object-contain" />
@@ -459,7 +460,7 @@
         <div class="grid grid-cols-1 md:grid-cols-12 items-center">
 
             <!-- LEFT: Interactive Walking / Standing Welcome Mascot -->
-            <div id="mascot-stage" class="md:col-span-5 p-3 sm:p-4 border-b md:border-b-0 md:border-r border-[#bae0ff]/60 flex flex-col items-center justify-center bg-[#154078]/40 relative select-none overflow-hidden">
+            <div id="mascot-stage" class="md:col-span-5 p-3 sm:p-4 border-b md:border-b-0 md:border-r border-[#bae0ff]/60 flex flex-col items-center justify-center bg-[#1b4677]/55 relative select-none overflow-hidden">
                 <svg id="mascot-svg" class="w-full max-w-[260px] h-44 sm:h-60 select-none overflow-hidden cursor-pointer" viewBox="60 15 280 285" fill="none" xmlns="http://www.w3.org/2000/svg" title="Tap me!">
                     <defs>
                         <clipPath id="eye-clip">
@@ -591,7 +592,7 @@
             <!-- RIGHT: Compact Authentication Forms -->
             <div class="md:col-span-7 p-4 sm:p-6 bg-[#0d2850]/90">
                 <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#091e3d] border border-[#bae0ff]/50 mb-4 text-xs">
-                    <button id="tab-login-btn" type="button" data-action="auth-view" data-view="login" class="py-1.5 font-bold uppercase tracking-wider transition-all bg-[#1c539e] text-white border border-[#bae0ff]/80 cursor-pointer">
+                    <button id="tab-login-btn" type="button" data-action="auth-view" data-view="login" class="py-1.5 font-bold uppercase tracking-wider transition-all bg-[#39ff88]/15 text-[#39ff88] border border-[#39ff88]/70 cursor-pointer">
                         Sign In
                     </button>
                     <button id="tab-register-btn" type="button" data-action="auth-view" data-view="register" class="py-1.5 font-bold uppercase tracking-wider transition-all text-[#bae0ff] hover:text-white cursor-pointer">
@@ -738,8 +739,7 @@
                     <div class="flex-grow border-t border-[#bae0ff]/35"></div>
                 </div>
 
-            <a href="/api/auth/github" target="_top" class="w-full py-2 px-4 bg-[#154078] hover:bg-[#1e57a0] text-white text-xs uppercase font-bold flex items-center justify-center gap-2 border border-[#bae0ff]/70 transition-all">
-            <a href="/api/auth/github" target="_top" data-external="true" data-action="github-oauth" class="w-full py-2 px-4 bg-[#154078] hover:bg-[#1e57a0] text-white text-xs uppercase font-bold flex items-center justify-center gap-2 border border-[#bae0ff]/70 transition-all">
+            <a href="/api/auth/github" target="_top" data-external="true" data-action="github-oauth" class="w-full py-2 px-4 bg-[#154078] hover:bg-[#1e57a0] text-white text-xs uppercase font-bold flex items-center justify-center gap-2 transition-all">
     <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
     <span>Continue with GitHub</span>
             </a>

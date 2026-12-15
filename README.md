@@ -1,113 +1,179 @@
-<div align="center">
-  <img src="public/logo.svg" alt="TriScout Logo" width="220" height="220" />
-  
-  <h1>TriScout v2.4 TAC-OPS</h1>
+# TriScout
 
-  <img src="https://img.shields.io/badge/Node.js-20+-339933?style=flat&logo=nodedotjs" alt="Node.js Version"/>
-  <img src="https://img.shields.io/badge/Database-Neon_PostgreSQL_%28RLS%29-336791?style=flat&logo=postgresql" alt="Neon RLS"/>
-  <img src="https://img.shields.io/badge/Security-2FA_OTP_%26_Rate_Limit-39ff88?style=flat&logo=securityscorecard" alt="Security"/>
-  <img src="https://img.shields.io/badge/Status-Active_Production-success.svg" alt="Status"/>
-  <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License"/>
+Passive and safe-active security scanning for sites you own — a web console, a
+CLI, and a report you can send to a client.
 
-  <br><br>
+TriScout reads what a server already sends back (headers, TLS, DNS, page source),
+adds a small set of **read-only** probes on request, and turns the result into a
+0–100 posture grade with a plain-English fix for every finding and a note saying
+who can fix it — your host, your platform, or your code.
 
-  <a href="https://www.uneed.best/tool/triscout" target="_blank" rel="noopener">
-    <img src="https://www.uneed.best/EMBED3.png" alt="Featured on Uneed" style="width: 220px;" />
-  </a>
-
-  <a href="https://www.producthunt.com/products/triscout?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-triscout-2" target="_blank" rel="noopener noreferrer"><img alt="TriScout - Ethical Passive Reconnaissance &amp; Security Posture Console | Product Hunt" width="220" height="48" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1303112&amp;theme=dark&amp;t=1793724143663"></a>
-</div>
-
-<br>
-
-<p align="center">
-  <strong>TriScout v2.4 TAC-OPS</strong> is an on-demand, ethical passive cybersecurity reconnaissance console and global NPM CLI toolkit engineered for auditing HTTP security headers, DNS topology, and credential/source leaks without intrusive payload generation.
-</p>
+> Only scan systems you own or have written permission to assess. The scanner
+> refuses private, loopback and link-local addresses, and never sends a payload
+> that writes, brute-forces or floods.
 
 ---
 
-## 🚀 Core Features (v2.4 TAC-OPS)
+## What it does
 
-- **🛡️ 12-Point Passive Security & DOM Audit:** Evaluates HTTP security headers (`HSTS`, `CSP`, `X-Frame-Options`, `MIME Sniffing`, `Referrer-Policy`, `Permissions-Policy`), cookie security flags (`HttpOnly`, `Secure`), and inspects scraped DOM surface for insecure form actions and server fingerprinting.
-- **🔍 Credential & Stack Trace Leak Detection:** Automatically scans public page sources for exposed API keys (OpenAI, AWS, GitHub PATs, Google Cloud, Stripe, Private RSA keys) and raw SQL/stack trace errors.
-- **🔒 Multi-Tenant Neon PostgreSQL RLS:** Powered by serverless PostgreSQL with **Row-Level Security (RLS)** policies enabled across `users`, `auth_otps`, and `scan_logs` tables so every operator's reconnaissance history is cryptographically isolated at the database layer.
-- **⚡ Token Bucket & OTP Rate Limiting:** Built-in Token Bucket rate limiter (max 5 OTP requests per minute per identifier) to prevent spam and brute-force attacks on sign-in, sign-up, and password reset flows.
-- **✉️ 2FA Email OTP Verification:** Secure authentication workflow backed by Gmail SMTP relay for sign-up activation, 2FA sign-in verification, and passkey recovery.
-- **💻 Web HUD & Global CLI:** Access the interactive TAC-OPS command center via browser or run audits directly in your terminal/CI/CD pipelines via `npx @kiran-mondal/triscout`.
-- **📊 Multi-Format Reporting:** Generate and export security posture grades (`0–100`) and vulnerability ledgers as PDF, JSON, CSV, or dispatch alerts via SMTP.
+- **Passive audit** — HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy,
+  Permissions-Policy, cookie flags, TLS certificate, DNS records, server
+  fingerprint, mixed content, leaked keys in the page source.
+- **Deep scan** (opt-in) — crawls up to 8 pages and sends safe probes: exposed
+  `.env` / `.git` / `.DS_Store` / `wp-config` backups, wildcard CORS, advertised
+  HTTP methods, reflected input, open redirect, stack traces, directory listing,
+  `security.txt`, HTTP→HTTPS redirect.
+- **Platform-aware advice** — detects Wix, Squarespace, Shopify, Webflow,
+  WordPress, Express, nginx and Cloudflare, because on a builder you often cannot
+  set a header yourself.
+- **Reports** — PDF, JSON, CSV, or a formatted HTML email.
+- **CLI** — `npx @kiran-mondal/triscout example.com`.
+- **Guides** — six answer-first articles at `/help`, plus `/llms.txt` for AI tools.
 
 ---
 
-## 📁 Project Structure
+# Part 1 — Running it (operators)
 
-```text
-TriScout/
-├── web_dashboard/     # Express server, RLS controllers, auth & scanner engine (Node.js)
-├── public/            # TAC-OPS animated dark HUD frontend, logos, sitemap.xml & robots.txt
-├── api/               # Go & Python microservices for backend telemetry
-├── vercel.json        # Edge routing, static asset caching, and serverless config
-└── package.json       # Dependencies (@neondatabase/serverless, nodemailer, jwt, axios)
-```
-
-## ⚙️ Prerequisites
-
-- Node.js v18 or newer
-- Go and Python 3 for the scanner and processing components
-- Neon PostgreSQL database URL and Gmail SMTP credentials if you are configuring those services
-- Authorization to test any target systems
-
-## 🌐 Live Web Console & NPM Package
-
-- Live Command Center: https://triscout.quarry.dpdns.org
-- Global NPM CLI Package:
-
-  ```bash
-  npx @kiran-mondal/triscout
-  ```
-
-## 🚀 Getting Started
-
-Clone the repository and install dependencies:
+## Quick start
 
 ```bash
 git clone https://github.com/Kiran-mondal/TriScout.git
 cd TriScout
 npm install
+cp .env.example .env      # then fill in the values in the table below
+npm start                 # http://localhost:3000
 ```
 
-Start the dashboard:
+Node 20 or newer. No database is required to browse the UI, but **sign-in,
+scan history and reports need `DATABASE_URL`** — a Neon Postgres connection
+string. Tables, indexes and row-level-security policies are created on first
+boot.
+
+## Environment variables
+
+| Variable | Required | What it does |
+| --- | --- | --- |
+| `DATABASE_URL` | for auth and history | Neon Postgres connection string |
+| `JWT_SECRET` | yes in production | 32+ characters; the server refuses to start with a short secret in production and warns in development |
+| `USERNAME_PEPPER` | recommended | Pepper for the username blind index. **Set once, before the first deploy** — changing it later means recomputing every `username_lookup` or nobody can sign in |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | for email | OTP delivery and report emails. Without these, sign-in returns 503 rather than pretending to send |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | for GitHub sign-in | Without them `/api/auth/github` answers 503 |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | development only | A password-only sign-in that works **only when SMTP is not configured**. It is disabled in production so 2FA cannot be bypassed |
+| `NODE_ENV`, `VERCEL_ENV` | no | Set by the platform; `production` tightens HSTS and secret checks |
+
+## Deploying to Vercel
+
+`vercel.json` builds three functions from one repo: the Node app, the Go scanner
+and the Python processor. Two settings worth pinning:
+
+```json
+"engines": { "node": "20.x" }
+```
+
+and a `.python-version` file containing `3.12`. Without them Vercel upgrades the
+runtime when it changes its default, which can break the build with no change
+from you.
+
+## First-run checklist
+
+1. Set the environment variables above, then deploy.
+2. Open `/api/health` — `{"status":"ok"}` means the database is reachable.
+3. Register an operator account and sign in; the emailed code is the second factor.
+4. In Google Search Console: add the property, submit `/sitemap.xml`, request
+   indexing for the home page. Then "Import from Google Search Console" in Bing.
+5. After each deploy: `npm run indexnow` to tell Bing about changed URLs.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| "Authentication service unavailable." | the database step threw; the browser message is deliberately generic | check `/api/health`; the function log line `LOGIN_AUTH_DB_FAILED` carries the Postgres code and message |
+| "Continue with GitHub" does nothing | an old cached `login.js` that cancels the click, or a CSP-blocked inline script | hard-reload (Ctrl+F5); `/api/auth/github` returning 503 means the OAuth env vars are missing |
+| Sign-in says the email service is unavailable | SMTP is not configured, or the relay rejected the login | check the `SMTP_*` variables and the `SMTP_*` log events |
+| A deploy changed nothing in the browser | static assets were cached | every asset carries `?v=`; bump it when a client file changes |
+| `cache: MISS` on every asset | `vercel.json` routes `/js/*` and `/css/*` through the function | known; see the architecture doc for the CDN plan |
+
+---
+
+# Part 2 — Working on it (developers)
+
+## Repository map
+
+```
+web_dashboard/
+  server.js              Express app: middleware order, routes, listen guard
+  lib/                   pure helpers: ssrf, secret-hash, sql, mailer, report-email
+  middleware/auth.js     bearer-token guard
+  content/seo.js         per-route metadata, help articles, JSON-LD
+  scanner/deep-scan.js   crawl + safe active probes
+  views/index.html       the dashboard page
+public/                  sign-in page, CSS, browser modules (dashboard, login,
+                         topology-tree, mascot-engine, ui-actions)
+api/scanner.go           Vercel Go function: passive scan
+api/processor.py         Vercel Python function: risk grading
+pkg/scanner/             Go scanner core (engine + IDN homograph checks)
+cmd/triscout/            CLI entrypoint
+go_scanner/              separate CLI binary: port scanner (built by CI)
+scripts/                 build:sitemap, indexnow
+test/                    node:test suites
+docs/                    architecture.md, keyword-map.md
+```
+
+`web_dashboard/server.js` is currently ~2,100 lines doing thirteen jobs. The
+target split — `app/`, `db/`, `routes/`, `services/` — is written up in
+[docs/architecture.md](docs/architecture.md), including the migration order and
+the middleware sequence that must not change.
+
+## Adding an endpoint
+
+1. Add the handler in the matching `routes/*` module (or `server.js` until the
+   split lands).
+2. Put the guard first: `requireHTTPAuth` for anything user-specific.
+3. Rate-limit anything that costs money or reaches the network:
+   `await consumeRateLimit(bucket, key, capacity, windowMs)`.
+4. Validate input with `cleanInput` — and with `cleanReportText` when the value
+   legitimately contains newlines, because `cleanInput` strips them.
+5. Bind values; never build SQL by concatenation. Use the tagged template, or
+   `bindStatement(sql, TEXT, values)` when the statement should be a constant.
+6. Add a row to the route table test.
+
+## Adding a security check
+
+`web_dashboard/scanner/deep-scan.js` — one `check(name, category, status, detail,
+fix, whoCanFix, platformHint)` call per finding. Statuses are `CRITICAL`,
+`MISSING`, `WARNING`, `NOTICE`, `SECURE`; each carries a penalty that feeds the
+grade. Active probes must stay **read-only**: one request, `GET`/`HEAD`/`OPTIONS`,
+a unique canary instead of a payload.
+
+## Testing
 
 ```bash
-npm start
+npm test                 # node --test — every suite under test/
+npm run build:sitemap    # regenerate public/sitemap.xml
+npm run indexnow         # submit changed URLs to Bing/Yandex
 ```
 
-To run the full pipeline, review `config.json` and `run_all.sh` first, then use the script only within an authorized lab or assessment scope. The pipeline requires Go and Python to be installed and available in your environment.
+Suites cover the real Neon driver, SSRF guard, deep scan against an insecure
+fixture, salted hashing, SQL parameterisation, the Telegram integration and the
+GitHub sign-in path. The driver test exists because a stubbed driver once hid a
+real incompatibility — prefer testing against the real thing where it is cheap.
 
-## ⚙️ Configuration
+## Conventions
 
-`config.json` contains default pipeline paths, scanner settings, processing options, and dashboard configuration. Review and adapt the settings for your environment. Keep credentials and tokens out of source control; configure secrets through your deployment environment.
+- **No inline `<script>`.** The CSP has no `unsafe-inline`; handlers use
+  `data-action` and delegated listeners in `public/js/ui-actions.js`.
+- **Escape on output.** `escapeHtml` on the server, `escapeHtml` in
+  `dashboard.js`. Findings come from a scanned site, so treat them as hostile.
+- **One SSRF guard.** `lib/ssrf.js` — never resolve a target yourself.
+- **Salted hashing.** `lib/secret-hash.js` for any stored secret; lookups go
+  through a blind index because a salted hash cannot be queried.
+- **Cache-bust client files.** Change `?v=` in the HTML when you edit `public/js`.
+- **No logic inside a file move.** Keep refactors and behaviour changes separate.
 
-## 🤝 Contributing
+---
 
-Contributions, bug reports, and documentation improvements are welcome. Before opening a pull request:
+## Licence and security
 
-1. Check existing issues and pull requests for related work.
-2. Explain the problem or motivation and describe your proposed change.
-3. Keep the change focused and include relevant testing or reproduction details.
-4. Do not include credentials, private data, or information from unauthorized targets.
-
-Use GitHub Issues for general questions and bug reports. For potential security vulnerabilities, follow the private reporting guidance in [SECURITY.md](SECURITY.md) instead of posting sensitive details publicly.
-
-## 🔐 Security & Responsible Use
-
-TriScout is provided for legitimate security research, defensive testing, and educational purposes. Only use it on systems and networks that you own or have explicit permission to assess. Built-in safeguards are not a substitute for authorization, careful scope management, or compliance with applicable laws and service policies.
-
-Please review [SECURITY.md](SECURITY.md) for security reporting instructions.
-
-## ⚖️ License
-
-TriScout is distributed under the MIT License. See [LICENSE](LICENSE) for details.
-
-## 👨‍💻 Maintainer
-
-Created and maintained by [Kiran Mondal](https://github.com/Kiran-mondal).
+MIT — see [LICENSE](LICENSE). For reporting a vulnerability, see
+[SECURITY.md](SECURITY.md). Never scan a system you do not own or have written
+permission to assess.
