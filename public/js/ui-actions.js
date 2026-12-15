@@ -25,6 +25,11 @@
             case 'toggle-sidebar':
                 call('toggleMobileSidebar');
                 break;
+            case 'pick-avatar': {
+                const input = document.getElementById('avatar-input');
+                if (input) input.click();
+                break;
+            }
             case 'signout':
                 call('signOutSession');
                 break;

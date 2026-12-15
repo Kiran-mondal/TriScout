@@ -651,6 +651,13 @@
                             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#0f1318] border border-[#39ff88]/60 text-[#39ff88] text-[10px] mt-2 font-bold">
                                 <span class="h-2 w-2 rounded-full bg-[#39ff88] animate-pulse"></span> ACTIVE &amp; RLS SECURED
                             </span>
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
+                                <input id="avatar-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                                <button type="button" data-action="pick-avatar" class="px-3 py-1.5 text-[11px] bg-[#232a33] hover:bg-[#2b333d] text-[#e8edf2] border border-[#e8edf2]/20 cursor-pointer">
+                                    Change photo
+                                </button>
+                                <span id="avatar-status" class="text-[10px] text-[#9aa4b2]">PNG, JPEG or WebP · 512 KB max</span>
+                            </div>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs" id="profileActions"></div>

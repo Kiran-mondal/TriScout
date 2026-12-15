@@ -571,6 +571,70 @@ function persistScanHistoryToDb(scan) {
     }, 8000).catch(() => {});
 }
 
+// ---------------------------------------------------------------------------
+// Profile photo. The image is read in the browser, checked for type and size,
+// then posted as a data URL. The server re-checks the magic bytes and returns a
+// fresh token so the new avatar travels with the session.
+// ---------------------------------------------------------------------------
+const AVATAR_LIMIT_BYTES = 512 * 1024;
+
+function setAvatarStatus(message, isError) {
+    const el = document.getElementById('avatar-status');
+    if (!el) return;
+    el.textContent = message;
+    el.className = isError ? 'text-[10px] text-red-300' : 'text-[10px] text-[#9aa4b2]';
+}
+
+async function uploadAvatar(file) {
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+        setAvatarStatus('Use a PNG, JPEG or WebP image.', true);
+        return;
+    }
+    if (file.size > AVATAR_LIMIT_BYTES) {
+        setAvatarStatus('That image is over 512 KB. Pick a smaller one.', true);
+        return;
+    }
+
+    setAvatarStatus('Uploading...', false);
+
+    try {
+        const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(new Error('Could not read the file.'));
+            reader.readAsDataURL(file);
+        });
+
+        const res = await fetchWithTimeout('/api/profile/avatar', {
+            method: 'POST',
+            headers: authHeaders,
+            body: JSON.stringify({ image: dataUrl })
+        }, 20000);
+        const data = await res.json();
+
+        if (!data.success) {
+            setAvatarStatus(data.error || 'Upload failed.', true);
+            return;
+        }
+
+        if (data.token) localStorage.setItem('token', data.token);
+        for (const id of ['navProfileAvatar', 'profileAvatar']) {
+            const slot = document.getElementById(id);
+            if (!slot) continue;
+            const img = document.createElement('img');
+            img.src = data.avatar;
+            img.alt = 'Operator avatar';
+            img.className = 'w-full h-full object-cover';
+            slot.innerHTML = '';
+            slot.appendChild(img);
+        }
+        setAvatarStatus('Photo updated', false);
+    } catch (err) {
+        setAvatarStatus('Upload failed. Check your connection.', true);
+    }
+}
+
 function renderScanHistory(overrideList) {
     const container = document.getElementById('scan-history-list');
     if (!container) return;
@@ -726,6 +790,14 @@ async function deleteUserAccount() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const avatarInput = document.getElementById('avatar-input');
+    if (avatarInput) {
+        avatarInput.addEventListener('change', function () {
+            uploadAvatar(avatarInput.files && avatarInput.files[0]);
+            avatarInput.value = '';   // picking the same file again still fires
+        });
+    }
+
     // Telegram init lives in /js/telegram.js so both pages share one path.
 
     const token = localStorage.getItem('token');
@@ -793,7 +865,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? 'GitHub OAuth Verified Operator'
                 : ('Registered Operator (' + (payload.email || 'Verified') + ')'));
 
-            if (payload.avatar && payload.avatar.startsWith('https://')) {
+            if (payload.avatar && /^(https:\/\/|data:image\/)/.test(payload.avatar)) {
                 const img1 = document.createElement('img');
                 img1.src = payload.avatar;
                 img1.alt = user;
