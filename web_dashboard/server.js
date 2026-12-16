@@ -55,6 +55,69 @@ const usernameRegex = /^[a-zA-Z0-9_-]{3,30}$/;
 const emailRegex = /^[^\s@,;<>()[\]\\]+@[^\s@,;<>()[\]\\]+\.[^\s@,;<>()[\]\\]{2,}$/;
 const otpRegex = /^\d{6}$/;
 
+// ============================================================================
+// Avatar upload. Needs a larger body than the global 100kb parser allows, so it
+// mounts its own parser ahead of it. Stored as a data URL in users.avatar_url,
+// which keeps it RLS-scoped with the rest of the operator record and needs no
+// object storage. PNG, JPEG or WebP only, 512 KB decoded, magic bytes checked.
+// ============================================================================
+const AVATAR_MAX_BYTES = 512 * 1024;
+const AVATAR_BUCKETS = new Map();
+
+app.post('/api/profile/avatar', requireHTTPAuth, express.json({ limit: '1mb' }), async (req, res) => {
+    const operator = cleanInput(req.user && req.user.user, 100);
+    if (!operator) return res.status(401).json({ success: false, error: 'Not signed in.' });
+
+    const rate = await consumeRateLimit(AVATAR_BUCKETS, `avatar:${operator}`, 10, 60000);
+    if (!rate.allowed) {
+        return res.status(429).json({ success: false, error: `Too many uploads. Wait ${rate.waitSec}s.` });
+    }
+
+    const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body.image || ''));
+    if (!match) {
+        return res.status(400).json({ success: false, error: 'Upload a PNG, JPEG or WebP image.' });
+    }
+
+    const kind = match[1];
+    const bytes = Buffer.from(match[2], 'base64');
+    if (!bytes.length) {
+        return res.status(400).json({ success: false, error: 'That image is empty.' });
+    }
+    if (bytes.length > AVATAR_MAX_BYTES) {
+        return res.status(413).json({ success: false, error: 'Image must be 512 KB or smaller.' });
+    }
+
+    // Trust the bytes, not the label: a renamed SVG would otherwise sail through.
+    const isPng = kind === 'png' && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    const isJpeg = kind === 'jpeg' && bytes[0] === 0xff && bytes[1] === 0xd8;
+    const isWebp = kind === 'webp' && bytes.subarray(0, 4).toString('latin1') === 'RIFF'
+        && bytes.subarray(8, 12).toString('latin1') === 'WEBP';
+    if (!isPng && !isJpeg && !isWebp) {
+        return res.status(400).json({ success: false, error: 'That file is not a valid PNG, JPEG or WebP image.' });
+    }
+
+    const dataUrl = `data:image/${kind};base64,${bytes.toString('base64')}`;
+
+    try {
+        await ensureDatabaseIndexesAndCleanup();
+        await runRlsBatch(operator, () => [
+            sql`UPDATE users SET avatar_url = ${dataUrl}
+                WHERE username_lookup = ${blindIndex(operator, USERNAME_PEPPER)}`
+        ]);
+        // Re-issue the session so the new avatar travels with the token.
+        const token = signAuthToken({
+            user: req.user.user,
+            avatar: dataUrl,
+            provider: req.user.provider || 'registered'
+        });
+        logFlow('INFO', 'AVATAR_UPDATED', { operator, bytes: bytes.length, kind });
+        return res.json({ success: true, avatar: dataUrl, token });
+    } catch (err) {
+        logFlow('ERROR', 'AVATAR_UPDATE_FAILED', { operator, message: err.message });
+        return res.status(500).json({ success: false, error: 'Could not save the image. Try again.' });
+    }
+});
+
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
