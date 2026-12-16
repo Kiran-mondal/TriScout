@@ -958,8 +958,10 @@ app.post('/api/auth/register-request', async (req, res) => {
     try {
         await sendTriScoutEmail({
             to: email,
-            subject: '[TriScout] Sign-Up Verification Code',
-            text: `Hello Operator ${username},\n\nYour TriScout v2.4 TAC-OPS registration verification code is: ${otp}\n\nThis code will expire in 10 minutes. Never share this code with anyone.`,
+            subject: 'Your TriScout sign-up code',
+            text: `Hello Operator ${username},\n\nYour TriScout v2.4 TAC-OPS registration verification code is: ${otp}\n\nThis code expires in 10 minutes and can be used once.
+
+You are receiving this because someone entered this address while creating a TriScout account. If that was not you, no action is needed - the account cannot be created without this code.`,
             html: buildOtpEmailHtml(username, 'Registration Verification', otp)
         }, { logger: logFlow });
 
@@ -1160,8 +1162,10 @@ app.post('/api/auth/login', async (req, res) => {
     try {
         await sendTriScoutEmail({
             to: targetEmail,
-            subject: '[TriScout] Sign-In Verification Code',
-            text: `Hello Operator ${userRecord.username},\n\nYour TriScout 2FA Sign-In OTP code is: ${otp}\n\nThis code expires in 10 minutes. Never share this code with anyone.`,
+            subject: 'Your TriScout sign-in code',
+            text: `Hello Operator ${userRecord.username},\n\nYour TriScout 2FA Sign-In OTP code is: ${otp}\n\nThis code expires in 10 minutes and can be used once.
+
+You are receiving this because someone entered this address while signing in to TriScout. If that was not you, someone may have your password - change it.`,
             html: buildOtpEmailHtml(userRecord.username, '2FA Sign-In Verification', otp)
         }, { logger: logFlow });
 
@@ -1322,8 +1326,10 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     try {
         await sendTriScoutEmail({
             to: user.email,
-            subject: '[TriScout] Password Reset Code',
-            text: `Hello Operator ${user.username},\n\nYour TriScout password reset verification code is: ${otp}\n\nThis code expires in 10 minutes. Never share this code with anyone.`,
+            subject: 'Your TriScout password reset code',
+            text: `Hello Operator ${user.username},\n\nYour TriScout password reset code is: ${otp}\n\nThis code expires in 10 minutes and can be used once.
+
+You are receiving this because someone asked to reset the passkey for this TriScout account. If that was not you, ignore this email - your passkey stays as it is.`,
             html: buildOtpEmailHtml(user.username, 'Passkey Reset Verification', otp)
         }, { logger: logFlow });
 
