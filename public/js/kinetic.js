@@ -5,8 +5,8 @@
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
     if (reduce && reduce.matches) return;
 
-    // The hero plays on load; everything below plays as it scrolls in.
-    var heroMasks = document.querySelectorAll('.hero .mask');
+    // The first screen plays on load; everything below plays as it scrolls in.
+    var heroMasks = document.querySelectorAll('.hero .mask, .k-mask');
     Array.prototype.forEach.call(heroMasks, function (el, i) {
         setTimeout(function () { el.classList.add('in'); }, 120 + i * 60);
     });

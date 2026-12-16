@@ -382,6 +382,7 @@ function renderLegalHtml(title, heading, items, routePath) {
         ? SEO.breadcrumbSchema([{ name: 'Home', path: '/' }, { name: SEO.PAGES[routePath].breadcrumb, path: routePath }])
         : null)}
   <link rel="stylesheet" href="/css/site-kinetic.css?v=1" />
+  <script src="/js/kinetic.js?v=1" defer></script>
 </head>
 <body class="k-doc">
   <main>
@@ -389,7 +390,7 @@ function renderLegalHtml(title, heading, items, routePath) {
       <a class="k-mark" href="/">TriScout</a>
       <a href="/">Back</a>
     </div>
-    <h1>${escapeHtml(heading)}</h1>
+    <h1><span class="k-mask"><span>${escapeHtml(heading)}</span></span></h1>
     <ul>${listHtml}</ul>
     <div class="k-foot">
       <span>TriScout v2.4</span>
@@ -1463,6 +1464,7 @@ function helpPageShell({ title, description, canonical, jsonLd, bodyHtml }) {
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   ${jsonLd}
   <link rel="stylesheet" href="/css/site-kinetic.css?v=1" />
+  <script src="/js/kinetic.js?v=1" defer></script>
 </head>
 <body class="k-doc">
   <main>
@@ -1487,7 +1489,7 @@ app.get('/help', (req, res) => {
         <a href="${SEO.helpPath(a.slug)}" class="text-[#7ce0ff] hover:underline text-sm">${escapeHtml(a.question)}</a>
       </li>`).join('');
 
-    const bodyHtml = `<h1 class="text-xl sm:text-2xl font-bold text-white uppercase mb-2">${escapeHtml(meta.h1)}</h1>
+    const bodyHtml = `<h1 class="text-xl sm:text-2xl font-bold text-white mb-2"><span class="k-mask"><span>${escapeHtml(meta.h1)}</span></span></h1>
     <p class="text-sm text-[#bae0ff] mb-6">Short, direct answers to the questions people ask before running a passive security scan.</p>
     <ul class="list-disc pl-5 text-sm leading-relaxed">${items}</ul>`;
 
@@ -1530,7 +1532,7 @@ app.get('/help/:slug', (req, res) => {
         <p class="text-sm text-[#bae0ff] leading-relaxed mt-1">${escapeHtml(f.a)}</p>
       </div>`).join('');
 
-    const bodyHtml = `<h1 class="text-lg sm:text-xl font-bold text-white mb-3">${escapeHtml(article.question)}</h1>
+    const bodyHtml = `<h1 class="text-lg sm:text-xl font-bold text-white mb-3"><span class="k-mask"><span>${escapeHtml(article.question)}</span></span></h1>
     <p class="text-sm text-[#e6f3ff] leading-relaxed border-l-2 border-[#39ff88] pl-3">${escapeHtml(article.answer)}</p>
     ${sections}
     <h2 class="text-base font-bold text-white mt-8 mb-2">Questions</h2>
