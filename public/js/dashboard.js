@@ -802,7 +802,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const token = localStorage.getItem('token');
     if (!token) {
-        window.location.replace('/');
+        // '/' is the marketing page now; an unsigned visitor belongs at sign-in.
+        window.location.replace('/login');
         return;
     }
 
