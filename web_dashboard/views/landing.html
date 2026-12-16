@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>__SEO_TITLE__</title>
+<meta name="description" content="__SEO_DESCRIPTION__" />
+<meta name="robots" content="__SEO_ROBOTS__" />
+<link rel="canonical" href="__SEO_CANONICAL__" />
+__SEO_JSONLD__
+<style>
+  :root {
+    --field: #000;
+    --ink: #fff;
+    --dim: rgba(255, 255, 255, 0.55);
+    --line: rgba(255, 255, 255, 0.16);
+    --accent: #c8ff2f;
+    --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --pad: clamp(20px, 4vw, 56px);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--field); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ---------- shared type ---------- */
+  .display {
+    font-weight: 700; letter-spacing: -0.045em; line-height: 0.9;
+    font-size: clamp(44px, 11vw, 148px);
+    margin: 0;
+  }
+  .h2 { font-weight: 700; letter-spacing: -0.035em; line-height: 0.95;
+        font-size: clamp(30px, 5.4vw, 68px); margin: 0; }
+  .label { font: 500 11px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .body { font-size: clamp(15px, 1.6vw, 19px); line-height: 1.45; color: var(--dim); max-width: 46ch; }
+
+  /* ---------- mask reveal: the whole language of the page ---------- */
+  .mask { display: block; overflow: hidden; }
+  .mask > * { display: block; transform: translateY(112%); will-change: transform; }
+  .mask.in > * {
+    animation: rise 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation-delay: calc(var(--i, 0) * 85ms);
+  }
+  @keyframes rise { to { transform: translateY(0); } }
+
+  /* ---------- hero ---------- */
+  .hero {
+    min-height: 100svh; padding: var(--pad);
+    display: grid; grid-template-rows: auto 1fr auto; gap: 40px;
+  }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .mark { font: 700 15px/1 var(--font); letter-spacing: -0.02em; display: flex; align-items: center; gap: 9px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+  .nav { display: flex; gap: 22px; }
+  .nav a { color: var(--dim); text-decoration: none; font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .nav a:hover { color: var(--ink); }
+
+  .hero-mid { display: grid; align-content: center; gap: 28px; }
+  .hero-sub { display: flex; flex-wrap: wrap; align-items: end; gap: 28px; justify-content: space-between; }
+  .cta {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: var(--ink); color: #000; text-decoration: none;
+    padding: 16px 26px; border-radius: 999px;
+    font: 700 14px/1 var(--font); letter-spacing: -0.01em;
+    transition: transform .25s cubic-bezier(.16,1,.3,1), background .2s;
+  }
+  .cta:hover { transform: translateY(-2px); background: var(--accent); }
+
+  .hero-foot { display: flex; justify-content: space-between; align-items: end; gap: 20px; border-top: 1px solid var(--line); padding-top: 18px; }
+
+  /* ---------- ticker ---------- */
+  .ticker { border-block: 1px solid var(--line); overflow: hidden; padding: 14px 0; }
+  .ticker-track { display: flex; gap: 44px; width: max-content; animation: slide 26s linear infinite; }
+  .ticker span { font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+  .ticker span::before { content: "·"; margin-right: 44px; color: var(--accent); }
+  @keyframes slide { to { transform: translateX(-50%); } }
+
+  /* ---------- sections ---------- */
+  section { padding: clamp(72px, 12vw, 160px) var(--pad); border-bottom: 1px solid var(--line); }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 44px; }
+  @media (min-width: 900px) { .grid2 { grid-template-columns: 1.1fr 0.9fr; gap: 72px; align-items: start; } }
+
+  .score { display: flex; align-items: baseline; gap: 14px; }
+  .score b { font-size: clamp(64px, 14vw, 190px); font-weight: 700; letter-spacing: -0.05em; line-height: .82; }
+  .score i { font: 500 12px/1 var(--mono); letter-spacing: .1em; color: var(--dim); font-style: normal; }
+
+  .findings { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .findings li {
+    display: grid; grid-template-columns: 84px 1fr auto; gap: 18px; align-items: baseline;
+    padding: 15px 0; border-bottom: 1px solid var(--line);
+  }
+  .status { font: 500 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+  .crit { color: #ff6b5e; } .miss { color: #ffb27a; } .warn { color: #ffd166; }
+  .note { color: var(--dim); } .ok { color: var(--accent); }
+  .finding-name { font-size: clamp(15px, 1.7vw, 19px); letter-spacing: -0.01em; }
+  .finding-meta { font: 500 11px/1 var(--mono); color: var(--dim); }
+
+  .steps { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .step { background: var(--field); padding: clamp(20px, 3vw, 34px); display: grid; gap: 12px; }
+  .step b { font: 700 clamp(18px,2.2vw,24px)/1.1 var(--font); letter-spacing: -0.02em; }
+  .step p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--dim); }
+  .step em { font: 500 11px/1 var(--mono); color: var(--accent); font-style: normal; letter-spacing: .1em; }
+
+  /* ---------- closing ---------- */
+  .close { display: grid; gap: 30px; justify-items: start; }
+  .close .display { font-size: clamp(40px, 9.5vw, 124px); }
+
+  footer { padding: var(--pad); display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; }
+  footer, footer a { color: var(--dim); font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; }
+
+  /* Anyone who asked for less motion gets the finished page, no movement. */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .mask > * { transform: none !important; animation: none !important; }
+    .ticker-track { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <div class="topbar">
+    <div class="mark"><span class="dot"></span> TriScout</div>
+    <nav class="nav">
+      <a href="#findings">Findings</a>
+      <a href="#how">How it works</a>
+      <a href="/login">Scan</a>
+    </nav>
+  </div>
+
+  <div class="hero-mid">
+    <h1 class="display">
+      <span class="mask"><span style="--i:0">Every site</span></span>
+      <span class="mask"><span style="--i:1">leaks</span></span>
+      <span class="mask"><span style="--i:2">something</span></span>
+    </h1>
+    <div class="hero-sub">
+      <p class="body mask"><span style="--i:3">TriScout reads what your server already sends back — headers, TLS, DNS, page source — and tells you what is exposed, in plain words, with the fix for the platform you built on.</span></p>
+      <a class="cta mask" href="#start"><span style="--i:4">Scan your site →</span></a>
+    </div>
+  </div>
+
+  <div class="hero-foot">
+    <span class="label">Passive first · read-only probes · 0–100</span>
+    <span class="label">Own your site? Then own the findings.</span>
+  </div>
+</header>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <span>CSP</span><span>HSTS</span><span>Clickjacking</span><span>MIME sniffing</span><span>Referrer policy</span><span>Permissions policy</span><span>TLS</span><span>Mixed content</span><span>Exposed .env</span><span>Open redirect</span><span>Stack traces</span><span>Wildcard CORS</span>
+    <span>CSP</span><span>HSTS</span><span>Clickjacking</span><span>MIME sniffing</span><span>Referrer policy</span><span>Permissions policy</span><span>TLS</span><span>Mixed content</span><span>Exposed .env</span><span>Open redirect</span><span>Stack traces</span><span>Wildcard CORS</span>
+  </div>
+</div>
+
+<section id="findings">
+  <div class="grid2">
+    <div>
+      <p class="label" style="margin:0 0 26px">A real run, weak fixture</p>
+      <div class="score"><b>3</b><i>/ 100<br>19 checks</i></div>
+      <p class="body" style="margin-top:26px">No headers, no HTTPS redirect, a readable <code>.env</code> and mixed content. This is the scanner's own output, not an illustration.</p>
+    </div>
+
+    <ul class="findings">
+      <li><span class="status crit">Critical</span><span class="finding-name">Content-Security-Policy missing</span><span class="finding-meta">Headers</span></li>
+      <li><span class="status crit">Critical</span><span class="finding-name">No HTTP → HTTPS redirect</span><span class="finding-meta">Transport</span></li>
+      <li><span class="status crit">Critical</span><span class="finding-name">Exposed <code>.env</code> readable</span><span class="finding-meta">Exposure</span></li>
+      <li><span class="status miss">Missing</span><span class="finding-name">HSTS not sent</span><span class="finding-meta">Headers</span></li>
+      <li><span class="status miss">Missing</span><span class="finding-name">Clickjacking protection</span><span class="finding-meta">Headers</span></li>
+      <li><span class="status warn">Warning</span><span class="finding-name">Mixed content on an HTTPS page</span><span class="finding-meta">Content</span></li>
+      <li><span class="status note">Notice</span><span class="finding-name">Server version disclosed</span><span class="finding-meta">Fingerprint</span></li>
+      <li><span class="status ok">Secure</span><span class="finding-name">No wildcard CORS</span><span class="finding-meta">CORS</span></li>
+      <li><span class="status ok">Secure</span><span class="finding-name">Error pages leak no stack trace</span><span class="finding-meta">Errors</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="how">
+  <p class="label" style="margin:0 0 30px">How it works</p>
+  <div class="steps">
+    <div class="step"><em>01 — passive</em><b>Read what is already public</b><p>Headers, TLS certificate, DNS records, page source, leaked keys. One request, nothing written, nothing guessed.</p></div>
+    <div class="step"><em>02 — deep, on request</em><b>Crawl eight pages, send safe probes</b><p>Exposed backups, wildcard CORS, advertised methods, reflected input, open redirect, stack traces. GET, HEAD and OPTIONS only.</p></div>
+    <div class="step"><em>03 — graded</em><b>A score, a fix, and who can fix it</b><p>Each finding says whether it is your host, your platform or your code — because on a builder you often cannot set a header yourself.</p></div>
+  </div>
+</section>
+
+<section class="close" id="start">
+  <p class="label">Start here</p>
+  <h2 class="display">Point it at<br>your own site.</h2>
+  <p class="body">Only scan systems you own or have written permission to assess. TriScout refuses private, loopback and link-local addresses.</p>
+  <a class="cta" href="/login">Open the console →</a>
+</section>
+
+<footer>
+  <span>TriScout · v2.4</span>
+  <span><a href="/help">Guides</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
+</footer>
+
+<script src="/js/kinetic.js?v=1" defer></script>
+</body>
+</html>
