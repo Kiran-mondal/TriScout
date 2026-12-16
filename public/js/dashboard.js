@@ -50,7 +50,7 @@ function setText(id, val) {
 function signOutSession() {
     localStorage.removeItem('token');
     sessionStorage.clear();
-    window.location.href = '/';
+    window.location.href = '/login';
 }
 
 function toggleMobileSidebar() {

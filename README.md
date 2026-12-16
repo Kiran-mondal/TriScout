@@ -74,8 +74,12 @@ git clone https://github.com/Kiran-mondal/TriScout.git
 cd TriScout
 npm install
 cp .env.example .env      # fill in DATABASE_URL and JWT_SECRET at minimum
-npm start                 # http://localhost:3000
+npm start                 # http://localhost:3000      → landing page
+                          # http://localhost:3000/login → sign in
 ```
+
+`/` is the public landing page; the console and every authenticated route live
+behind `/login`.
 
 Node 20 or newer. No database is needed to browse the UI, but **sign-in, scan
 history and reports need `DATABASE_URL`** — a Neon Postgres connection string.

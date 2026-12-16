@@ -301,6 +301,13 @@ app.use((req, res, next) => {
 const authHtmlPath = path.join(__dirname, '../public/index.html');
 const AUTH_HTML_CONTENT = fs.readFileSync(authHtmlPath, 'utf8');
 
+// The public landing page. Sign-in moved to /login, so a stranger arriving at
+// the root sees what the tool does before being asked for credentials.
+const LANDING_HTML_CONTENT = fs.readFileSync(
+    path.join(__dirname, 'views', 'landing.html'),
+    'utf8'
+);
+
 const dashboardHtmlPath = path.join(__dirname, 'views', 'index.html');
 const DASHBOARD_HTML_CONTENT = fs.readFileSync(dashboardHtmlPath, 'utf8');
 
@@ -399,7 +406,14 @@ app.get('/llms.txt', (req, res) => {
     res.status(200).send(LLMS_TXT_CONTENT);
 });
 
-app.get(['/', '/login', '/index.html'], (req, res) => {
+app.get('/', (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Vary', 'Accept');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.status(200).send(fillSeoTokens(LANDING_HTML_CONTENT, '/'));
+});
+
+app.get(['/login', '/index.html'], (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
@@ -411,7 +425,7 @@ app.get(['/', '/login', '/index.html'], (req, res) => {
     }
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.status(200).send(AUTH_HTML_CONTENT);
+    res.status(200).send(fillSeoTokens(AUTH_HTML_CONTENT, '/login'));
 });
 
 app.get('/privacy', (req, res) => {

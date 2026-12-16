@@ -79,6 +79,14 @@ const PAGES = {
         keywords: ['TriScout account settings'],
         breadcrumb: 'Account & System'
     },
+    '/login': {
+        title: 'Sign in — TriScout',
+        description: 'Sign in to the TriScout console with a passkey and a code by email.',
+        h1: 'Sign in',
+        robots: 'noindex,nofollow',
+        keywords: ['TriScout sign in'],
+        breadcrumb: null
+    },
     '/privacy': {
         title: 'Privacy Policy — TriScout',
         description: 'What TriScout stores: operator account data, scan logs isolated by row-level security, and how to delete it.',

@@ -61,7 +61,7 @@
         try {
             if (tg.BackButton && /^\/dashboard/.test(window.location.pathname)) {
                 tg.BackButton.show();
-                tg.BackButton.onClick(function () { window.location.href = '/'; });
+                tg.BackButton.onClick(function () { window.location.href = '/login'; });
             }
         } catch (e) {}
     }
