@@ -14,6 +14,10 @@ const SITE = {
 };
 
 // Per-route metadata. Titles stay under 60 characters, descriptions under 155.
+//
+// `authOnly` marks a page that needs a session. Those stay out of the sitemap:
+// Googlebot follows the URL, gets bounced to sign-in and records a soft 404,
+// which spends crawl budget on pages that can never rank.
 const PAGES = {
     '/': {
         title: 'TriScout — Passive Security Header Scanner',
@@ -24,6 +28,7 @@ const PAGES = {
         breadcrumb: null
     },
     '/dashboard': {
+        authOnly: true,
         title: 'Command Center — TriScout Passive Scanner',
         description: 'Run a 12-point passive audit of a domain: headers, TLS, DNS, open ports and leaked keys, visualised as a live target tree.',
         h1: 'Command Center',
@@ -32,6 +37,7 @@ const PAGES = {
         breadcrumb: 'Command Center'
     },
     '/reports': {
+        authOnly: true,
         title: 'Reports & Export — TriScout Findings',
         description: 'Export passive audit findings as PDF, JSON or CSV, or email a report. Every finding ships with a fix recommendation.',
         h1: 'Reports & Export',
@@ -40,6 +46,7 @@ const PAGES = {
         breadcrumb: 'Reports & Export'
     },
     '/cli': {
+        authOnly: true,
         title: 'TriScout CLI — Run Passive Scans in Terminal',
         description: 'Install the TriScout CLI with npx and run passive header and leak checks in your terminal or CI pipeline.',
         h1: 'TriScout CLI',
@@ -56,6 +63,7 @@ const PAGES = {
         breadcrumb: 'About'
     },
     '/project': {
+        authOnly: true,
         title: 'Projects — Kiran Mondal Portfolio',
         description: 'Security and developer projects by Kiran Mondal, including the TriScout reconnaissance toolkit.',
         h1: 'My Projects',

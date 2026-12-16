@@ -13,12 +13,17 @@ const SEO = require('../web_dashboard/content/seo.js');
 const today = new Date().toISOString().slice(0, 10);
 const ORIGIN = SEO.SITE.origin;
 
-// /profile is noindex, so it is deliberately left out of the sitemap.
+// Left out of the sitemap:
+//   /profile              noindex
+//   authOnly routes       need a session, so a crawler only ever reaches the
+//                         sign-in redirect and records a soft 404
 const SKIP = new Set(['/profile']);
 
 const entries = [];
 for (const [route, meta] of Object.entries(SEO.PAGES)) {
     if (SKIP.has(route)) continue;
+    if (meta.authOnly) continue;
+    if (String(meta.robots || '').includes('noindex')) continue;
     entries.push({
         loc: ORIGIN + (route === '/' ? '/' : route),
         priority: route === '/' ? '1.0' : (route === '/help' ? '0.8' : '0.7'),
