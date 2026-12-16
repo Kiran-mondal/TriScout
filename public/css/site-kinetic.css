@@ -148,3 +148,26 @@ header, aside, #sidebar {
 }
 h1, h2, h3 { letter-spacing: -0.03em; }
 .text-xl, .text-2xl { letter-spacing: -0.03em; }
+
+/* ---------- the reveal ----------
+   One mechanism for the whole site: a line of type sits inside a mask and
+   slides up out of it. Anything with .k-mask plays on load; anything inside a
+   section plays when it scrolls in. kinetic.js does the triggering. */
+.k-mask {
+    display: block;
+    overflow: hidden;
+}
+.k-mask > * {
+    display: block;
+    transform: translateY(112%);
+}
+.k-mask.in > * {
+    animation: k-rise 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation-delay: calc(var(--i, 0) * 85ms);
+}
+@keyframes k-rise {
+    to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .k-mask > * { transform: none !important; animation: none !important; }
+}
