@@ -459,6 +459,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="/css/login-kinetic.css?v=1" />
 </head>
 <body class="blueprint-canvas text-[#e8edf2] font-['JetBrains_Mono'] min-h-screen flex items-center justify-center p-2.5 sm:p-4">
 
@@ -615,7 +616,10 @@
 
             <!-- RIGHT: Compact Authentication Forms -->
             <div class="md:col-span-7 p-4 sm:p-6 bg-[#14181d]/92">
-                <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#0f1318] border border-[#9aa4b2]/50 mb-4 text-xs">
+                <h1 class="kt-title">Operator console</h1>
+                <p class="kt-meta">Two-factor · row-level security · RLS protected</p>
+
+                <div class="kt-tabs grid grid-cols-2 gap-1.5 p-1 bg-[#0f1318] border border-[#9aa4b2]/50 mb-4 text-xs">
                     <button id="tab-login-btn" type="button" data-action="auth-view" data-view="login" class="py-1.5 font-bold transition-all bg-[#e8edf2]/8 text-[#e8edf2] border border-[#e8edf2]/20 cursor-pointer">
                         Sign In
                     </button>

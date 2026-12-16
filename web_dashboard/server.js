@@ -366,7 +366,7 @@ function fillSeoTokens(template, routePath, extraJsonLd) {
 
 function renderLegalHtml(title, heading, items, routePath) {
     const listHtml = items
-        .map((i) => `<li class="mb-2"><strong class="text-[#39ff88]">${escapeHtml(i.label)}:</strong> ${escapeHtml(i.text)}</li>`)
+        .map((i) => `<li><strong>${escapeHtml(i.label)}:</strong> ${escapeHtml(i.text)}</li>`)
         .join('');
     return `<!DOCTYPE html>
 <html lang="en">
@@ -381,18 +381,19 @@ function renderLegalHtml(title, heading, items, routePath) {
   ${jsonLdBlock(SEO.PAGES[routePath] && SEO.PAGES[routePath].breadcrumb
         ? SEO.breadcrumbSchema([{ name: 'Home', path: '/' }, { name: SEO.PAGES[routePath].breadcrumb, path: routePath }])
         : null)}
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/site-kinetic.css?v=1" />
 </head>
-<body class="bg-[#0d2850] text-[#e6f3ff] font-mono min-h-screen flex items-center justify-center p-4">
-  <main class="max-w-2xl w-full bg-[#113466] border border-[#bae0ff]/60 p-6 sm:p-8 rounded-sm shadow-2xl">
-    <div class="flex items-center justify-between border-b border-[#bae0ff]/40 pb-3 mb-4">
-      <h1 class="text-lg sm:text-xl font-bold text-white uppercase">${escapeHtml(heading)}</h1>
-      <a href="/" class="text-xs text-[#39ff88] hover:underline">&larr; Back to TriScout</a>
+<body class="k-doc">
+  <main>
+    <div class="k-bar">
+      <a class="k-mark" href="/">TriScout</a>
+      <a href="/">Back</a>
     </div>
-    <ul class="text-xs sm:text-sm leading-relaxed text-[#bae0ff] list-disc pl-5">${listHtml}</ul>
-    <div class="mt-6 pt-3 border-t border-[#bae0ff]/30 flex justify-between text-[11px] text-[#bae0ff]/70">
-      <span>TriScout v2.4 TAC-OPS</span>
-      <span><a href="/privacy" class="hover:text-white">Privacy</a> | <a href="/terms" class="hover:text-white">Terms</a></span>
+    <h1>${escapeHtml(heading)}</h1>
+    <ul>${listHtml}</ul>
+    <div class="k-foot">
+      <span>TriScout v2.4</span>
+      <span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
     </div>
   </main>
 </body>
@@ -1461,18 +1462,18 @@ function helpPageShell({ title, description, canonical, jsonLd, bodyHtml }) {
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   ${jsonLd}
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/site-kinetic.css?v=1" />
 </head>
-<body class="bg-[#0d2850] text-[#e6f3ff] font-mono min-h-screen p-4 sm:p-8">
-  <main class="max-w-3xl w-full mx-auto bg-[#113466] border border-[#bae0ff]/60 p-6 sm:p-8 rounded-sm shadow-2xl">
-    <div class="flex items-center justify-between border-b border-[#bae0ff]/40 pb-3 mb-5 text-xs">
-      <a href="/" class="text-[#39ff88] hover:underline">&larr; TriScout</a>
-      <a href="/help" class="text-[#bae0ff] hover:text-white">All guides</a>
+<body class="k-doc">
+  <main>
+    <div class="k-bar">
+      <a class="k-mark" href="/">TriScout</a>
+      <a href="/help">All guides</a>
     </div>
     ${bodyHtml}
-    <div class="mt-8 pt-3 border-t border-[#bae0ff]/30 flex justify-between text-[11px] text-[#bae0ff]/70">
-      <span>TriScout v2.4 TAC-OPS</span>
-      <span><a href="/privacy" class="hover:text-white">Privacy</a> | <a href="/terms" class="hover:text-white">Terms</a></span>
+    <div class="k-foot">
+      <span>TriScout v2.4</span>
+      <span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
     </div>
   </main>
 </body>
