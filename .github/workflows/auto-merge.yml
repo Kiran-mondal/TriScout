@@ -1,0 +1,66 @@
+name: Auto-merge
+
+# Runs the suite on every PR, then turns on GitHub's own auto-merge so the PR
+# lands by itself once branch protection is satisfied. The merge itself is done
+# by GitHub, not by this workflow, which is what makes it safe: it waits for
+# required reviews and checks instead of forcing a merge the moment tests pass.
+
+permissions:
+  contents: write
+  pull-requests: write
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify-and-arm:
+    # Drafts are not merged, and neither are PRs from forks: their code has not
+    # been reviewed by anyone with write access, so it never merges unattended.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Sitemap is current
+        run: |
+          npm run build:sitemap
+          if ! git diff --quiet -- public/sitemap.xml; then
+            echo "::error::public/sitemap.xml is stale. Run 'npm run build:sitemap' and commit the result."
+            git --no-pager diff -- public/sitemap.xml | head -40
+            exit 1
+          fi
+
+      - name: Arm auto-merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          state=$(gh pr view "$PR" --json autoMergeRequest --jq '.autoMergeRequest')
+          if [ "$state" != "null" ]; then
+            echo "Auto-merge is already armed on #$PR."
+            exit 0
+          fi
+          gh pr merge "$PR" --auto --merge --delete-branch \
+            || {
+              echo "::error::Could not arm auto-merge. Check Settings -> General -> Allow auto-merge, and that the workflow has write access to pull requests."
+              exit 1
+            }
