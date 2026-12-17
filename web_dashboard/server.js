@@ -12,7 +12,7 @@ const http = require('http');
 const https = require('https');
 
 const { requireHTTPAuth, signAuthToken, JWT_SECRET, getEnv } = require('./middleware/auth.js');
-const { isMailerConfigured, sendTriScoutEmail } = require('./lib/mailer.js');
+const { isMailerConfigured, normalizeSmtpConfig, sendTriScoutEmail } = require('./lib/mailer.js');
 const { bindStatement } = require('./lib/sql.js');
 const { hashSecret, verifySecret, blindIndex } = require('./lib/secret-hash.js');
 
@@ -516,18 +516,23 @@ app.get('/favicon.ico', (req, res) => {
 app.get(['/health', '/api/health'], async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
 
+    // Report what is actually configured, not just that the process is up. The
+    // sign-in outage ran for hours because nothing said the mailer was broken.
+    const mailCfg = normalizeSmtpConfig(getEnv);
+    const mailer = mailCfg.apiConfigured ? 'brevo-api' : (mailCfg.smtpConfigured ? 'smtp' : 'unconfigured');
+
     if (!DATABASE_URL) {
-        return res.status(503).json({ status: 'degraded' });
+        return res.status(503).json({ status: 'degraded', database: 'unconfigured', mailer });
     }
     try {
         await Promise.race([
             sql`SELECT 1 AS ok`,
             new Promise((_, reject) => setTimeout(() => reject(new Error('DB health timeout')), 3000))
         ]);
-        return res.status(200).json({ status: 'ok' });
+        return res.status(200).json({ status: 'ok', database: 'ok', mailer });
     } catch (err) {
         logFlow('ERROR', 'HEALTH_CHECK_FAILED', { message: err.message });
-        return res.status(503).json({ status: 'degraded' });
+        return res.status(503).json({ status: 'degraded', database: 'error', mailer });
     }
 });
 
@@ -1595,13 +1600,26 @@ app.get('/help/:slug', (req, res) => {
         SEO.faqSchema(article.faq)
     );
 
+    // Six guides that only the index links to are six orphans. Linking each one
+    // to two others is what makes them a set a crawler can walk.
+    const related = SEO.HELP_ARTICLES
+        .filter((a) => a.slug !== article.slug)
+        .slice(0, 2)
+        .map((a) => `<li><a href="${SEO.helpPath(a.slug)}">${escapeHtml(a.question)}</a></li>`)
+        .join('');
+
+    const articleHtml = `${bodyHtml}
+    <h2>Related</h2>
+    <ul>${related}</ul>
+    <p><a href="/help">All guides</a></p>`;
+
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.status(200).send(helpPageShell({
         title,
         description: article.answer.slice(0, 155),
         canonical,
         jsonLd,
-        bodyHtml
+        bodyHtml: articleHtml
     }));
 });
 
