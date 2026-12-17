@@ -29,15 +29,22 @@ function normalizeSmtpConfig(envGetter = getEnv) {
     const hasValidPort = Number.isInteger(customPort) && customPort > 0 && customPort <= 65535;
     const hasValidHost = Boolean(host) && !/\s/.test(host);
 
+    // Brevo accepts 587 (STARTTLS), 465 (implicit TLS) and 2525, the last for
+    // networks that block the other two - which is what a serverless platform
+    // can look like. Keep all of them available even when SMTP_PORT is set,
+    // because a blocked port is not a configuration error the operator can see.
+    const primaryPort = hasValidPort ? customPort : 587;
+    const alternatives = [587, 465, 2525].filter((p) => p !== primaryPort);
+
     return {
         configured: Boolean(hasValidHost && user && pass && isValidSingleEmail(from)),
         host,
         user,
         pass,
         from,
-        // Brevo defaults to 587 (STARTTLS) with 465 (implicit TLS) fallback
-        primaryPort: hasValidPort ? customPort : 587,
-        fallbackPort: hasValidPort ? null : 465
+        primaryPort,
+        fallbackPort: alternatives[0] || null,
+        ports: [primaryPort, ...alternatives]
     };
 }
 
@@ -173,7 +180,9 @@ async function sendTriScoutEmail({ to, subject, text, html }, deps = {}) {
         throw err;
     }
 
-    const portsToTry = cfg.fallbackPort ? [cfg.primaryPort, cfg.fallbackPort] : [cfg.primaryPort];
+    const portsToTry = Array.isArray(cfg.ports) && cfg.ports.length
+        ? cfg.ports
+        : [cfg.primaryPort];
     let lastError = null;
 
     for (let i = 0; i < portsToTry.length; i++) {
@@ -211,7 +220,15 @@ async function sendTriScoutEmail({ to, subject, text, html }, deps = {}) {
 
             lastError = Object.assign(new Error(classified.userMessage), classified);
 
-            const shouldRetryNextPort = i < portsToTry.length - 1 && TRANSIENT_SMTP_CODES.has(classified.code);
+            // A connection-level failure arrives as UNKNOWN with no server
+            // response and no SMTP command: we never got a conversation, so the
+            // credentials were never even tested. That is exactly the case a
+            // different port fixes, so it has to count as retryable.
+            const isConnectionLevel = classified.code === 'UNKNOWN'
+                && !(rawErr && rawErr.responseCode)
+                && !(rawErr && rawErr.command);
+            const shouldRetryNextPort = i < portsToTry.length - 1
+                && (TRANSIENT_SMTP_CODES.has(classified.code) || isConnectionLevel);
             if (!shouldRetryNextPort) break;
         }
     }
