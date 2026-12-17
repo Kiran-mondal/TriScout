@@ -14,6 +14,7 @@ const https = require('https');
 const { requireHTTPAuth, signAuthToken, JWT_SECRET, getEnv } = require('./middleware/auth.js');
 const { isMailerConfigured, normalizeSmtpConfig, sendTriScoutEmail } = require('./lib/mailer.js');
 const { bindStatement } = require('./lib/sql.js');
+const { summariseFindings } = require('./lib/scan-log.js');
 const { hashSecret, verifySecret, blindIndex } = require('./lib/secret-hash.js');
 
 // Pepper for the username blind index. Keep it separate from JWT_SECRET so the
@@ -655,6 +656,11 @@ const LOGIN_LOOKUP_SQL = `SELECT username, display_name, email, password_hash, a
 const MAX_OTP_ATTEMPTS = 5;
 let isDbInitialized = false;
 
+function clientIp(req) {
+    const fwd = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim();
+    return cleanInput(fwd || (req.ip || ''), 64) || null;
+}
+
 async function ensureUsersTable() {
     if (isDbInitialized) return;
 
@@ -722,6 +728,16 @@ async function ensureUsersTable() {
 
     await sql`ALTER TABLE users ENABLE ROW LEVEL SECURITY`;
     await sql`ALTER TABLE auth_otps ENABLE ROW LEVEL SECURITY`;
+    // scan_logs started as (target, score, report, scanned_at). That shape cannot
+    // answer "who authorised this scan" or "what changed since last time", and a
+    // TIMESTAMP without a zone drifts across deploys.
+    await sql`ALTER TABLE scan_logs ALTER COLUMN scanned_at TYPE TIMESTAMPTZ USING scanned_at AT TIME ZONE 'UTC'`;
+    await sql`ALTER TABLE scan_logs ADD COLUMN IF NOT EXISTS findings JSONB`;
+    await sql`ALTER TABLE scan_logs ADD COLUMN IF NOT EXISTS duration_ms INTEGER`;
+    await sql`ALTER TABLE scan_logs ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ`;
+    await sql`ALTER TABLE scan_logs ADD COLUMN IF NOT EXISTS requester_ip TEXT`;
+    await sql`ALTER TABLE scan_logs ADD COLUMN IF NOT EXISTS user_agent TEXT`;
+
     await sql`ALTER TABLE scan_logs ENABLE ROW LEVEL SECURITY`;
 
     await sql`DROP POLICY IF EXISTS users_rls_policy ON users`;
@@ -1648,6 +1664,7 @@ function maskLeakedSecrets(rawHtml) {
 
 app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
     const currentOperator = req.user && req.user.user ? req.user.user : 'anonymous';
+    const scanStartedAt = Date.now();
 
     const rateStatus = await checkScanRateLimit(currentOperator);
     if (!rateStatus.allowed) {
@@ -1836,6 +1853,7 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
 
         if (score < 0) score = 0;
         report += `\nOVERALL SECURITY SCORE: ${score}/100`;
+        const durationMs = Date.now() - scanStartedAt;
 
         if (scanCache.size >= MAX_CACHE_SIZE) scanCache.clear();
         scanCache.set(target, { report, score, checks, timestamp: Date.now() });
@@ -1844,8 +1862,13 @@ app.post('/api/scan-headers', requireHTTPAuth, async (req, res) => {
             await ensureDatabaseIndexesAndCleanup();
             await runRlsBatch(currentOperator, () => [
                 sql`
-                    INSERT INTO scan_logs (owner_username, target_url, score, report)
-                    VALUES (${currentOperator}, ${target}, ${score}, ${report})
+                    INSERT INTO scan_logs
+                        (owner_username, target_url, score, report, findings, duration_ms,
+                         confirmed_at, requester_ip, user_agent)
+                    VALUES
+                        (${currentOperator}, ${target}, ${score}, ${report},
+                         ${JSON.stringify(summariseFindings(checks))}::jsonb, ${durationMs},
+                         NOW(), ${clientIp(req)}, ${String(req.headers['user-agent'] || '').slice(0, 200)})
                 `
             ]);
             logFlow('INFO', 'SCAN_COMPLETED', { operator: currentOperator, target, score });
@@ -1914,7 +1937,8 @@ app.get('/api/scan-history', requireHTTPAuth, async (req, res) => {
         const username = cleanInput(req.user.user, 100);
         const [history] = await runRlsBatch(username, () => [
             sql`
-                SELECT id, target_url AS target, score, scanned_at AS time
+                SELECT id, target_url AS target, score, scanned_at AS time,
+                       duration_ms AS duration, confirmed_at
                 FROM scan_logs
                 WHERE LOWER(owner_username) = LOWER(${username})
                 ORDER BY scanned_at DESC
@@ -1952,8 +1976,14 @@ app.post('/api/scan-history', requireHTTPAuth, async (req, res) => {
         await ensureDatabaseIndexesAndCleanup();
         await runRlsBatch(username, () => [
             sql`
-                INSERT INTO scan_logs (owner_username, target_url, score, report)
-                VALUES (${username}, ${target}, ${score}, ${report})
+                INSERT INTO scan_logs
+                    (owner_username, target_url, score, report, findings, duration_ms,
+                     confirmed_at, requester_ip, user_agent)
+                VALUES
+                    (${username}, ${target}, ${score}, ${report},
+                     ${JSON.stringify(summariseFindings(Array.isArray(req.body.checks) ? req.body.checks : null))}::jsonb,
+                     ${Number.isFinite(Number(req.body.durationMs)) ? Number(req.body.durationMs) : null},
+                     NOW(), ${clientIp(req)}, ${String(req.headers['user-agent'] || '').slice(0, 200)})
             `
         ]);
         logFlow('INFO', 'GO_SCAN_HISTORY_SAVED', { operator: username, target, score });
