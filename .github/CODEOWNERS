@@ -1,0 +1,4 @@
+# Workflow changes are the supply chain: they can run arbitrary code with the
+# repository token. Require the owner to review any change to them.
+/.github/workflows/ @Kiran-mondal
+/.github/actions/   @Kiran-mondal

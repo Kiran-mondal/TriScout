@@ -1,0 +1,10 @@
+version: 2
+# Actions are pinned to commit SHAs so a tag cannot be moved under us. That means
+# they stop moving on their own - Dependabot is what keeps the pins current.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci"
