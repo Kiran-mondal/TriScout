@@ -181,6 +181,15 @@ async function sendTriScoutEmail({ to, subject, text, html }, deps = {}) {
         const transport = createSmtpTransport(cfg, port, transportFactory);
         try {
             const info = await transport.sendMail({
+                // Transactional headers: they stop auto-responders from replying
+                // to an address nobody reads, and they tell filters this is a
+                // one-to-one message rather than a campaign.
+                headers: {
+                    'Auto-Submitted': 'auto-generated',
+                    'X-Auto-Response-Suppress': 'All',
+                    'X-Entity-Ref-ID': `triscout-${Date.now()}`
+                },
+                replyTo: config.from,
                 from: `"TriScout TAC-OPS" <${cfg.from}>`,
                 to: safeTo,
                 subject: safeSubject,
