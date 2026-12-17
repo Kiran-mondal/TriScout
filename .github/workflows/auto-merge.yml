@@ -57,8 +57,12 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          state=$(gh pr view "$PR" --json autoMergeRequest --jq '.autoMergeRequest')
-          if [ "$state" != "null" ]; then
+          # gh --jq prints an EMPTY string for a null field, not "null", so
+          # comparing against "null" was always true and this step exited
+          # claiming auto-merge was armed while arming nothing. Ask for a
+          # boolean instead of inspecting a rendered value.
+          armed=$(gh pr view "$PR" --json autoMergeRequest --jq '.autoMergeRequest != null')
+          if [ "$armed" = "true" ]; then
             echo "Auto-merge is already armed on #$PR."
             exit 0
           fi
