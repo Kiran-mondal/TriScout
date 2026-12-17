@@ -36,8 +36,18 @@ function normalizeSmtpConfig(envGetter = getEnv) {
     const primaryPort = hasValidPort ? customPort : 587;
     const alternatives = [587, 465, 2525].filter((p) => p !== primaryPort);
 
+    // Brevo's HTTP API goes over 443, which a serverless platform never blocks.
+    // When a key is present it is the preferred path, and SMTP becomes the
+    // fallback rather than the other way round.
+    const apiKey = sanitizeHeaderValue(envGetter('BREVO_API_KEY') || '', 200);
+    const smtpConfigured = Boolean(hasValidHost && user && pass && isValidSingleEmail(from));
+    const apiConfigured = Boolean(apiKey && isValidSingleEmail(from));
+
     return {
-        configured: Boolean(hasValidHost && user && pass && isValidSingleEmail(from)),
+        configured: smtpConfigured || apiConfigured,
+        apiKey,
+        smtpConfigured,
+        apiConfigured,
         host,
         user,
         pass,
@@ -127,6 +137,45 @@ function isMailerConfigured(envGetter = getEnv) {
     return normalizeSmtpConfig(envGetter).configured;
 }
 
+// Brevo over HTTPS. One POST, no handshake to fail, no port to be blocked.
+async function sendViaBrevoApi({ to, subject, text, html, from, apiKey }, fetchImpl = fetch) {
+    const res = await fetchImpl('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+            'api-key': apiKey,
+            'content-type': 'application/json',
+            accept: 'application/json'
+        },
+        body: JSON.stringify({
+            sender: { name: 'TriScout TAC-OPS', email: from },
+            to: [{ email: to }],
+            subject,
+            htmlContent: html || undefined,
+            textContent: text || undefined,
+            headers: {
+                'Auto-Submitted': 'auto-generated',
+                'X-Auto-Response-Suppress': 'All'
+            }
+        })
+    });
+
+    const bodyText = await res.text();
+    if (!res.ok) {
+        const err = new Error(`Brevo API rejected the message: ${res.status}`);
+        err.category = res.status === 401 || res.status === 403 ? 'MISSING_CREDENTIALS' : 'SMTP_ERROR';
+        err.code = res.status === 401 || res.status === 403 ? 'EAUTH' : 'BREVO_API_' + res.status;
+        err.responseCode = res.status;
+        err.retryable = res.status >= 500 || res.status === 429;
+        err.userMessage = 'Email delivery service is temporarily unavailable. Please try again later.';
+        err.apiBody = String(bodyText).slice(0, 200);
+        throw err;
+    }
+
+    let messageId = null;
+    try { messageId = JSON.parse(bodyText).messageId || null; } catch (e) { /* body may be empty */ }
+    return { ok: true, messageId, portUsed: 443, via: 'brevo-api' };
+}
+
 async function sendTriScoutEmail({ to, subject, text, html }, deps = {}) {
     const envGetter = deps.envGetter || getEnv;
     const transportFactory = deps.transportFactory || nodemailer.createTransport;
@@ -180,6 +229,23 @@ async function sendTriScoutEmail({ to, subject, text, html }, deps = {}) {
         throw err;
     }
 
+    // HTTPS first: it cannot be blocked by an outbound port policy, which is the
+    // failure that took sign-in down. SMTP stays as the fallback.
+    if (cfg.apiConfigured) {
+        const fetchImpl = deps.fetchImpl || fetch;
+        try {
+            return await sendViaBrevoApi({ to: safeTo, subject: safeSubject, text: safeText, html: safeHtml, from: cfg.from, apiKey: cfg.apiKey }, fetchImpl);
+        } catch (apiErr) {
+            logger('ERROR', 'BREVO_API_SEND_FAILED', {
+                code: apiErr.code || 'UNKNOWN',
+                status: apiErr.responseCode || null,
+                retryable: Boolean(apiErr.retryable)
+            });
+            if (!cfg.smtpConfigured) throw apiErr;
+            // fall through to SMTP
+        }
+    }
+
     const portsToTry = Array.isArray(cfg.ports) && cfg.ports.length
         ? cfg.ports
         : [cfg.primaryPort];
@@ -190,22 +256,20 @@ async function sendTriScoutEmail({ to, subject, text, html }, deps = {}) {
         const transport = createSmtpTransport(cfg, port, transportFactory);
         try {
             const info = await transport.sendMail({
-                // Transactional headers: they stop auto-responders from replying
-                // to an address nobody reads, and they tell filters this is a
-                // one-to-one message rather than a campaign.
-                headers: {
-                    'Auto-Submitted': 'auto-generated',
-                    'X-Auto-Response-Suppress': 'All',
-                    'X-Entity-Ref-ID': `triscout-${Date.now()}`
-                },
-                replyTo: config.from,
                 from: `"TriScout TAC-OPS" <${cfg.from}>`,
+                replyTo: cfg.from,
                 to: safeTo,
                 subject: safeSubject,
                 text: safeText || undefined,
                 ...(safeHtml ? { html: safeHtml } : {}),
+                // Transactional headers: they stop auto-responders replying to
+                // an address nobody reads, and they tell filters this is a
+                // one-to-one message rather than a campaign. One headers object,
+                // not two - a duplicate key silently drops the first one.
                 headers: {
-                    'X-Auto-Response-Suppress': 'All'
+                    'Auto-Submitted': 'auto-generated',
+                    'X-Auto-Response-Suppress': 'All',
+                    'X-Entity-Ref-ID': `triscout-${Date.now()}`
                 }
             });
             if (typeof transport.close === 'function') transport.close();
