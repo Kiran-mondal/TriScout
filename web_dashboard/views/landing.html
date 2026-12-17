@@ -119,6 +119,12 @@ __SEO_JSONLD__
     .mask > * { transform: none !important; animation: none !important; }
     .ticker-track { animation: none; }
   }
+
+  /* The sign-in card keeps its own stylesheet (login-kinetic.css); this only
+     places it on the page and keeps it from inheriting the marketing type. */
+  .signin { border-bottom: 1px solid var(--line); }
+  .signin .bp-frame { max-width: 100% !important; }
+  .signin #mascot-stage { display: none; }
 </style>
 </head>
 <body>
@@ -190,6 +196,11 @@ __SEO_JSONLD__
   </div>
 </section>
 
+<section id="signin" class="signin">
+  <p class="label" style="margin:0 0 30px">Sign in</p>
+  <!-- AUTH_MOUNT -->
+</section>
+
 <section class="close" id="start">
   <p class="label">Start here</p>
   <h2 class="display">Point it at<br>your own site.</h2>
@@ -202,7 +213,12 @@ __SEO_JSONLD__
   <span><a href="/help">Guides</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
 </footer>
 
-<script src="/js/kinetic.js?v=1" defer></script>
+<!-- The mounted sign-in card is written in Tailwind utilities. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/css/login-kinetic.css?v=2" />
+    <script src="/js/ui-actions.js?v=1" defer></script>
+    <script src="/js/login.js?v=2" defer></script>
+    <script src="/js/kinetic.js?v=1" defer></script>
     <script src="/js/clarity.js?v=1" defer></script>
 </body>
 </html>

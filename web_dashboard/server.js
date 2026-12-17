@@ -343,6 +343,21 @@ const LANDING_HTML_CONTENT = fs.readFileSync(
     'utf8'
 );
 
+// One page, not two. The sign-in card keeps living in public/index.html - it is
+// the source for its own markup, styles and handlers - and is mounted into the
+// landing page once, here, instead of being served at a second URL.
+function composeSinglePage(landing, auth) {
+    const styleBlocks = (auth.match(/<style[\s\S]*?<\/style>/gi) || []).join('\n');
+    const bodyMatch = auth.match(/<body[^>]*>([\s\S]*)<\/body>/i);
+    const authBody = bodyMatch ? bodyMatch[1] : '';
+
+    return landing
+        .replace('<!-- AUTH_MOUNT -->', authBody)
+        .replace('</head>', styleBlocks + '\n</head>');
+}
+
+const SINGLE_PAGE_HTML = composeSinglePage(LANDING_HTML_CONTENT, AUTH_HTML_CONTENT);
+
 const dashboardHtmlPath = path.join(__dirname, 'views', 'index.html');
 const DASHBOARD_HTML_CONTENT = fs.readFileSync(dashboardHtmlPath, 'utf8');
 
@@ -447,22 +462,13 @@ app.get('/', (req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.setHeader('Vary', 'Accept');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.status(200).send(fillSeoTokens(LANDING_HTML_CONTENT, '/'));
+    res.status(200).send(fillSeoTokens(SINGLE_PAGE_HTML, '/'));
 });
 
+// The old sign-in URL still has to work: bookmarks, the README, and every
+// redirect already written against it. It points at the section on the page.
 app.get(['/login', '/index.html'], (req, res) => {
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-    res.setHeader('Pragma', 'no-cache');
-    res.setHeader('Expires', '0');
-    res.setHeader('Vary', 'Accept');
-
-    if (wantsMarkdown(req)) {
-        res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-        return res.status(200).send(ROUTE_MARKDOWN_MAP['/']);
-    }
-
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.status(200).send(fillSeoTokens(AUTH_HTML_CONTENT, '/login'));
+    res.redirect(301, '/#signin');
 });
 
 app.get('/privacy', (req, res) => {
