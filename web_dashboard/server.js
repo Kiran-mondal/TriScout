@@ -270,7 +270,7 @@ const ALLOWED_OAUTH_HOSTS = new Set([
 
 const CSP_POLICY = [
     "default-src 'self'",
-    "script-src 'self' https://cdn.tailwindcss.com https://telegram.org https://www.googletagmanager.com https://www.clarity.ms",
+    "script-src 'self' https://telegram.org https://www.googletagmanager.com https://www.clarity.ms",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: https://github.com https://avatars.githubusercontent.com https://www.googletagmanager.com",
