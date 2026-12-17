@@ -458,17 +458,15 @@ app.get('/llms.txt', (req, res) => {
     res.status(200).send(LLMS_TXT_CONTENT);
 });
 
-app.get('/', (req, res) => {
-    res.setHeader('Cache-Control', 'public, max-age=300');
+// One page: the animated sign-in. The landing page is not served - it was not
+// what was asked for, and two pages was the problem to begin with.
+app.get(['/', '/login', '/index.html'], (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     res.setHeader('Vary', 'Accept');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.status(200).send(fillSeoTokens(SINGLE_PAGE_HTML, '/'));
-});
-
-// The old sign-in URL still has to work: bookmarks, the README, and every
-// redirect already written against it. It points at the section on the page.
-app.get(['/login', '/index.html'], (req, res) => {
-    res.redirect(301, '/#signin');
+    res.status(200).send(fillSeoTokens(AUTH_HTML_CONTENT, '/'));
 });
 
 app.get('/privacy', (req, res) => {
