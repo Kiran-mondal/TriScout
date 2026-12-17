@@ -7,7 +7,8 @@
     "start": "node web_dashboard/server.js",
     "test": "node --test",
     "build:sitemap": "node scripts/build-sitemap.js",
-    "indexnow": "node scripts/indexnow.js"
+    "indexnow": "node scripts/indexnow.js",
+    "build:css": "tailwindcss -c tailwind.config.js -i src/tailwind.css -o public/css/tailwind.css --minify"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
@@ -19,5 +20,8 @@
   },
   "engines": {
     "node": ">=20.x"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
   }
 }
