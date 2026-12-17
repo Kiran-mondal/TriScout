@@ -10,7 +10,10 @@ const fs = require('fs');
 const path = require('path');
 const SEO = require('../web_dashboard/content/seo.js');
 
-const today = new Date().toISOString().slice(0, 10);
+// No lastmod. It was stamped with today's date, which made the output differ on
+// every day except the one it was committed - so any check that regenerated and
+// diffed it could never pass. It is an optional element, and a wrong date is
+// worse than none: crawlers use it to decide whether to re-fetch.
 const ORIGIN = SEO.SITE.origin;
 
 // Left out of the sitemap:
@@ -42,7 +45,6 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${entries.map((e) => `    <url>
         <loc>${e.loc}</loc>
-        <lastmod>${today}</lastmod>
         <changefreq>${e.changefreq}</changefreq>
         <priority>${e.priority}</priority>
     </url>`).join('\n')}
