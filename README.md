@@ -126,9 +126,15 @@ probe is `GET`/`HEAD`/`OPTIONS` only, with a unique canary instead of a payload.
 
 ```bash
 npm test                 # node --test — every suite under test/
-npm run build:css        # compile Tailwind
+npm run build:css        # compile Tailwind into public/css/tailwind.css
 npm run build:sitemap    # regenerate public/sitemap.xml
 ```
+
+Two build outputs are committed, because the deploy has no build step: the
+compiled stylesheet and the sitemap. Change a Tailwind class in any template and
+`npm run build:css` has to run, or the class simply will not exist in the CSS.
+Both are checked in CI, so a forgotten run fails the build rather than shipping a
+broken layout.
 
 The architecture plan — target module layout, dependency rules and the migration
 order — is in [docs/architecture.md](docs/architecture.md).
