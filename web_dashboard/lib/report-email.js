@@ -14,11 +14,11 @@
 const STATUS_ORDER = ['CRITICAL', 'MISSING', 'WARNING', 'NOTICE', 'SECURE'];
 
 const STATUS_STYLE = {
-    CRITICAL: { bg: '#fdecec', fg: '#9b1c1c', border: '#f5b5b5', label: 'Critical' },
-    MISSING: { bg: '#fff4e5', fg: '#8a4b00', border: '#f0c894', label: 'Missing' },
-    WARNING: { bg: '#fff8e1', fg: '#7a5c00', border: '#ecd98a', label: 'Warning' },
-    NOTICE: { bg: '#eef4fd', fg: '#1e4b8f', border: '#c3d7f2', label: 'Notice' },
-    SECURE: { bg: '#eaf7ef', fg: '#14663a', border: '#b8dfc8', label: 'Pass' }
+    CRITICAL: { bg: 'rgba(255,107,94,0.10)', fg: '#ff6b5e', border: '#ff6b5e', label: 'Critical' },
+    MISSING: { bg: 'rgba(255,209,102,0.10)', fg: '#ffd166', border: '#ffd166', label: 'Missing' },
+    WARNING: { bg: 'rgba(255,209,102,0.10)', fg: '#ffd166', border: '#ffd166', label: 'Warning' },
+    NOTICE: { bg: '#101418', fg: '#9aa4b2', border: '#9aa4b2', label: 'Notice' },
+    SECURE: { bg: 'rgba(57,255,136,0.10)', fg: '#39ff88', border: 'rgba(57,255,136,0.35)', label: 'Pass' }
 };
 
 function esc(value) {
@@ -31,11 +31,11 @@ function esc(value) {
 }
 
 function gradeOf(score) {
-    if (score >= 90) return { grade: 'A', colour: '#14663a' };
-    if (score >= 80) return { grade: 'B', colour: '#1e4b8f' };
-    if (score >= 70) return { grade: 'C', colour: '#8a4b00' };
-    if (score >= 55) return { grade: 'D', colour: '#a1500a' };
-    return { grade: 'E', colour: '#9b1c1c' };
+    if (score >= 90) return { grade: 'A', colour: '#39ff88' };
+    if (score >= 80) return { grade: 'B', colour: '#9aa4b2' };
+    if (score >= 70) return { grade: 'C', colour: '#ffd166' };
+    if (score >= 55) return { grade: 'D', colour: '#ffd166' };
+    return { grade: 'E', colour: '#ff6b5e' };
 }
 
 // Turns "[i] Page Title: x\n[+] HSTS: ok" into [{tag, text}]
@@ -92,7 +92,7 @@ function buildReportEmail({ target, score, grade, checks, reportText, generatedA
     const numericScore = Number.isFinite(Number(score)) ? Math.round(Number(score)) : null;
     const computed = numericScore == null ? null : gradeOf(numericScore);
     const finalGrade = grade || (computed ? computed.grade : null);
-    const gradeColour = computed ? computed.colour : '#1e4b8f';
+    const gradeColour = computed ? computed.colour : '#9aa4b2';
 
     const findings = findingsFromChecks(checks);
     const fallbackFindings = findings.length ? [] : findingsFromText(reportText);
@@ -147,39 +147,39 @@ function buildReportEmail({ target, score, grade, checks, reportText, generatedA
 
     // --------------------------------------------------------------------- html
     const summaryCell = (label, value, colour) => `
-      <td style="padding:10px 8px;text-align:center;border:1px solid #e6ebf2;border-radius:6px;background:#fbfcfe">
+      <td style="padding:10px 8px;text-align:center;border:1px solid rgba(232,237,242,0.14);border-radius:6px;background:#101418">
         <div style="font-size:20px;font-weight:700;color:${colour};line-height:1.1">${esc(value)}</div>
-        <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-top:2px">${esc(label)}</div>
+        <div style="font-size:11px;color:#6b7482;text-transform:uppercase;letter-spacing:.04em;margin-top:2px">${esc(label)}</div>
       </td>`;
 
     const findingsHtml = rows.length
         ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:6px">
              <tr>
-               <th align="left" style="padding:8px 10px;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid #e6ebf2;width:96px">Status</th>
-               <th align="left" style="padding:8px 10px;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid #e6ebf2">Control</th>
-               <th align="left" style="padding:8px 10px;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid #e6ebf2">Detail</th>
+               <th align="left" style="padding:8px 10px;font-size:11px;color:#6b7482;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid rgba(232,237,242,0.14);width:96px">Status</th>
+               <th align="left" style="padding:8px 10px;font-size:11px;color:#6b7482;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid rgba(232,237,242,0.14)">Control</th>
+               <th align="left" style="padding:8px 10px;font-size:11px;color:#6b7482;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid rgba(232,237,242,0.14)">Detail</th>
              </tr>
              ${rows.map((r) => `
              <tr>
-               <td style="padding:10px;border-bottom:1px solid #eef2f7;vertical-align:top">${pill(r.status)}</td>
-               <td style="padding:10px;border-bottom:1px solid #eef2f7;vertical-align:top;font-size:13px;color:#0f172a;font-weight:600">${esc(r.name)}</td>
-               <td style="padding:10px;border-bottom:1px solid #eef2f7;vertical-align:top;font-size:13px;color:#334155;line-height:1.5">${esc(r.detail)}</td>
+               <td style="padding:10px;border-bottom:1px solid #0b0d10;vertical-align:top">${pill(r.status)}</td>
+               <td style="padding:10px;border-bottom:1px solid #0b0d10;vertical-align:top;font-size:13px;color:#e8edf2;font-weight:600">${esc(r.name)}</td>
+               <td style="padding:10px;border-bottom:1px solid #0b0d10;vertical-align:top;font-size:13px;color:#9aa4b2;line-height:1.5">${esc(r.detail)}</td>
              </tr>`).join('')}
            </table>`
-        : '<p style="margin:10px 0 0;font-size:13px;color:#334155">No individual findings were included with this report.</p>';
+        : '<p style="margin:10px 0 0;font-size:13px;color:#9aa4b2">No individual findings were included with this report.</p>';
 
     const fixesHtml = issues.length
-        ? `<h2 style="margin:26px 0 8px;font-size:14px;color:#0f172a;letter-spacing:.02em">Recommended fixes</h2>
-           <ol style="margin:0;padding-left:20px;font-size:13px;color:#334155;line-height:1.6">
-             ${issues.map((r) => `<li style="margin-bottom:6px"><strong style="color:#0f172a">${esc(r.name)}</strong> — ${esc(r.fix || r.detail || 'Review this control.')}</li>`).join('')}
+        ? `<h2 style="margin:26px 0 8px;font-size:14px;color:#e8edf2;letter-spacing:.02em">Recommended fixes</h2>
+           <ol style="margin:0;padding-left:20px;font-size:13px;color:#9aa4b2;line-height:1.6">
+             ${issues.map((r) => `<li style="margin-bottom:6px"><strong style="color:#e8edf2">${esc(r.name)}</strong> — ${esc(r.fix || r.detail || 'Review this control.')}</li>`).join('')}
            </ol>`
-        : `<p style="margin:22px 0 0;padding:12px 14px;background:#eaf7ef;border:1px solid #b8dfc8;border-radius:6px;font-size:13px;color:#14663a">
+        : `<p style="margin:22px 0 0;padding:12px 14px;background:rgba(57,255,136,0.10);border:1px solid rgba(57,255,136,0.35);border-radius:6px;font-size:13px;color:#39ff88">
              Every control in this scan passed. Keep the checks running after each deploy — headers can be dropped by a hosting or CDN change without any code edit.
            </p>`;
 
     const rawReportHtml = !rows.length && reportText
-        ? `<h2 style="margin:26px 0 8px;font-size:14px;color:#0f172a">Raw report</h2>
-           <pre style="margin:0;padding:12px;background:#f8fafc;border:1px solid #e6ebf2;border-radius:6px;font-family:Consolas,Menlo,monospace;font-size:12px;color:#334155;line-height:1.55;white-space:pre-wrap">${esc(reportText)}</pre>`
+        ? `<h2 style="margin:26px 0 8px;font-size:14px;color:#e8edf2">Raw report</h2>
+           <pre style="margin:0;padding:12px;background:#101418;border:1px solid rgba(232,237,242,0.14);border-radius:6px;font-family:Consolas,Menlo,monospace;font-size:12px;color:#9aa4b2;line-height:1.55;white-space:pre-wrap">${esc(reportText)}</pre>`
         : '';
 
     const html = `<!doctype html>
@@ -189,66 +189,66 @@ function buildReportEmail({ target, score, grade, checks, reportText, generatedA
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>TriScout security report</title>
 </head>
-<body style="margin:0;padding:0;background:#f4f6fa;">
-<div style="display:none;font-size:1px;color:#f4f6fa;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden">
+<body style="margin:0;padding:0;background:#101418;">
+<div style="display:none;font-size:1px;color:#101418;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden">
   Security assessment for ${esc(target)}${numericScore == null ? '' : ` — ${numericScore}/100`}
 </div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6fa;padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#101418;padding:28px 12px">
   <tr><td align="center">
-    <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:640px;max-width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+    <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:640px;max-width:100%;background:#0b0d10;border:1px solid rgba(232,237,242,0.14);border-radius:10px;overflow:hidden;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
 
-      <tr><td style="background:#0d2850;padding:18px 24px">
+      <tr><td style="background:#0b0d10;padding:18px 24px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td style="color:#ffffff;font-size:15px;font-weight:700;letter-spacing:.14em">TRISCOUT</td>
-          <td align="right" style="color:#9dc4f0;font-size:11px;letter-spacing:.06em">SECURITY ASSESSMENT</td>
+          <td style="color:#e8edf2;font-size:15px;font-weight:700;letter-spacing:.14em">TRISCOUT</td>
+          <td align="right" style="color:#9aa4b2;font-size:11px;letter-spacing:.06em">SECURITY ASSESSMENT</td>
         </tr></table>
       </td></tr>
 
       <tr><td style="padding:26px 24px 0">
-        <h1 style="margin:0 0 6px;font-size:21px;line-height:1.3;color:#0f172a;font-weight:700">Security Assessment Report</h1>
-        <p style="margin:0;font-size:13px;color:#64748b">Prepared ${esc(dateLabel)}${operator ? ` for ${esc(operator)}` : ''}</p>
+        <h1 style="margin:0 0 6px;font-size:21px;line-height:1.3;color:#e8edf2;font-weight:700">Security Assessment Report</h1>
+        <p style="margin:0;font-size:13px;color:#6b7482">Prepared ${esc(dateLabel)}${operator ? ` for ${esc(operator)}` : ''}</p>
 
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;border:1px solid #e6ebf2;border-radius:8px;background:#fbfcfe">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;border:1px solid rgba(232,237,242,0.14);border-radius:8px;background:#101418">
           <tr><td style="padding:12px 14px">
-            <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Target analysed</div>
-            <div style="font-size:14px;color:#0f172a;font-family:Consolas,Menlo,monospace;word-break:break-all">${esc(target)}</div>
+            <div style="font-size:11px;color:#6b7482;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Target analysed</div>
+            <div style="font-size:14px;color:#e8edf2;font-family:Consolas,Menlo,monospace;word-break:break-all">${esc(target)}</div>
           </td></tr>
         </table>
       </td></tr>
 
       <tr><td style="padding:22px 24px 0">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td width="140" style="vertical-align:middle;padding:14px;border:1px solid #e6ebf2;border-radius:8px;background:#fbfcfe;text-align:center">
+          <td width="140" style="vertical-align:middle;padding:14px;border:1px solid rgba(232,237,242,0.14);border-radius:8px;background:#101418;text-align:center">
             <div style="font-size:34px;font-weight:700;color:${gradeColour};line-height:1">${numericScore == null ? '—' : esc(numericScore)}</div>
-            <div style="font-size:11px;color:#64748b;letter-spacing:.05em;margin-top:3px">OUT OF 100${finalGrade ? ` · GRADE ${esc(finalGrade)}` : ''}</div>
+            <div style="font-size:11px;color:#6b7482;letter-spacing:.05em;margin-top:3px">OUT OF 100${finalGrade ? ` · GRADE ${esc(finalGrade)}` : ''}</div>
           </td>
           <td style="width:12px"></td>
           <td style="vertical-align:middle">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-              ${summaryCell('Critical', counts.CRITICAL || 0, '#9b1c1c')}
+              ${summaryCell('Critical', counts.CRITICAL || 0, '#ff6b5e')}
               <td style="width:8px"></td>
-              ${summaryCell('Missing', counts.MISSING || 0, '#8a4b00')}
+              ${summaryCell('Missing', counts.MISSING || 0, '#ffd166')}
               <td style="width:8px"></td>
-              ${summaryCell('Warning', counts.WARNING || 0, '#7a5c00')}
+              ${summaryCell('Warning', counts.WARNING || 0, '#ffd166')}
               <td style="width:8px"></td>
-              ${summaryCell('Passed', counts.SECURE || 0, '#14663a')}
+              ${summaryCell('Passed', counts.SECURE || 0, '#39ff88')}
             </tr></table>
           </td>
         </tr></table>
       </td></tr>
 
       <tr><td style="padding:24px 24px 0">
-        <h2 style="margin:0 0 4px;font-size:14px;color:#0f172a;letter-spacing:.02em">Findings</h2>
+        <h2 style="margin:0 0 4px;font-size:14px;color:#e8edf2;letter-spacing:.02em">Findings</h2>
         ${findingsHtml}
         ${rawReportHtml}
         ${fixesHtml}
       </td></tr>
 
       <tr><td style="padding:24px">
-        <div style="border-top:1px solid #e6ebf2;padding-top:14px;font-size:11px;color:#94a3b8;line-height:1.6">
+        <div style="border-top:1px solid rgba(232,237,242,0.14);padding-top:14px;font-size:11px;color:#9aa4b2;line-height:1.6">
           Generated by TriScout — ethical, passive security reconnaissance.<br />
           Scan only systems you own or have written permission to assess.<br />
-          <a href="https://triscout.quarry.dpdns.org" style="color:#1e4b8f;text-decoration:none">triscout.quarry.dpdns.org</a>
+          <a href="https://triscout.quarry.dpdns.org" style="color:#9aa4b2;text-decoration:none">triscout.quarry.dpdns.org</a>
         </div>
       </td></tr>
 

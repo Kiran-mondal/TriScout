@@ -186,31 +186,66 @@ function buildOtpEmailHtml(username, title, otp) {
     const safeUser = escapeHtml(username || 'Operator');
     const safeTitle = escapeHtml(title);
     const safeOtp = escapeHtml(otp);
+
+    // Same language as the site: black field, hairline rules, one heavy
+    // grotesque, mono for the code, green used once. Tables and inline styles
+    // only - mail clients have no stylesheet and no flexbox.
     return `<!DOCTYPE html>
 <html lang="en">
-<body style="margin:0;padding:24px;background:#091e3d;font-family:monospace,Arial,sans-serif;color:#e6f3ff;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#113466;border:1px solid #bae0ff;">
+<body style="margin:0;padding:0;background:#0b0d10;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0b0d10;">
     <tr>
-      <td style="padding:18px 22px;background:#0d2850;border-bottom:1px solid #39ff88;">
-        <strong style="color:#ffffff;font-size:16px;letter-spacing:1px;">TRISCOUT</strong>
-        <span style="margin-left:8px;padding:2px 6px;border:1px solid #39ff88;color:#39ff88;font-size:11px;">v2.4 TAC-OPS</span>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:24px 22px;">
-        <p style="margin:0 0 12px;color:#7ce0ff;font-size:12px;text-transform:uppercase;">${safeTitle}</p>
-        <p style="margin:0 0 16px;font-size:14px;color:#e6f3ff;">Hello Operator <strong>${safeUser}</strong>,</p>
-        <p style="margin:0 0 18px;font-size:13px;color:#bae0ff;">Use the one-time verification code below to continue:</p>
-        <div style="margin:0 0 18px;padding:16px;text-align:center;background:#091e3d;border:1px solid #39ff88;font-size:28px;font-weight:bold;letter-spacing:8px;color:#39ff88;">
-          ${safeOtp}
-        </div>
-        <p style="margin:0 0 8px;font-size:12px;color:#bae0ff;">This code expires in <strong>10 minutes</strong> and allows at most <strong>5 attempts</strong>.</p>
-        <p style="margin:0;font-size:11px;color:#ffb4ab;">Never share this code with anyone. If you did not request it, you can safely ignore this message.</p>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:14px 22px;background:#0d2850;border-top:1px solid #1c539e;font-size:11px;color:#bae0ff;">
-        TriScout TAC-OPS • <a href="https://triscout.quarry.dpdns.org" style="color:#7ce0ff;text-decoration:none;">triscout.quarry.dpdns.org</a>
+      <td style="padding:40px 20px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;">
+
+          <tr>
+            <td style="padding-bottom:22px;border-bottom:1px solid rgba(232,237,242,0.14);">
+              <span style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#e8edf2;">
+                <span style="display:inline-block;width:8px;height:8px;background:#39ff88;border-radius:50%;margin-right:9px;vertical-align:middle;"></span>TriScout
+              </span>
+              <span style="font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#6b7482;margin-left:10px;">${safeTitle}</span>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:34px 0 0;">
+              <p style="margin:0 0 10px;font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#6b7482;">One-time code</p>
+              <h1 style="margin:0 0 26px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:34px;line-height:1.05;letter-spacing:-0.035em;font-weight:700;color:#e8edf2;">
+                Hello Operator ${safeUser}
+              </h1>
+              <p style="margin:0 0 26px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#9aa4b2;">
+                Enter this code to continue. It works once and expires in 10 minutes.
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:0 0 26px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid rgba(232,237,242,0.14);">
+                <tr>
+                  <td align="center" style="padding:26px 12px;font-family:ui-monospace,Menlo,monospace;font-size:38px;font-weight:700;letter-spacing:0.22em;color:#e8edf2;">
+                    ${safeOtp}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:0 0 30px;">
+              <p style="margin:0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6b7482;">
+                Five attempts allowed. If you did not ask for this, ignore the message - the code cannot be used without your password.
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding-top:18px;border-top:1px solid rgba(232,237,242,0.14);font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#6b7482;">
+              TriScout v2.4 &middot; <a href="https://triscout.quarry.dpdns.org" style="color:#9aa4b2;text-decoration:none;">triscout.quarry.dpdns.org</a>
+            </td>
+          </tr>
+
+        </table>
       </td>
     </tr>
   </table>
