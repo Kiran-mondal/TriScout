@@ -270,11 +270,11 @@ const ALLOWED_OAUTH_HOSTS = new Set([
 
 const CSP_POLICY = [
     "default-src 'self'",
-    "script-src 'self' https://cdn.tailwindcss.com https://telegram.org https://www.googletagmanager.com",
+    "script-src 'self' https://cdn.tailwindcss.com https://telegram.org https://www.googletagmanager.com https://www.clarity.ms",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: https://github.com https://avatars.githubusercontent.com https://www.googletagmanager.com",
-    "connect-src 'self' https://dns.google https://www.google-analytics.com https://www.googletagmanager.com",
+    "connect-src 'self' https://dns.google https://www.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com",
     "frame-ancestors 'self' https://noval-network.vercel.app https://web.telegram.org https://*.telegram.org",
     "base-uri 'self'",
     "form-action 'self'",
@@ -477,6 +477,7 @@ app.get('/privacy', (req, res) => {
         { label: 'Data Collected', text: 'Operator username, email address, salted scrypt password hash, and authorized scan logs.' },
         { label: 'Database Isolation', text: 'Multi-tenant Neon PostgreSQL Row-Level Security (RLS) isolates every user account.' },
         { label: 'Email & OAuth', text: 'Transactional SMTP delivers 2FA OTPs and requested scan reports; GitHub OAuth is optional.' },
+        { label: 'Session Analytics', text: 'Microsoft Clarity records anonymised session behaviour (clicks, scrolling, heatmaps) to help improve the interface. It is not used to identify you and never touches scan results.' },
         { label: 'Account Deletion', text: 'Permanently delete your account and scan logs anytime from Account & System -> Delete Account Data.' }
     ], '/privacy'));
 });
