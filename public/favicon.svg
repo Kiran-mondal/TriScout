@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The tab icon, which has to survive both a light and a dark browser chrome. The
+  in-page mark is fixed to the dark theme because the page is black; this one
+  follows the system preference, because the tab bar is not ours.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="32" height="32">
+  <style>
+    .ink { stroke: #14181d; }
+    @media (prefers-color-scheme: dark) { .ink { stroke: #e8edf2; } }
+  </style>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="50,2 91.6,26 91.6,74 50,98 8.4,74 8.4,26" class="ink" stroke-opacity="0.55" stroke-width="2" />
+    <polygon points="50,10 84.6,30 84.6,70 50,90 15.4,70 15.4,30" stroke="#22b463" stroke-width="4" />
+  </g>
+</svg>

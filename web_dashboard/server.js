@@ -429,7 +429,7 @@ function renderLegalHtml(title, heading, items, routePath) {
   <meta name="description" content="${escapeHtml((SEO.PAGES[routePath] || {}).description || '')}" />
   <meta name="robots" content="${escapeHtml((SEO.PAGES[routePath] || {}).robots || 'index,follow')}" />
   <link rel="canonical" href="${SEO.SITE.origin}${routePath === '/' ? '/' : routePath}" />
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   ${jsonLdBlock(SEO.PAGES[routePath] && SEO.PAGES[routePath].breadcrumb
         ? SEO.breadcrumbSchema([{ name: 'Home', path: '/' }, { name: SEO.PAGES[routePath].breadcrumb, path: routePath }])
         : null)}
@@ -506,7 +506,11 @@ app.get('/terms', (req, res) => {
 app.use(express.static(path.join(__dirname, '../public'), { index: false }));
 
 app.get('/favicon.ico', (req, res) => {
-    res.sendFile(path.join(__dirname, '../public/logo.svg'));
+    // Browsers that still ask for .ico get the adaptive icon, not the in-page
+    // mark: the tab bar is light or dark depending on the user, and the page is
+    // always black.
+    res.type('image/svg+xml');
+    res.sendFile(path.join(__dirname, '../public/favicon.svg'));
 });
 
 // ============================================================================
