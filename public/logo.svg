@@ -1,20 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
-  <g fill="none" stroke="#66ED1E" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Outer Thin Hexagon -->
-    <polygon points="50,2 91.6,26 91.6,74 50,98 8.4,74 8.4,26" stroke-width="1.5" />
-    
-    <!-- Inner Thick Hexagon -->
-    <polygon points="50,10 84.6,30 84.6,70 50,90 15.4,70 15.4,30" stroke-width="3" />
+<!--
+  TriScout mark, dark theme.
 
-    <!-- Inner Grid Lines -->
-    <g stroke-width="2.5">
-      <!-- Diagonal Lines (\ direction) -->
+  The geometry is the original hexagon and its grid. What changed is the colour:
+  the structure is drawn in the site's ink and the accent is used once, on the
+  inner hexagon, instead of every stroke being the same lime. That is the rule the
+  rest of the interface follows - quiet chrome, one bright element - and a logo
+  that ignores it reads as pasted on.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="TriScout">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Outer thin hexagon: structure, quiet -->
+    <polygon points="50,2 91.6,26 91.6,74 50,98 8.4,74 8.4,26"
+             stroke="#e8edf2" stroke-opacity="0.55" stroke-width="1.5" />
+
+    <!-- Inner hexagon: the one accent -->
+    <polygon points="50,10 84.6,30 84.6,70 50,90 15.4,70 15.4,30"
+             stroke="#39ff88" stroke-width="3" />
+
+    <!-- Grid: the world the mark lives in -->
+    <g stroke="#e8edf2" stroke-opacity="0.22" stroke-width="1.6">
       <line x1="15.4" y1="30" x2="84.6" y2="70" />
       <line x1="32.7" y1="20" x2="84.6" y2="50" />
       <line x1="15.4" y1="50" x2="67.3" y2="80" />
-
-      <!-- Diagonal Lines (/ direction) -->
       <line x1="15.4" y1="50" x2="67.3" y2="20" />
       <line x1="32.7" y1="80" x2="84.6" y2="50" />
     </g>
