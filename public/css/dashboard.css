@@ -1,5 +1,5 @@
 :root {
-    color-scheme: dark;
+    color-scheme: dark light;
     /* --------------------------------------------------------------
        60-30-10 PALETTE
        60% dominant  — the canvas: page background and the wells that
@@ -530,4 +530,40 @@ body.telegram-mini-app {
 /* The sticky header should sit below the client chrome, not under it */
 body.telegram-app header.fixed {
     top: env(safe-area-inset-top, 0px);
+}
+
+/* ---------------------------------------------------------------------------
+   Light. The canvas becomes paper, the surfaces step down instead of up, and
+   the accent stays the same green - it reads on both.
+   --------------------------------------------------------------------------- */
+@media (prefers-color-scheme: light) {
+    :root {
+        --c-dominant: #f6f7f9;
+        --c-dominant-hi: #ffffff;
+        --c-secondary: #ffffff;
+        --c-secondary-hi: #eef1f5;
+        --c-line: rgba(20, 24, 29, 0.14);
+        --bp-line: rgba(20, 24, 29, 0.16);
+        --bp-glass: rgba(255, 255, 255, 0.96);
+        --bp-glass-strong: rgba(255, 255, 255, 0.98);
+        --c-accent: #0f7a3d;
+    }
+    body.blueprint-canvas { background-image: none !important; }
+    /* the dashboard markup carries its surfaces as arbitrary values */
+    /* Every surface the markup hard-codes. The list came from grepping the
+       templates rather than guessing, because the ones I missed were the ones
+       that stayed black with dark text on them. */
+    [class*="bg-[#0b0d10]"], [class*="bg-[#101418]"], [class*="bg-[#14181d]"],
+    [class*="bg-[#1b2027]"], [class*="bg-[#232a33]"], [class*="bg-[#0f1318]"],
+    [class*="bg-[#191f26]"], [class*="bg-[#05142b]"], [class*="bg-[#06152c]"],
+    [class*="bg-[#071730]"], [class*="bg-[#071832]"], [class*="bg-[#081933]"],
+    [class*="bg-[#0e2b54]"], [class*="bg-[#2b333d]"] { background-color: #ffffff !important; }
+
+    /* Semantic tints keep their meaning but not their darkness. */
+    [class*="bg-[#0a2a24]"], [class*="bg-[#0b2f24]"] { background-color: #e8f6ee !important; }
+    [class*="bg-[#331c08]"] { background-color: #fdf3e6 !important; }
+    [class*="bg-[#3b0d14]"] { background-color: #fdeceb !important; }
+    [class*="text-[#e8edf2]"], [class*="text-white"] { color: #14181d !important; }
+    [class*="text-[#9aa4b2]"], [class*="text-[#c8d2de]"] { color: #4a5260 !important; }
+    [class*="border-[#9aa4b2]"], [class*="border-[#e8edf2]"] { border-color: rgba(20, 24, 29, 0.14) !important; }
 }

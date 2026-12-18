@@ -126,3 +126,57 @@ a[href="/api/auth/github"] {
 @media (prefers-reduced-motion: reduce) {
     #login-submit-btn:hover, #reg-submit-btn:hover { transform: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   Light. The page inverts rather than dims: paper instead of black, and the
+   primary action becomes dark-on-light so it keeps the same weight it has as
+   off-white-on-black.
+   --------------------------------------------------------------------------- */
+@media (prefers-color-scheme: light) {
+    body.blueprint-canvas {
+        background: #f6f7f9 !important;
+    }
+    .kt-title { color: #14181d; }
+    .kt-meta { color: #6b7482; }
+    .bp-frame > div:first-child { border-bottom-color: rgba(20, 24, 29, 0.14) !important; }
+    .bp-frame { border: 0 !important; }
+
+    /* inputs: a line on paper */
+    input[type="text"], input[type="password"], input[type="email"] {
+        color: #14181d !important;
+        border-bottom-color: rgba(20, 24, 29, 0.25) !important;
+    }
+    input::placeholder { color: #8a929e !important; }
+
+    /* the primary action keeps its weight by inverting */
+    #login-submit-btn, #reg-submit-btn, #reg-verify-btn, #login-verify-btn,
+    #forgot-submit-btn, #reset-submit-btn {
+        background: #14181d !important;
+        color: #ffffff !important;
+    }
+    #login-submit-btn:hover, #reg-submit-btn:hover, #reg-verify-btn:hover,
+    #login-verify-btn:hover, #forgot-submit-btn:hover, #reset-submit-btn:hover {
+        background: #000000 !important;
+    }
+
+    /* tabs and the OAuth button */
+    #tab-login-btn { border-bottom-color: #14181d !important; color: #14181d !important; }
+    #tab-register-btn { color: #6b7482 !important; }
+    a[href="/api/auth/github"] {
+        border-color: rgba(20, 24, 29, 0.22) !important;
+        color: #14181d !important;
+    }
+
+    /* Text that the markup sets to white would vanish on paper. */
+    .bp-frame .text-white, .bp-frame h1, .bp-frame h2 { color: #14181d !important; }
+    #mascot-state-badge { color: #4a5260 !important; }
+    .bp-frame a, .bp-frame .text-\[\#9aa4b2\] { color: #4a5260 !important; }
+
+    /* The mascot is drawn in light strokes on a dark field. Rather than invert
+       it - which turns the eye into a smear - it keeps its dark stage, like a
+       specimen panel on a light page. */
+    #mascot-stage {
+        background: #14181d !important;
+        border-radius: 4px;
+    }
+}
