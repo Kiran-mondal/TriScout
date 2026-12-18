@@ -15,6 +15,7 @@ const { requireHTTPAuth, signAuthToken, JWT_SECRET, getEnv } = require('./middle
 const { isMailerConfigured, normalizeSmtpConfig, sendTriScoutEmail } = require('./lib/mailer.js');
 const { bindStatement } = require('./lib/sql.js');
 const { summariseFindings } = require('./lib/scan-log.js');
+const { diffScan } = require('./lib/scan-diff.js');
 const { hashSecret, verifySecret, blindIndex } = require('./lib/secret-hash.js');
 
 // Pepper for the username blind index. Keep it separate from JWT_SECRET so the
@@ -1938,14 +1939,34 @@ app.get('/api/scan-history', requireHTTPAuth, async (req, res) => {
         const [history] = await runRlsBatch(username, () => [
             sql`
                 SELECT id, target_url AS target, score, scanned_at AS time,
-                       duration_ms AS duration, confirmed_at
+                       duration_ms AS duration, confirmed_at, findings,
+                       LAG(score) OVER (PARTITION BY target_url ORDER BY scanned_at) AS prev_score,
+                       LAG(findings) OVER (PARTITION BY target_url ORDER BY scanned_at) AS prev_findings
                 FROM scan_logs
                 WHERE LOWER(owner_username) = LOWER(${username})
                 ORDER BY scanned_at DESC
                 LIMIT 10
             `
         ]);
-        res.json({ success: true, history });
+        // Each row carries what changed since the previous scan of the same
+        // target: the score delta and the findings that appeared or went away.
+        const rows = (history || []).map((row) => {
+            const diff = diffScan(row.prev_findings, row.findings);
+            return {
+                id: row.id,
+                target: row.target,
+                score: row.score,
+                time: row.time,
+                duration: row.duration,
+                confirmedAt: row.confirmed_at,
+                scoreDelta: row.prev_score === null || row.prev_score === undefined
+                    ? null
+                    : row.score - row.prev_score,
+                change: diff
+            };
+        });
+
+        res.json({ success: true, history: rows });
     } catch (err) {
         logFlow('ERROR', 'SCAN_HISTORY_LOAD_FAILED', { message: err.message });
         res.status(500).json({ success: false, error: 'Failed to load protected scan history.' });
