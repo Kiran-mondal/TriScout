@@ -9,17 +9,29 @@
   that ignores it reads as pasted on.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="TriScout">
+  <!-- The mark follows the system like the page does: ink on light, paper on
+       dark. One accent either way. -->
+  <style>
+    .mark-ink { stroke: #e8edf2; }
+    .mark-grid { stroke: #e8edf2; }
+    .mark-accent { stroke: #39ff88; }
+    @media (prefers-color-scheme: light) {
+      .mark-ink { stroke: #14181d; }
+      .mark-grid { stroke: #14181d; }
+      .mark-accent { stroke: #0f7a3d; }
+    }
+  </style>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <!-- Outer thin hexagon: structure, quiet -->
     <polygon points="50,2 91.6,26 91.6,74 50,98 8.4,74 8.4,26"
-             stroke="#e8edf2" stroke-opacity="0.55" stroke-width="1.5" />
+             class="mark-ink" stroke-opacity="0.55" stroke-width="1.5" />
 
     <!-- Inner hexagon: the one accent -->
     <polygon points="50,10 84.6,30 84.6,70 50,90 15.4,70 15.4,30"
-             stroke="#39ff88" stroke-width="3" />
+             class="mark-accent" stroke-width="3" />
 
     <!-- Grid: the world the mark lives in -->
-    <g stroke="#e8edf2" stroke-opacity="0.22" stroke-width="1.6">
+    <g class="mark-grid" stroke-opacity="0.22" stroke-width="1.6">
       <line x1="15.4" y1="30" x2="84.6" y2="70" />
       <line x1="32.7" y1="20" x2="84.6" y2="50" />
       <line x1="15.4" y1="50" x2="67.3" y2="80" />
