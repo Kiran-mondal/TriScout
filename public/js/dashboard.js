@@ -566,7 +566,11 @@ function persistScanHistoryToDb(scan) {
         body: JSON.stringify({
             target: scan.target,
             score: scan.score,
-            report: scan.report
+            report: scan.report,
+            // The summary is what makes "what changed" possible next time. Without
+            // it every row stores a score and nothing to compare it to.
+            checks: Array.isArray(scan.checks) ? scan.checks : undefined,
+            durationMs: Number.isFinite(scan.durationMs) ? scan.durationMs : undefined
         })
     }, 8000).catch(() => {});
 }
@@ -646,16 +650,30 @@ function renderScanHistory(overrideList) {
             container.innerHTML = '<div class="p-4 text-center text-[#bae0ff]/80 bg-[#091e3d]/70 border border-[#bae0ff]/25">No scan history recorded in this session yet.</div>';
             return;
         }
-        container.innerHTML = list.map(item =>
-            '<div class="flex items-center justify-between p-3 bg-[#091e3d]/90 border border-[#bae0ff]/35">' +
+        container.innerHTML = list.map(item => {
+            // A score is a snapshot; the delta and the change are what make it a
+            // trend. Both are null on a first scan, and shown as nothing rather
+            // than as a zero that reads like good news.
+            const delta = typeof item.scoreDelta === 'number' && item.scoreDelta !== 0
+                ? '<span class="text-[10px] font-bold ml-1 ' +
+                  (item.scoreDelta > 0 ? 'text-[#39ff88]' : 'text-red-300') + '">' +
+                  (item.scoreDelta > 0 ? '\u25b2' : '\u25bc') + Math.abs(item.scoreDelta) + '</span>'
+                : '';
+            const change = item.change && (item.change.fixed || item.change.added)
+                ? '<div class="text-[10px] text-[#9aa4b2] mt-1">' +
+                  (item.change.fixed ? item.change.fixed + ' fixed' : '') +
+                  (item.change.fixed && item.change.added ? ' \u00b7 ' : '') +
+                  (item.change.added ? item.change.added + ' new' : '') + '</div>'
+                : '';
+            return '<div class="flex items-center justify-between p-3 bg-[#091e3d]/90 border border-[#bae0ff]/35">' +
                 '<div><span class="text-[#7ce0ff] font-bold">' + escapeHtml(item.target) + '</span> ' +
-                (item.ip ? '<span class="text-[#bae0ff]/75 text-[11px]">(' + escapeHtml(item.ip) + ')</span>' : '') + '</div>' +
+                (item.ip ? '<span class="text-[#bae0ff]/75 text-[11px]">(' + escapeHtml(item.ip) + ')</span>' : '') + change + '</div>' +
                 '<div class="flex items-center gap-3">' +
                     '<span class="text-[#bae0ff]/75 text-[11px] hidden sm:inline">' + escapeHtml(item.time) + '</span>' +
-                    '<span class="px-2 py-0.5 bg-[#113466] border border-[#39ff88]/50 text-[#39ff88] font-bold">Score: ' + escapeHtml(item.score) + '/100</span>' +
+                    '<span class="px-2 py-0.5 bg-[#113466] border border-[#39ff88]/50 text-[#39ff88] font-bold">Score: ' + escapeHtml(item.score) + '/100' + delta + '</span>' +
                 '</div>' +
-            '</div>'
-        ).join('');
+            '</div>';
+        }).join('');
     } catch (e) {}
 }
 
@@ -841,7 +859,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     target: h.target,
                     ip: '',
                     score: h.score,
-                    time: h.time ? new Date(h.time).toLocaleString() : ''
+                    time: h.time ? new Date(h.time).toLocaleString() : '',
+                    // What changed since the previous scan of this target. Both
+                    // are null on a first scan, and render as nothing rather
+                    // than as a zero that reads like good news.
+                    scoreDelta: h.scoreDelta,
+                    change: h.change
                 })));
             }
         })
