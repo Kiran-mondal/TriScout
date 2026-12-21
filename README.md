@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.svg" width="88" height="88" alt="TriScout" />
+</p>
+
 # TriScout
 
 A security scanner for people who just shipped a website and want to know what
