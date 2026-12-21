@@ -20,10 +20,13 @@ const SITE = {
 // which spends crawl budget on pages that can never rank.
 const PAGES = {
     '/': {
-        title: 'TriScout — Passive Security Header Scanner',
-        description: 'Audit HTTP security headers, DNS topology and leaked secrets on any site you own. Free passive recon console and NPM CLI.',
-        h1: 'Passive Security Reconnaissance Console',
-        robots: 'index,follow',
+        // The root is the sign-in form. A login page has nothing for a search
+        // result to show, and asking Google to index it wastes crawl budget and
+        // reads as thin content for the whole domain.
+        title: 'Sign in — TriScout',
+        description: 'Sign in to the TriScout console with a passkey and a code by email.',
+        h1: 'Sign in',
+        robots: 'noindex,follow',
         keywords: ['security header scanner', 'passive reconnaissance tool', 'HTTP security audit'],
         breadcrumb: null
     },
@@ -55,9 +58,11 @@ const PAGES = {
         breadcrumb: 'CLI Tool'
     },
     '/about': {
-        title: 'About TriScout — Architecture & Scope',
-        description: 'How TriScout works: Node.js and Express, Neon PostgreSQL with row-level security, and an SSRF-guarded passive scanner.',
-        h1: 'About TriScout',
+        // This is the only page with room to explain the product, so it carries
+        // the words people search for. The architecture detail is the body.
+        title: 'TriScout — Passive Security Header Scanner',
+        description: 'Audit HTTP security headers, DNS topology and leaked secrets on any site you own. Passive by default, SSRF-guarded, with the fix for your platform.',
+        h1: 'Passive security scanning, explained',
         robots: 'index,follow',
         keywords: ['TriScout architecture', 'passive scanner design', 'security tool stack'],
         breadcrumb: 'About'
