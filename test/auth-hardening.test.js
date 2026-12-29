@@ -24,6 +24,7 @@ function makeSqlStub() {
         queries.push({ text, values });
         return Promise.resolve([]);
     };
+    tag.query = (text, values) => { queries.push({ text, values }); return Promise.resolve([]); };
     tag.transaction = async (qs) => {
         const out = [];
         for (const q of qs) out.push(await q);
