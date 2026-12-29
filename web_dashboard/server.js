@@ -503,7 +503,17 @@ app.get('/terms', (req, res) => {
     ], '/terms'));
 });
 
-app.use(express.static(path.join(__dirname, '../public'), { index: false }));
+app.use(express.static(path.join(__dirname, '../public'), {
+    index: false,
+    // Every asset URL carries ?v=, so a long max-age is safe: a changed file
+    // gets a new query string. Without this express sends max-age=0 and the
+    // browser revalidates every stylesheet and script on every page load.
+    setHeaders(res, filePath) {
+        if (/\.(css|js|svg|png|ico|ttf|woff2?)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+    }
+}));
 
 app.get('/favicon.ico', (req, res) => {
     // Browsers that still ask for .ico get the adaptive icon, not the in-page
@@ -695,15 +705,24 @@ async function ensureUsersTable() {
 
     // Backfill existing rows once, from the plaintext column.
     const pending = await sql`SELECT id, username FROM users WHERE username_lookup IS NULL LIMIT 500`;
-    for (const row of pending) {
-        if (!row || !row.username) continue;
-        await sql`
-            UPDATE users
-            SET username_hash = ${hashSecret(row.username)},
-                username_lookup = ${blindIndex(row.username, USERNAME_PEPPER)},
-                display_name = COALESCE(display_name, ${row.username})
-            WHERE id = ${row.id}
-        `;
+    const rows = pending.filter((row) => row && row.username);
+    if (rows.length) {
+        // One statement for the whole batch. The loop this replaces was a query
+        // per row - 500 round trips to Neon on the cold start that hit it.
+        await sql.query(
+            `UPDATE users AS u
+                SET username_hash = v.h,
+                    username_lookup = v.l,
+                    display_name = COALESCE(u.display_name, v.n)
+               FROM unnest($1::text[], $2::text[], $3::text[], $4::int[]) AS v(h, l, n, id)
+              WHERE u.id = v.id`,
+            [
+                rows.map((r) => hashSecret(r.username)),
+                rows.map((r) => blindIndex(r.username, USERNAME_PEPPER)),
+                rows.map((r) => r.username),
+                rows.map((r) => r.id)
+            ]
+        );
     }
 
     await sql`

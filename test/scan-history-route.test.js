@@ -36,6 +36,7 @@ function makeSqlStub() {
         if (/FROM scan_logs/i.test(text)) return Promise.resolve(ROWS);
         return Promise.resolve([]);
     };
+    tag.query = (text, values) => { queries.push({ text, values }); return Promise.resolve([]); };
     tag.transaction = async (qs) => {
         const out = [];
         for (const q of qs) out.push(await q);
@@ -44,6 +45,7 @@ function makeSqlStub() {
     return tag;
 }
 
+const queries = [];
 const originalLoad = Module._load;
 Module._load = function (request, ...rest) {
     if (request === '@neondatabase/serverless') return { neon: () => makeSqlStub() };

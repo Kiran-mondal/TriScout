@@ -600,16 +600,46 @@ async function uploadAvatar(file) {
         return;
     }
 
+    // Optimistic: show the photo the moment it is picked, and put the old one
+    // back if the server refuses it. Waiting for a 20 second request to see
+    // your own picture is the part that feels slow.
+    const slots = ['navProfileAvatar', 'profileAvatar']
+        .map((id) => document.getElementById(id))
+        .filter(Boolean);
+    const previous = slots.map((slot) => slot.innerHTML);
+
+    const showAvatar = (src) => {
+        for (const slot of slots) {
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = 'Operator avatar';
+            img.className = 'w-full h-full object-cover';
+            slot.innerHTML = '';
+            slot.appendChild(img);
+        }
+    };
+    const rollBack = () => {
+        slots.forEach((slot, i) => { slot.innerHTML = previous[i]; });
+    };
+
     setAvatarStatus('Uploading...', false);
 
+    let dataUrl;
     try {
-        const dataUrl = await new Promise((resolve, reject) => {
+        dataUrl = await new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(String(reader.result));
             reader.onerror = () => reject(new Error('Could not read the file.'));
             reader.readAsDataURL(file);
         });
+    } catch (err) {
+        setAvatarStatus('Could not read that file.', true);
+        return;
+    }
 
+    showAvatar(dataUrl);
+
+    try {
         const res = await fetchWithTimeout('/api/profile/avatar', {
             method: 'POST',
             headers: authHeaders,
@@ -618,23 +648,18 @@ async function uploadAvatar(file) {
         const data = await res.json();
 
         if (!data.success) {
+            rollBack();
             setAvatarStatus(data.error || 'Upload failed.', true);
             return;
         }
 
         if (data.token) localStorage.setItem('token', data.token);
-        for (const id of ['navProfileAvatar', 'profileAvatar']) {
-            const slot = document.getElementById(id);
-            if (!slot) continue;
-            const img = document.createElement('img');
-            img.src = data.avatar;
-            img.alt = 'Operator avatar';
-            img.className = 'w-full h-full object-cover';
-            slot.innerHTML = '';
-            slot.appendChild(img);
-        }
+        // the server re-encodes the image, so show its version rather than the
+        // local preview
+        showAvatar(data.avatar);
         setAvatarStatus('Photo updated', false);
     } catch (err) {
+        rollBack();
         setAvatarStatus('Upload failed. Check your connection.', true);
     }
 }

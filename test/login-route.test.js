@@ -33,9 +33,10 @@ function makeSqlStub() {
     const tag = (strings, ...values) => {
         const text = strings.reduce((a, s, i) => a + s + (i < values.length ? '$' + (i + 1) : ''), '');
         queries.push({ text, values });
-        if (/FROM users/i.test(text) && /username_lookup/i.test(text)) return Promise.resolve([USER_ROW]);
+        if (/FROM users/i.test(text) && /username_lookup = \$1/i.test(text)) return Promise.resolve([USER_ROW]);
         return Promise.resolve([]);
     };
+    tag.query = (text, values) => { queries.push({ text, values }); return Promise.resolve([]); };
     tag.transaction = async (qs) => {
         const out = [];
         for (const q of qs) out.push(await q);
