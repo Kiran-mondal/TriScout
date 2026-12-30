@@ -338,28 +338,6 @@ app.use((req, res, next) => {
 const authHtmlPath = path.join(__dirname, '../public/index.html');
 const AUTH_HTML_CONTENT = fs.readFileSync(authHtmlPath, 'utf8');
 
-// The public landing page. Sign-in moved to /login, so a stranger arriving at
-// the root sees what the tool does before being asked for credentials.
-const LANDING_HTML_CONTENT = fs.readFileSync(
-    path.join(__dirname, 'views', 'landing.html'),
-    'utf8'
-);
-
-// One page, not two. The sign-in card keeps living in public/index.html - it is
-// the source for its own markup, styles and handlers - and is mounted into the
-// landing page once, here, instead of being served at a second URL.
-function composeSinglePage(landing, auth) {
-    const styleBlocks = (auth.match(/<style[\s\S]*?<\/style>/gi) || []).join('\n');
-    const bodyMatch = auth.match(/<body[^>]*>([\s\S]*)<\/body>/i);
-    const authBody = bodyMatch ? bodyMatch[1] : '';
-
-    return landing
-        .replace('<!-- AUTH_MOUNT -->', authBody)
-        .replace('</head>', styleBlocks + '\n</head>');
-}
-
-const SINGLE_PAGE_HTML = composeSinglePage(LANDING_HTML_CONTENT, AUTH_HTML_CONTENT);
-
 const dashboardHtmlPath = path.join(__dirname, 'views', 'index.html');
 const DASHBOARD_HTML_CONTENT = fs.readFileSync(dashboardHtmlPath, 'utf8');
 
