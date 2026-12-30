@@ -192,10 +192,10 @@ that makes the split safe: it fails if a router is forgotten during a move.
 - **Not** moving `public/`. Flat, absolute, versioned — moving it buys nothing.
 - **Not** adding a framework, a queue or a cache. The bottleneck is not
   throughput.
-- **Not** deleting `go_scanner/` or `python_processor/` in this plan. Neither is
-  referenced by `vercel.json` (`api/scanner.go` and `api/processor.py` are), so
-  they are candidates for removal — but confirm first: `go_scanner/` is built by
-  CI as a separate port-scanner binary.
+- **Not** deleting `go_scanner/` — CI builds it as a separate port-scanner
+  binary. `python_processor/`, `run_all.sh` and `config.json` were the older
+  local pipeline, unreferenced by `vercel.json` or anything else, and have been
+  removed.
 
 ---
 
